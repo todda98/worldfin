@@ -3,3 +3,10 @@ __pycache__/
 *.pyc
 .env
 .venv/
+# runtime artifacts — never commit
+*.log
+stack.err
+stack.out
+portfolio.json
+_launch.ps1
+nul

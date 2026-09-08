@@ -43,5 +43,829 @@ def preview(sym: str, n: int = 10):
     recs = []
     for _, row in df.iterrows():
         d = {k: (None if pd.isna(row[k]) else row[k]) for k in ["date","open","high","low","close","volume"] if k in df.columns}
-        recs.append(BarRow(**d))
+        recs. append(BarRow(**d))
     return recs
+
+# ---- Dashboard (Part 1: Macro) -------------------------------------------
+from fastapi.responses import HTMLResponse
+
+_MACRO_LABELS = {
+    "CPIAUCSL": ("CPI", "Consumer Price Index"),
+    "FEDFUNDS": ("Fed Funds", "Effective FF rate %"),
+    "UNRATE":   ("Unemployment", "Rate %"),
+    "T10Y2Y":   ("10y-2y Spread", "Treasury yield gap"),
+}
+_MACRO_ORDER = ["CPIAUCSL", "FEDFUNDS", "UNRATE", "T10Y2Y"]
+_EQUITY_HEADLINE = "SP500"
+
+_DASH_CSS = """
+:root{
+  --bg:#f4f6f9;--panel:#ffffff;--line:#e3e8ef;--line2:#eef1f5;
+  --tx:#1a202c;--mut:#6b7684;--head:#0b1220;
+  --up:#0f9d58;--down:#d92d20;--acc:#1a56db;--eq:#2f6fed;
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
+  --shadow-hi:0 4px 14px rgba(16,24,40,.10)
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--tx);
+     font:13.5px/1.5 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+     -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+::selection{background:rgba(26,86,219,.18)}
+a{color:inherit}
+
+header{display:flex;align-items:center;gap:14px;padding:13px 24px;
+       background:#fff;border-bottom:1px solid var(--line);
+       box-shadow:0 1px 0 rgba(16,24,40,.03);position:relative;z-index:5}
+header h1{font-size:19px;margin:0;font-weight:800;letter-spacing:.6px;color:var(--head)}
+header .c-sub{color:var(--mut);font-size:11.5px;font-weight:500;
+              text-transform:uppercase;letter-spacing:1.2px;
+              padding-left:14px;border-left:1px solid var(--line)}
+header .ts{color:var(--mut);font-size:11.5px;margin-left:auto;font-variant-numeric:tabular-nums}
+
+main{padding:20px 24px 34px;max-width:1320px;margin:0 auto}
+
+h2.sec{display:flex;align-items:center;gap:9px;font-size:11.5px;font-weight:700;
+       text-transform:uppercase;letter-spacing:1.6px;color:#8a94a3;
+       margin:26px 0 12px}
+h2.sec::before{content:"";width:16px;height:2.5px;border-radius:2px;background:var(--acc)}
+
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(238px,1fr))}
+.cols{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+
+.card,.panel{background:var(--panel);border:1px solid var(--line);
+             border-radius:12px;padding:15px 17px;box-shadow:var(--shadow)}
+.panel h3{margin:0 0 10px;font-size:14.5px;font-weight:700;color:var(--head);
+          letter-spacing:.1px}
+
+.c-top{display:flex;align-items:baseline;gap:8px}
+.c-sym{font-weight:700;color:var(--head);font-size:14.5px;letter-spacing:.2px}
+.c-sub{color:var(--mut);font-size:11px;font-weight:500}
+.c-val{font-size:27px;font-weight:800;margin:6px 0 0;letter-spacing:-.3px;
+       color:var(--head);font-variant-numeric:tabular-nums;line-height:1.1}
+.c-delta{font-size:12.5px;color:var(--mut);margin-bottom:8px;font-weight:600;
+         font-variant-numeric:tabular-nums}
+.c-delta.up{color:var(--up)} .c-delta.down{color:var(--down)}
+.c-delta em{font-style:normal;opacity:.75;margin-left:5px;font-size:10.5px;font-weight:500}
+
+.card svg,.panel svg{display:block;width:100%;height:auto;margin-top:8px}
+.p-val{font-size:23px;font-weight:800;margin:2px 0 6px;color:var(--head);
+       font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+.p-val .up{color:var(--up)} .p-val .down{color:var(--down)}
+.c-date{color:var(--mut);font-size:10.5px;margin-top:8px;font-variant-numeric:tabular-nums;
+        text-transform:uppercase;letter-spacing:.4px}
+
+.panel.muted{border-style:dashed;background:#fbfcfe;color:var(--mut)}
+.panel.muted h3{margin:0 0 4px;font-size:13.5px;color:#8a94a3}
+.panel.muted p{margin:0;font-size:12.5px}
+
+footer{color:var(--mut);font-size:11.5px;padding:16px 24px;border-top:1px solid var(--line)}
+
+/* movers */
+.mv-cols{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.mv-h{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.3px;margin-bottom:6px}
+.mv-h.up{color:var(--up)} .mv-h.down{color:var(--down)}
+.mv-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line2);
+        transition:background .1s}
+a.mv-row:hover{background:#f6f9fc}
+.mv-sym{font-weight:700;color:var(--head);width:58px;font-size:13px}
+.mv-price{color:var(--tx);font-variant-numeric:tabular-nums;width:74px;text-align:right;font-size:12.5px}
+.mv-pct{width:70px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums;font-size:12.5px}
+.mv-pct.up{color:var(--up)} .mv-pct.down{color:var(--down)}
+.mv-row svg{flex:1;height:24px;min-width:60px;margin-top:0}
+
+/* portfolio */
+.pf-chips{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:12px}
+.pf-chip{border:1px solid var(--line);border-radius:9px;padding:7px 12px;font-size:11.5px;
+         background:#fbfcfe;color:var(--mut)}
+.pf-chip b{display:block;font-size:16px;margin-top:3px;color:var(--head);
+           font-variant-numeric:tabular-nums;font-weight:800}
+.pf-chip.up b{color:var(--up)} .pf-chip.down b{color:var(--down)}
+
+/* tables */
+.pos-tbl{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:4px}
+.pos-tbl th{text-align:right;color:var(--mut);font-weight:600;font-size:10px;
+            text-transform:uppercase;letter-spacing:.7px;padding:6px 8px;
+            border-bottom:1px solid var(--line)}
+.pos-tbl th:first-child,.pos-tbl td:first-child{text-align:left}
+.pos-tbl td{padding:7px 8px;border-top:1px solid var(--line2);text-align:right;
+            font-variant-numeric:tabular-nums;color:var(--tx)}
+.pos-side.long{color:var(--up);font-weight:700} .pos-side.short{color:var(--down);font-weight:700}
+
+/* controls */
+.wf-bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.wf-bar input,.wf-bar select{background:#fff;border:1px solid #d3dae3;color:var(--tx);
+            border-radius:7px;padding:6px 9px;font-size:12.5px;transition:border-color .1s,box-shadow .1s}
+.wf-bar input:focus,.wf-bar select:focus{outline:none;border-color:var(--acc);
+            box-shadow:0 0 0 3px rgba(26,86,219,.14)}
+.wf-btn{background:#fff;color:var(--head);border:1px solid #d3dae3;border-radius:7px;
+        padding:6px 12px;font-size:12.5px;font-weight:600;cursor:pointer;transition:.1s}
+.wf-btn:hover{border-color:var(--acc);color:var(--acc);background:#f4f8ff}
+
+/* narrative */
+.narr-grid{grid-template-columns:1fr;gap:16px;margin-top:8px}
+.narr-panel h3{margin:0 0 8px;font-size:15px;color:var(--head);
+               border-bottom:1px solid var(--line);padding-bottom:7px}
+.narr-text{font-size:12.5px;line-height:1.65;color:#4b5563;margin:0 0 12px;max-width:78ch}
+.narr-live{display:flex;gap:26px;flex-wrap:wrap;font-size:13px;padding:9px 12px;
+           background:#f7f9fc;border-radius:8px;border:1px solid var(--line)}
+.narr-live b{color:var(--head);font-weight:700;margin-right:6px}
+.narr-cons{margin-top:8px;font-size:12px;font-weight:600;padding:4px 9px;
+           border-radius:6px;display:inline-block}
+.narr-cons.up{color:var(--up);background:rgba(15,157,88,.10)}
+.narr-cons.down{color:var(--down);background:rgba(217,45,32,.10)}
+
+/* scrollbars */
+*::-webkit-scrollbar{width:10px;height:10px}
+*::-webkit-scrollbar-thumb{background:#cbd3dd;border-radius:6px;border:2px solid var(--bg)}
+"""
+
+_DASH_TEMPLATE = """<!doctype html><html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>worldfin · dashboard</title><style>__CSS__</style></head>
+<body>
+<header><h1>WORLDFIN</h1><span class="c-sub">macro decision layer</span>
+<span class="ts">updated __NOW__</span></header>
+<main>
+  __ADD__
+  <h2 class="sec">Macro</h2>
+  <div class="grid">__CARDS__</div>
+  <h2 class="sec">Indici · materie prime · crypto · FX</h2>
+  __EQUITY____BREADTH__
+  <h2 class="sec">Relazioni causali tra asset class</h2>
+  __NARRATIVE__
+  <h2 class="sec">Strategy</h2>
+  <div class="cols">__MOVERS____POSITIONS__</div>
+</main>
+<footer>Source: local lake (parquet) \u00b7 paper-trading state: portfolio.json. Slice 2 of N.</footer>
+</body></html>"""
+
+def _fmt(v):
+    if v is None:
+        return "\u2014"
+    try:
+        f = float(v)
+    except Exception:
+        return str(v)
+    if abs(f) >= 1000:
+        return f"{f:,.1f}"
+    if abs(f) >= 100:
+        return f"{f:,.2f}"
+    return (f"{f:.3f}").rstrip("0").rstrip(".") or "0"
+
+def _sparkline_svg(series, width=760, height=150, color="#4fd1c5"):
+    vals = [v for _, v in series if v is not None]
+    if len(vals) < 2:
+        return ""
+    lo, hi = min(vals), max(vals)
+    rng = (hi - lo) or 1.0
+    n = len(series)
+    pts = []
+    for i, (_, v) in enumerate(series):
+        if v is None:
+            continue
+        x = width * (i / (n - 1)) if n > 1 else 0
+        y = height - ((v - lo) / rng) * (height - 12) - 6
+        pts.append(f"{x:.1f},{y:.1f}")
+    return ('<svg viewBox="0 0 %d %d" preserveAspectRatio="none">'
+            '<polyline fill="none" stroke="%s" stroke-width="1.8" points="%s"/></svg>') \
+        % (width, height, color, " ".join(pts))
+
+def _macro_rows(sym, limit):
+    pat = os.path.join(LAKE, f"*_{sym.replace('/', '_').replace('^', '')}.parquet")
+    fs = glob.glob(pat)
+    if not fs:
+        return []
+    df = duckdb.execute(
+        f"SELECT date, close FROM read_parquet(?) ORDER BY date DESC LIMIT {int(limit)}",
+        [fs[0]]).fetchdf()
+    if "date" not in df.columns or len(df) == 0:
+        return []
+    df = df.iloc[::-1].reset_index(drop=True)
+    out = []
+    for _, r in df.iterrows():
+        v = None if pd.isna(r["close"]) else float(r["close"])
+        out.append((str(r["date"]), v))
+    return out
+
+def _card(sym, limit=60):
+    rows = _macro_rows(sym, limit)
+    label, sub = _MACRO_LABELS.get(sym, (sym, ""))
+    if not rows:
+        return f'<div class="card"><div class="c-sym">{label}</div>' \
+               f'<div class="c-val">no data</div></div>'
+    last = rows[-1][1]
+    prev = rows[-2][1] if len(rows) > 1 else None
+    delta = (last - prev) if (last is not None and prev is not None) else None
+    dcls = "up" if (delta or 0) > 0 else ("down" if (delta or 0) < 0 else "")
+    dtxt = f"{delta:+.2f}" if delta is not None else "\u2014"
+    spark = _sparkline_svg(rows, width=240, height=64)
+    return (f'<div class="card"><div class="c-top"><span class="c-sym">{label}</span>'
+            f'<span class="c-sub">{sub or sym}</span></div>'
+            f'<div class="c-val">{_fmt(last)}</div>'
+            f'<div class="c-delta {dcls}">{dtxt}<em>vs prev</em></div>'
+            f'{spark}<div class="c-date">last {rows[-1][0]}</div></div>')
+
+def _equity_panel(limit=120):
+    rows = _macro_rows(_EQUITY_HEADLINE, limit)
+    if not rows:
+        return '<div class="panel"><h3>S&amp;P 500</h3><p>no data</p></div>'
+    last = rows[-1][1]
+    prev = rows[-2][1] if len(rows) > 1 else None
+    delta = (last - prev) if (last is not None and prev is not None) else None
+    dcls = "up" if (delta or 0) > 0 else ("down" if (delta or 0) < 0 else "")
+    dtxt = f"{delta:+.2f}" if delta is not None else "\u2014"
+    big = _sparkline_svg(rows, width=760, height=180, color="#5b9dff")
+    return (f'<div class="panel"><h3>S&amp;P 500 <span class="c-sub">equity index</span></h3>'
+            f'<div class="p-val">{_fmt(last)} <span class="{dcls}">{dtxt}</span></div>{big}'
+            f'<div class="c-date">last {rows[-1][0]}</div></div>')
+
+def _movers(limit=20, top_n=8):
+    """Live movers: last-session % change across the equity basket in the lake.
+
+    Each row carries a sparkline of the trailing sessions ("andamenti dei giorni
+    passati"). Returns HTML for the Movers panel, or an empty state if no equity
+    coverage is present yet."""
+    cands = []
+    for f in glob.glob(os.path.join(LAKE, "yahoo_*.parquet")):
+        sym = os.path.basename(f)[len("yahoo_"):-8]
+        rows = _macro_rows(sym, limit)
+        if len(rows) < 2:
+            continue
+        last, prev = rows[-1][1], rows[-2][1]
+        if last is None or prev in (None, 0):
+            continue
+        pct = (last - prev) / abs(prev) * 100.0
+        cands.append((sym, last, pct, rows))
+    if not cands:
+        return _empty_state("Movers / ticker consigliati",
+                            "Nessuna copertura equity nel lake \u2014 esegui un pull per popolarla.")
+    gainers = sorted([c for c in cands if c[2] > 0], key=lambda x: -x[2])[:top_n]
+    losers = sorted([c for c in cands if c[2] < 0], key=lambda x: x[2])[:top_n]
+
+    def _row(sym, last, pct, rows):
+        cls = "up" if pct > 0 else "down"
+        col = "#3fd07a" if pct > 0 else "#ff6b6b"
+        spark = _sparkline_svg(rows[-limit:], width=120, height=24, color=col)
+        return (f'<a class="mv-row" href="/t/{sym}" style="text-decoration:none;color:inherit"><span class="mv-sym">{sym}</span>'
+                f'<span class="mv-price">{last:,.2f}</span>'
+                f'<span class="mv-pct {cls}">{pct:+.2f}%</span>{spark}</a>')
+
+    last_date = max(c[3][-1][0] for c in cands)
+    g = "".join(_row(*c) for c in gainers) or '<div class="mv-row"><span class="c-sub">\u2014</span></div>'
+    l = "".join(_row(*c) for c in losers) or '<div class="mv-row"><span class="c-sub">\u2014</span></div>'
+    return (f'<div class="panel"><h3>Movers della giornata '
+            f'<span class="c-sub">variazione % ultima sessione \u00b7 basket equity</span></h3>'
+            f'<div class="mv-cols"><div><div class="mv-h up">Gainers</div>{g}</div>'
+            f'<div><div class="mv-h down">Losers</div>{l}</div></div>'
+            f'<div class="c-date">last session {last_date} \u00b7 sparkline = ultime {limit} sedute</div></div>')
+
+
+def _empty_state(title, note):
+    return (f'<div class="panel muted"><h3>{title}</h3><p>{note}</p></div>')
+
+# ---- Virtual portfolio / paper trading (Part 2) ---------------------------
+import json
+from pydantic import BaseModel, Field
+from typing import Optional
+PORTFOLIO = os.environ.get("WORLDFIN_PORTFOLIO", os.path.join(LAKE, "portfolio.json"))
+DEFAULT_CASH = float(os.environ.get("WORLDFIN_START_CASH", "100000"))
+
+def _pf_load():
+    try:
+        with open(PORTFOLIO) as fh:
+            d = json.load(fh)
+        if not isinstance(d, dict):
+            raise ValueError
+        d.setdefault("cash", DEFAULT_CASH)
+        d.setdefault("starting_cash", d.get("starting_cash", d["cash"]))
+        d.setdefault("realized_pnl", 0.0)
+        d.setdefault("positions", [])
+        d.setdefault("trades", [])
+        return d
+    except Exception:
+        return {"cash": DEFAULT_CASH, "starting_cash": DEFAULT_CASH,
+                "realized_pnl": 0.0, "positions": [], "trades": []}
+
+def _pf_save(d):
+    os.makedirs(os.path.dirname(PORTFOLIO) or ".", exist_ok=True)
+    tmp = PORTFOLIO + ".tmp"
+    with open(tmp, "w") as fh:
+        json.dump(d, fh, indent=1)
+    os.replace(tmp, PORTFOLIO)
+
+def _last_close(sym):
+    rows = _macro_rows(sym, 2)
+    if not rows or rows[-1][1] is None:
+        return None
+    return float(rows[-1][1])
+
+def _pf_marks(d):
+    tot_unreal = 0.0
+    for p in d["positions"]:
+        mark = _last_close(p["symbol"])
+        p["mark"] = mark
+        if mark is None:
+            p["unrealized_pnl"] = None
+            continue
+        pnl = (mark - p["entry_price"]) * p["qty"] * (1 if p["side"] == "long" else -1)
+        p["unrealized_pnl"] = round(pnl, 2)
+        tot_unreal += pnl
+    d["_equity"] = round(d["cash"] + tot_unreal, 2)
+    return d
+
+def _pf_snapshot():
+    d = _pf_marks(_pf_load())
+    return {"cash": round(d["cash"], 2), "starting_cash": d["starting_cash"],
+            "equity": d["_equity"], "realized_pnl": round(d.get("realized_pnl", 0.0), 2),
+            "unrealized_pnl": round(d["_equity"] - d["cash"], 2),
+            "positions": d["positions"], "trades_n": len(d.get("trades", []))}
+
+@app.get("/portfolio")
+def portfolio():
+    return _pf_snapshot()
+
+@app.post("/portfolio/reset")
+def portfolio_reset(cash: float = DEFAULT_CASH):
+    d = {"cash": cash, "starting_cash": cash, "realized_pnl": 0.0,
+         "positions": [], "trades": []}
+    _pf_save(d)
+    return _pf_snapshot()
+
+class TradeIn(BaseModel):
+    symbol: str
+    qty: float = Field(gt=0)
+    side: str = "long"
+
+@app.post("/trade")
+def trade(t: TradeIn):
+    sym = t.symbol.strip().upper()
+    qty = abs(float(t.qty))
+    side = "short" if str(t.side).lower().startswith("s") else "long"
+    mark = _last_close(sym)
+    if mark is None:
+        return {"ok": False, "error": f"no price coverage for {sym} in the lake"}
+    d = _pf_load()
+    notional = qty * mark
+    if side == "long" and notional > d["cash"] + 1e-6:
+        return {"ok": False, "error": f"insufficient cash ({d['cash']:.2f} < {notional:.2f})"}
+    pos = next((p for p in d["positions"] if p["symbol"] == sym and p["side"] == side), None)
+    if pos:
+        tot = pos["qty"] + qty
+        pos["entry_price"] = (pos["entry_price"] * pos["qty"] + mark * qty) / tot
+        pos["qty"] = round(tot, 6)
+    else:
+        d["positions"].append({"symbol": sym, "side": side, "qty": qty,
+                               "entry_price": mark,
+                               "opened_at": dt.datetime.utcnow().isoformat()})
+    d["cash"] = round(d["cash"] - (notional if side == "long" else -notional), 2)
+    d["trades"].append({"ts": dt.datetime.utcnow().isoformat(), "action": "open",
+                        "symbol": sym, "side": side, "qty": qty, "price": mark})
+    _pf_save(d)
+    return {"ok": True, **_pf_snapshot()}
+
+class CloseIn(BaseModel):
+    symbol: str
+    qty: Optional[float] = None  # partial close; default full
+
+@app.post("/trade/close")
+def trade_close(c: CloseIn):
+    sym = c.symbol.strip().upper()
+    d = _pf_load()
+    pos = next((p for p in d["positions"] if p["symbol"] == sym), None)
+    if not pos:
+        return {"ok": False, "error": f"no open position for {sym}"}
+    mark = _last_close(sym)
+    if mark is None:
+        return {"ok": False, "error": f"no price coverage for {sym} in the lake"}
+    qty = pos["qty"] if c.qty is None else min(abs(float(c.qty)), pos["qty"])
+    pnl = (mark - pos["entry_price"]) * qty * (1 if pos["side"] == "long" else -1)
+    d["cash"] = round(d["cash"] + (qty * mark if pos["side"] == "long" else -qty * mark), 2)
+    d["realized_pnl"] = round(d.get("realized_pnl", 0.0) + pnl, 2)
+    pos["qty"] = round(pos["qty"] - qty, 6)
+    if pos["qty"] <= 1e-9:
+        d["positions"].remove(pos)
+    d["trades"].append({"ts": dt.datetime.utcnow().isoformat(), "action": "close",
+                        "symbol": sym, "side": pos["side"], "qty": qty, "price": mark,
+                        "pnl": round(pnl, 2)})
+    _pf_save(d)
+    return {"ok": True, **_pf_snapshot()}
+
+def _pos_panel():
+    s = _pf_snapshot()
+    def _cls(v):
+        return "up" if (v or 0) > 0 else ("down" if (v or 0) < 0 else "")
+    chips = (
+        f'<div class="pf-chip">Equity<b>{_fmt(s["equity"])}</b></div>'
+        f'<div class="pf-chip { _cls(s["unrealized_pnl"]) }">Unrealized<b>{s["unrealized_pnl"]:+,.2f}</b></div>'
+        f'<div class="pf-chip { _cls(s["realized_pnl"]) }">Realized<b>{s["realized_pnl"]:+,.2f}</b></div>'
+        f'<div class="pf-chip">Cash<b>{_fmt(s["cash"])}</b></div>')
+    if not s["positions"]:
+        rows = ('<tr><td colspan="6" style="text-align:left;color:var(--mut)">'
+                'Nessuna posizione aperta \u2014 usa il pannello qui sotto per una simulazione a mano.</td></tr>')
+    else:
+        rows = ""
+        for p in s["positions"]:
+            upnl = p.get("unrealized_pnl")
+            ucell = f'{upnl:+,.2f}' if upnl is not None else '\u2014'
+            mcell = _fmt(p.get("mark")) if p.get("mark") is not None else '\u2014'
+            rows += (f'<tr><td>{p["symbol"]}</td>'
+                     f'<td class="pos-side {p["side"]}">{p["side"]}</td>'
+                     f'<td>{p["qty"]:,.0f}</td>'
+                     f'<td>{_fmt(p["entry_price"])}</td><td>{mcell}</td>'
+                     f'<td class="{ _cls(upnl) }">{ucell} '
+                     f'<button class="wf-btn" onclick="closePos(\'{p["symbol"]}\')">chiudi</button></td></tr>')
+    table = (f'<table class="pos-tbl"><thead><tr><th>Simbolo</th><th>Lato</th>'
+             f'<th>Qty</th><th>Ingresso</th><th>Mark</th><th>P&L latente</th></tr></thead>'
+             f'<tbody>{rows}</tbody></table>')
+    controls = (
+        '<div class="wf-bar">'
+        '<input id="wf-sym" placeholder="SIMBOLO" style="width:90px">'
+        '<input id="wf-qty" type="number" min="1" step="any" value="10" style="width:74px">'
+        '<select id="wf-side"><option value="long">LONG</option><option value="short">SHORT</option></select>'
+        '<button class="wf-btn" onclick="openPos()">apri posizione</button>'
+        '<span style="flex:1"></span>'
+        '<input id="wf-cash" type="number" min="0" step="any" value="100000" style="width:104px" title="cash iniziale">'
+        '<button class="wf-btn" onclick="resetPf()">reset portafoglio</button>'
+        '</div>')
+    script = (
+        '<script>async function _wfj(j,u){const r=await fetch(u,{method:"POST",'
+        'headers:{"Content-Type":"application/json"},body:JSON.stringify(j)});return r.json();}'
+        'function openPos(){var s=document.getElementById("wf-sym").value.trim().toUpperCase();'
+        'var q=parseFloat(document.getElementById("wf-qty").value);var sd=document.getElementById("wf-side").value;'
+        'if(!s||!(q>0)){alert("simbolo e qty validi richiesti");return}'
+        '_wfj({symbol:s,qty:q,side:sd},"/trade").then(function(d){if(!d.ok)alert(d.error);else location.reload();});}'
+        'function closePos(sym){if(!confirm("Chiudi "+sym+"?"))return;'
+        '_wfj({symbol:sym},"/trade/close").then(function(d){if(!d.ok)alert(d.error);else location.reload();});}'
+        'function resetPf(){var c=parseFloat(document.getElementById("wf-cash").value)||100000;'
+        'if(!confirm("Resetta portafoglio a "+c+"?"))return;'
+        'fetch("/portfolio/reset?cash="+c,{method:"POST"}).then(function(){location.reload();});}'
+        '</script>')
+    return (f'<div class="panel"><h3>Posizioni aperte \u00b7 P&L '
+            f'<span class="c-sub">paper trading \u00b7 non margined</span></h3>'
+            f'{chips}{table}{controls}{script}</div>')
+
+
+@app.get("/", response_class=HTMLResponse)
+def dashboard():
+    now = dt.datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")
+    cards = _macro_grid(60)
+    eq = _equity_panel(120)
+    movers = _movers()
+    positions = _pos_panel()
+    html = (_DASH_TEMPLATE
+            .replace("__CSS__", _DASH_CSS)
+            .replace("__NOW__", now)
+            .replace("__CARDS__", cards)
+            .replace("__EQUITY__", eq).replace("__BREADTH__", _market_breadth()).replace("__ADD__", _add_panel())
+            .replace("__NARRATIVE__", _narrative_panels())
+            .replace("__MOVERS__", movers)
+            .replace("__POSITIONS__", positions))
+    return HTMLResponse(html)
+
+
+@app.get("/t/{sym}", response_class=HTMLResponse)
+def ticker(sym: str):
+    """Per-symbol detail view — target of the movers/breadth row links."""
+    body = _card(sym, limit=120)
+    title = sym.upper()
+    head = ('<!doctype html><html lang="it"><head><meta charset="utf-8">'
+            f'<title>worldfin \u00b7 {title}</title>'
+            '<style>' + _DASH_CSS + '</style></head>')
+    page = (head
+            + '<body class="dash">'
+            + '<div class="top"><a href="/" style="color:inherit">&larr; dashboard</a>'
+            f'<h1>{title}</h1><span class="c-sub">dettaglio simbolo \u00b7 ultima sessione</span></div>'
+            + body
+            + '</body></html>')
+    return HTMLResponse(page)
+
+
+INGESTION = os.environ.get("WORLDFIN_INGESTION", "http://127.0.0.1:8001")
+
+
+def _live_quote(sym):
+    """Last close via Yahoo chart (range=5d) — mark fallback when the symbol has no
+    lake coverage yet."""
+    try:
+        import requests
+        ua = {"User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                            "(KHTML, like Gecko) Chrome/120 Safari/537.36"),
+              "Accept": "application/json"}
+        r = requests.get(
+            f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=5d&interval=1d",
+            headers=ua, timeout=12)
+        r.raise_for_status()
+        res = r.json()["chart"]["result"][0]
+        ts = res["timestamp"]
+        q = res["indicators"]["quote"][0]["close"]
+        for i in range(len(ts) - 1, -1, -1):
+            if q[i] is not None:
+                return dt.datetime.utcfromtimestamp(ts[i]).strftime("%Y-%m-%d"), float(q[i])
+    except Exception:
+        pass
+    return None
+
+
+_CATALOG_FALLBACK = {
+    "macro": [("CPIAUCSL", "CPI"), ("FEDFUNDS", "Fed Funds"), ("UNRATE", "Unemployment"),
+              ("T10Y2Y", "10y-2y spread")],
+    "index": [("GSPC", "S&P 500"), ("IXIC", "Nasdaq Comp"), ("DJI", "Dow Jones"), ("VIX", "VIX")],
+    "commodity": [("CL=F", "WTI crude"), ("BZ=F", "Brent"), ("GC=F", "Gold"),
+                  ("SI=F", "Silver"), ("HG=F", "Copper")],
+    "crypto": [("BTC-USD", "Bitcoin"), ("ETH-USD", "Ethereum")],
+    "fx": [("EURUSD=X", "EUR/USD"), ("USDJPY=X", "USD/JPY")],
+}
+
+
+def _catalog_local(category):
+    return [{"symbol": s, "label": l, "category": category}
+            for (s, l) in _CATALOG_FALLBACK.get((category or "").lower(), [])]
+
+
+_ADD_JS = (
+    '<script>function _sug(){var c=document.getElementById("add-cat").value;'
+    'fetch("/catalog?category="+encodeURIComponent(c)).then(function(r){return r.json();}).then(function(d){'
+    'var el=document.getElementById("add-sug");el.innerHTML="";'
+    '(d||[]).forEach(function(x){var o=document.createElement("option");o.value=x.symbol;o.label=x.label;el.appendChild(o);});'
+    '}).catch(function(){});}'
+    'document.addEventListener("DOMContentLoaded",function(){document.getElementById("add-cat").addEventListener("change",_sug);_sug();});'
+    'async function addSym(){var s=document.getElementById("add-sym").value.trim().toUpperCase();'
+    'var c=document.getElementById("add-cat").value;var st=document.getElementById("add-st");'
+    'if(!s){st.textContent="inserisci un simbolo";return}'
+    'st.textContent="aggiungo "+s+"...";'
+    'var r=await fetch("/add",{method:"POST",headers:{"Content-Type":"application/json"},'
+    'body:JSON.stringify({symbol:s,category:c})});var d=await r.json();'
+    'st.textContent=d.ok?("ok · "+(d.rows||0)+" righe"):("errore: "+(d.error||""));'
+    'if(d.ok)setTimeout(function(){location.reload();},700);}'
+    '</script>')
+
+
+def _add_panel():
+    cats = [("macro", "Macro"), ("index", "Indici"), ("commodity", "Materie prime"),
+            ("crypto", "Crypto"), ("fx", "FX"), ("equity", "Equity")]
+    opts = "".join(f'<option value="{v}">{l}</option>' for v, l in cats)
+    return ('<div class="panel"><h3>Aggiungi dati / ricerca '
+            '<span class="c-sub">estendi la copertura per categoria</span></h3>'
+            '<div class="wf-bar">'
+            f'<select id="add-cat">{opts}</select>'
+            '<input id="add-sym" list="add-sug" placeholder="simbolo o ticker" style="width:150px">'
+            '<datalist id="add-sug"></datalist>'
+            '<button class="wf-btn" onclick="addSym()">aggiungi</button>'
+            '<span id="add-st" class="c-sub"></span></div>' + _ADD_JS + '</div>')
+
+
+class AddIn(BaseModel):
+    symbol: str
+    category: str = "equity"
+
+
+@app.get("/catalog")
+def catalog(category: str = ""):
+    try:
+        r = httpx.get(f"{INGESTION}/catalog", params={"category": category}, timeout=6)
+        r.raise_for_status()
+        return r.json()
+    except Exception:
+        return _catalog_local(category)
+
+
+@app.post("/add")
+def add(ain: AddIn):
+    sym = ain.symbol.strip().upper()
+    cat = (ain.category or "").lower()
+    try:
+        r = httpx.post(f"{INGESTION}/pull/symbol", json={"symbol": sym, "category": cat}, timeout=40)
+        r.raise_for_status()
+        d = r.json()
+        return {"ok": bool(d.get("ok")), "rows": d.get("rows", 0),
+                "status": d.get("status"), "error": d.get("error")}
+    except Exception as e:
+        return {"ok": False, "error": f"{e.__class__.__name__}"}
+
+
+# ---- Narrative / causal relationship panels ---------------------------------
+
+_NARRATIVE_PAIRS = [
+    {
+        "title": "Materie prime \u2194 Obbligazioni",
+        "symbols": ["CL=F", "DGS10"],
+        "labels": ["WTI Crude (proxy commodities)", "US 10Y yield (bond prices inverse)"],
+        "text": (
+            "Quando i prezzi delle materie prime salgono \u2014 spesso per crescita economica e domanda pi\u00f9 alta, "
+            "che alimenta l'inflazione \u2014 i prezzi obbligazionari tendono a scendere (rendimenti in rialzo). "
+            "Il meccanismo: inflazione crescente spinge le banche centrali ad alzare i tassi; titoli esistenti con coupon "
+            "pi\u00f9 bassi diventano meno attraenti, quindi il loro prezzo cala. In sintesi: materie prime \u2191 \u21d2 bond yields \u2191, "
+            "bond prices \u2193."
+        ),
+        "direction": ("up", "up"),  # commodities up -> yields up
+    },
+    {
+        "title": "Equity \u2194 Dollaro / FX",
+        "symbols": ["SP500", "EURUSD=X"],
+        "labels": ["S&P 500 (risk appetite)", "EUR/USD (DXY inverse)"],
+        "text": (
+            "In regime risk-on: gli investitori cercano rendimento e comprano equity; il dollaro tende a rafforzarsi "
+            "(capitali verso USA, carry trade). EUR/USD scende. In risk-off: fuga verso safe-haven \u2014 equity \u2193, "
+            "dollaro pu\u00f2 salire (safe haven) oppure indebolirsi se la causa \u00e8 recessione USA. La relazione pi\u00f9 stabile: "
+            "equity \u2191 \u21d2 EUR/USD \u2193 (DXY up)."
+        ),
+        "direction": ("up", "down"),  # equity up -> EURUSD down
+    },
+    {
+        "title": "Energia (petrolio) \u2194 Inflazione attesa (CPI)",
+        "symbols": ["CL=F", "CPIAUCSL"],
+        "labels": ["WTI Crude oil", "US CPI level"],
+        "text": (
+            "Il petrolio \u00e8 il principale input energetico dell'economia. Un rialzo sostenuto del greggio si trasmette "
+            "ai prezzi al consumo con lag di 1\u20133 mesi (benzina, trasporti, energia industriale). CPI risente soprattutto "
+            "della componente energetica e dei costi logistici. Petrolio \u2191 sostenuto \u21d2 CPI \u2191 (passthrough con lag)."
+        ),
+        "direction": ("up", "up"),  # oil up -> CPI up
+    },
+    {
+        "title": "Oro \u2194 Tassi reali (DGS10 \u2212 CPI)",
+        "symbols": ["GC=F", "DGS10"],
+        "labels": ["Gold spot", "US 10Y nominal yield (proxy real rate)"],
+        "text": (
+            "L'oro non paga cedola: il suo costo opportunità \u00e8 il tasso reale. Quando i tassi reali salgono "
+            "(nominal up, inflation down o flat), detenere oro diventa meno attraente \u2192 prezzo \u2193. "
+            "Viceversa, tassi reali in calo (o negativi) spingono domanda per oro come riserva di valore. "
+            "Relazione dominante: real yield \u2191 \u21d2 gold \u2193.",
+        ),
+        "direction": ("down", "up"),  # gold down when yields up
+    },
+    {
+        "title": "Curva dei tassi (10y\u20132y) \u2194 Equity",
+        "symbols": ["T10Y2Y", "SP500"],
+        "labels": ["US 10y-2y spread", "S&P 500"],
+        "text": (
+            "La pendenza della curva \u00e8 il segnale macro pi\u00f9 seguito per crescita/recessione. Curva ripida (spread positivo): "
+            "mercato prezza espansione, margini corporate in miglioramento \u21d2 equity \u2191. Inversione (spread negativo): "
+            "storicamente precede recessioni di 6\u201318 mesi \u21d2 equity sotto pressione. Non \u00e8 meccanico, ma il segnale "
+            "di regime: spread \u2193 \u21d2 risk-off su duration e equity.",
+        ),
+        "direction": ("up", "up"),  # curve steep -> equities up
+    },
+    {
+        "title": "Materie prime \u2194 FX mercati emergenti",
+        "symbols": ["CL=F", "USDCNY=X"],
+        "labels": ["WTI Crude (commodity proxy)", "USD/CNY (EM terms of trade)"],
+        "text": (
+            "Paesi esportatori di commodities (Cina, Brasile, Russia, Golfo): quando i prezzi delle materie prime salgono, "
+            "la bilancia commerciale migliora \u2192 domanda per valuta locale \u2192 apprezzamento. USD/CNY scende. "
+            "Viceversa: commodity crash \u21d2 conto corrente in deficit \u21d2 pressione deprezzatoria sulla valuta EM. "
+            "Commodities \u2191 \u21d2 USD/CNY \u2193 (terms of trade).",
+        ),
+        "direction": ("up", "down"),  # commodities up -> USDCNY down
+    },
+]
+
+
+def _pct_change(sym, lookback=20):
+    """Return % change over trailing `lookback` sessions for a symbol in the lake."""
+    rows = _macro_rows(sym, lookback + 1)
+    if len(rows) < 2:
+        return None
+    last = rows[-1][1]
+    old = rows[0][1]  # oldest in window
+    if last is None or old in (None, 0):
+        return None
+    return (last - old) / abs(old) * 100.0
+
+
+def _narrative_panels():
+    """Build the qualitative causal-relationship panels with live readings."""
+    blocks = []
+    for pair in _NARRATIVE_PAIRS:
+        sym_a, sym_b = pair["symbols"]
+        label_a, label_b = pair["labels"]
+        pct_a = _pct_change(sym_a)
+        pct_b = _pct_change(sym_b)
+        val_a = _last_close(sym_a)
+        val_b = _last_close(sym_b)
+
+        # Determine consistency with the stated direction
+        consistent_cls = ""
+        consistent_txt = ""
+        if pct_a is not None and pct_b is not None:
+            dir_a, dir_b = pair["direction"]
+            a_up = pct_a > 0.5
+            b_up = pct_b > 0.5
+            expected_b_up = (dir_b == "up")
+            if dir_a == "up":
+                consistent = a_up and ((b_up and expected_b_up) or (not b_up and not expected_b_up))
+            else:
+                consistent = (not a_up) and ((b_up and expected_b_up) or (not b_up and not expected_b_up))
+            if consistent:
+                consistent_cls = "up"
+                consistent_txt = "\u2713 coerente con il meccanismo descritto"
+            else:
+                consistent_cls = "down"
+                consistent_txt = "\u2717 divergente \u2014 verificare regime/contesto"
+
+        def _reading(val, pct):
+            if val is None:
+                return '<span class="c-sub">no data</span>'
+            vtxt = f"{val:,.2f}"
+            if pct is not None:
+                cls = "up" if pct > 0 else ("down" if pct < 0 else "")
+                return f'{vtxt} <span class="{cls}">{pct:+.1f}%</span> <em class="c-sub">20s</em>'
+            return vtxt
+
+        block = (
+            f'<div class="panel narr-panel">'
+            f'<h3>{pair["title"]}</h3>'
+            f'<p class="narr-text">{pair["text"]}</p>'
+            f'<div class="narr-live">'
+            f'<span><b>{label_a}</b>: {_reading(val_a, pct_a)}</span>'
+            f'<span><b>{label_b}</b>: {_reading(val_b, pct_b)}</span>'
+            f'</div>'
+            + (f'<div class="narr-cons {consistent_cls}">{consistent_txt}</div>' if consistent_txt else '')
+            + '</div>'
+        )
+        blocks.append(block)
+    return '<div class="grid narr-grid">' + "".join(blocks) + '</div>'
+
+
+def _macro_grid(limit=60):
+    seen = []
+
+    def add_sym(sym):
+        if sym not in seen:
+            seen.append(sym)
+
+    for s in _MACRO_ORDER:
+        add_sym(s)
+    for f in glob.glob(os.path.join(LAKE, "fred_*.parquet")):
+        sym = os.path.basename(f)[len("fred_"):-8]
+        if sym not in _MACRO_LABELS and sym not in seen:
+            add_sym(sym)
+    return "".join(_card(s, limit) for s in seen)
+
+
+def _market_breadth(limit=90):
+    buckets = {}
+    known = {}
+    for cat, items in _CATALOG_FALLBACK.items():
+        bset = set()
+        for s, l in items:
+            bset.add(s)
+            known[s] = l
+        buckets[cat] = bset
+    present = []
+    for f in glob.glob(os.path.join(LAKE, "mkt_*.parquet")):
+        sym = os.path.basename(f)[len("mkt_"):-8]
+        rows = _macro_rows(sym, limit)
+        if len(rows) < 2:
+            continue
+        last, prev = rows[-1][1], rows[-2][1]
+        if last is None or not prev:
+            continue
+        pct = (last - prev) / abs(prev) * 100.0
+        present.append((sym, known.get(sym, sym), last, pct, rows))
+    groups = {}
+    for item in present:
+        cat = next((c for c, sset in buckets.items() if item[0] in sset), "altro")
+        groups.setdefault(cat, []).append(item)
+    order = ["index", "commodity", "crypto", "fx", "altro"]
+    titles = {"index": "Indici", "commodity": "Materie prime", "crypto": "Crypto",
+              "fx": "FX", "altro": "Altro"}
+    if not present:
+        return _empty_state("Market breadth",
+                            "Nessuna copertura indici/materie prime/crypto/FX nel lake — aggiungila dal pannello qui sopra.")
+    blocks = []
+    for cat in order:
+        items = groups.get(cat)
+        if not items:
+            continue
+        items.sort(key=lambda x: -abs(x[3]))
+        rows_html = ""
+        for sym, label, last, pct, rows in items:
+            cls = "up" if pct > 0 else "down"
+            col = "#3fd07a" if pct > 0 else "#ff6b6b"
+            rows_html += (f'<a class="mv-row" href="/t/{sym}" style="text-decoration:none;color:inherit">'
+                          f'<span class="mv-sym">{sym}</span>'
+                          f'<span class="c-sub" style="flex:1;min-width:70px">{label}</span>'
+                          f'<span class="mv-price">{last:,.2f}</span>'
+                          f'<span class="mv-pct {cls}">{pct:+.2f}%</span></a>')
+        blocks.append(f'<div><div class="mv-h">{titles[cat]}</div>{rows_html}</div>')
+    last_date = max(x[4][-1][0] for x in present)
+    return (f'<div class="panel"><h3>Indici · materie prime · crypto · FX '
+            f'<span class="c-sub">variazione % ultima sessione</span></h3>'
+            f'<div class="mv-cols">{"".join(blocks)}</div>'
+            f'<div class="c-date">last session {last_date}</div></div>')
+
+
+_orig_last_close = _last_close
+
+
+def _mark(sym):
+    v = _orig_last_close(sym)
+    if v is not None:
+        return v
+    q = _live_quote(sym)
+    return None if q is None else q[1]
+
+
+_last_close = _mark

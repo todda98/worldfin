@@ -1,5 +1,7 @@
 import os, sys, time, subprocess
+from dotenv import load_dotenv
 ROOT = os.path.dirname(os.path.abspath(__file__))
+load_dotenv(os.path.join(ROOT, ".env"))
 SERVICES = [("ingestion", "services.ingestion.app", 8001),
             ("analytics", "services.analytics.app", 8002),
             ("web", "services.web.app", 8003)]
