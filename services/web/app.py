@@ -248,6 +248,118 @@ def _macro_rows(sym, limit):
         out.append((str(r["date"]), v))
     return out
 
+_PRO_CSS = """
+.pro{width:100%;height:auto;display:block}
+.gl{stroke:#1b2735;stroke-width:1}
+.ax{fill:#6b7a8c;font-size:11px;font-family:ui-monospace,Consolas,monospace}
+.vu{fill:#2f9e6f}.vd{fill:#d05454}
+.phead{display:flex;align-items:flex-end;gap:22px;flex-wrap:wrap;padding:18px 20px 8px}
+.plast{font-size:34px;font-weight:700;line-height:1;color:#eaf1f8;letter-spacing:-.5px}
+.pchg{font-size:15px;font-weight:600;margin-top:6px}
+.up2{color:#39d98a}.dn2{color:#ff6b6b}
+.pstat{display:flex;gap:20px;flex-wrap:wrap;margin-left:auto;padding-bottom:4px}
+.pstat div{font-size:12px;color:#7f8ea0;line-height:1.5}
+.pstat b{display:block;color:#cdd8e3;font-weight:600;font-size:13px}
+.tf{display:flex;gap:6px;padding:6px 20px 14px;flex-wrap:wrap}
+.tf a{font-size:12px;text-decoration:none;color:#9aa7b5;border:1px solid #223042;border-radius:6px;padding:5px 11px;font-weight:600}
+.tf a.on{color:#eaf1f8;border-color:#4fd1c5;background:rgba(79,209,197,.1)}
+.pwrap{padding:0 20px 22px}
+"""
+
+
+def _axnum(v):
+    if v is None:
+        return "\u2014"
+    a = abs(v)
+    if a >= 1000:
+        return f"{v:,.0f}"
+    if a >= 100:
+        return f"{v:,.2f}"
+    return f"{v:.3f}"
+
+
+def _ohlcv(sym, limit=500):
+    pat = os.path.join(LAKE, f"*_{sym.replace('/', '_').replace('^', '')}.parquet")
+    fs = glob.glob(pat)
+    if not fs:
+        return []
+    df = duckdb.execute(
+        f"SELECT date, open, high, low, close, volume FROM read_parquet(?) ORDER BY date DESC LIMIT {int(limit)}",
+        [fs[0]]).fetchdf()
+    cols = set(df.columns)
+    if "date" not in cols or len(df) == 0:
+        return []
+    df = df.iloc[::-1].reset_index(drop=True)
+
+    def g(c):
+        x = r.get(c, None)
+        return None if (x is None or pd.isna(x)) else float(x)
+
+    out = []
+    for _, r in df.iterrows():
+        out.append({"date": str(r["date"]), "open": g("open"), "high": g("high"),
+                    "low": g("low"), "close": g("close"), "volume": g("volume")})
+    return out
+
+
+def _pro_chart(rows):
+    closes = [r["close"] for r in rows if r["close"] is not None]
+    vols = [r["volume"] for r in rows if r.get("volume") is not None]
+    N = len(rows)
+    W, H = 980, 520
+    L, R, T, PB = 14, 70, 16, 360
+    VT, VB = 388, 470
+    if N < 2 or not closes:
+        return ""
+    lo, hi = min(closes), max(closes)
+    pad = (hi - lo) * 0.06 or hi * 0.01 or 1.0
+    lo -= pad; hi += pad; rng = hi - lo
+    plotW = W - L - R
+
+    def X(i):
+        return L + plotW * (i / (N - 1)) if N > 1 else L
+
+    def Y(v):
+        return PB - ((v - lo) / rng) * (PB - T)
+
+    grid, glab = [], []
+    for k in range(5):
+        v = lo + rng * k / 4; y = Y(v)
+        grid.append(f'<line x1="{L}" y1="{y:.1f}" x2="{W - R + 8}" y2="{y:.1f}" class="gl"/>')
+        glab.append(f'<text x="{W - R + 10}" y="{y + 4:.1f}" class="ax">{_axnum(v)}</text>')
+    dlab = []
+    step = max(1, (N - 1) // 5)
+    for i in range(0, N, step):
+        d = rows[i]["date"]
+        lab = d[5:10] if len(d) >= 10 else d
+        dlab.append(f'<text x="{X(i):.1f}" y="{H - 6:.1f}" class="ax" text-anchor="middle">{lab}</text>')
+    pts = []
+    for i, r in enumerate(rows):
+        if r["close"] is None:
+            continue
+        pts.append(f"{X(i):.1f},{Y(r['close']):.1f}")
+    line = '<polyline fill="none" stroke="#4fd1c5" stroke-width="2" points="%s"/>' % " ".join(pts)
+    area = ('<polygon fill="url(#g)" opacity="0.35" points="%s %s %s"/>'
+            % (" ".join(pts), f"{X(N - 1):.1f},{PB}", f"{X(0):.1f},{PB}"))
+    vb = []
+    if vols:
+        mv = max(vols) or 1.0
+        bw = max(1.5, plotW / N * 0.62)
+        for i, r in enumerate(rows):
+            v = r.get("volume")
+            if v is None:
+                continue
+            prev = rows[i - 1]["close"] if i > 0 and rows[i - 1]["close"] is not None else r["close"]
+            up = (r["close"] or 0) >= (prev or 0)
+            h = (v / mv) * (VB - VT)
+            vb.append(f'<rect x="{X(i) - bw / 2:.1f}" y="{VB - h:.1f}" width="{bw:.1f}" height="{h:.1f}" class="{"vu" if up else "vd"}"/>')
+    defs = ('<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">'
+            '<stop offset="0" stop-color="#4fd1c5"/><stop offset="1" stop-color="#4fd1c5" stop-opacity="0"/>'
+            '</linearGradient></defs>')
+    return ('<svg viewBox="0 0 %d %d" class="pro">%s%s%s%s%s%s</svg>') \
+        % (W, H, defs, "".join(grid), area, line, "".join(vb), "".join(glab + dlab))
+
+
 def _card(sym, limit=60):
     rows = _macro_rows(sym, limit)
     label, sub = _MACRO_LABELS.get(sym, (sym, ""))
@@ -525,13 +637,53 @@ def dashboard():
 
 
 @app.get("/t/{sym}", response_class=HTMLResponse)
-def ticker(sym: str):
-    """Per-symbol detail view — target of the movers/breadth row links."""
-    body = _card(sym, limit=120)
-    title = sym.upper()
+def ticker(sym: str, w: int = 0):
+    """Per-symbol detail view — professional terminal layout (header stats + timeframe + chart)."""
+    rows_all = _ohlcv(sym)
+    label, sub = (_MACRO_LABELS.get(sym) or _MACRO_LABELS.get(sym.upper())
+                  or (sym.upper(), ""))
+    if not rows_all:
+        body = f'<div class="card"><div class="c-sym">{label}</div><div class="c-val">no data</div></div>'
+    else:
+        win = rows_all[-w:] if w > 0 else rows_all
+        last = rows_all[-1]
+        prev = rows_all[-2] if len(rows_all) > 1 else None
+        chg = (last["close"] - prev["close"]) if (
+            last.get("close") is not None and prev and prev.get("close") is not None) else None
+        pct = (chg / prev["close"] * 100) if (chg is not None and prev and prev.get("close")) else None
+        cls = "up2" if (chg or 0) > 0 else ("dn2" if (chg or 0) < 0 else "")
+        ctxt = f"{chg:+.2f}" if chg is not None else "\u2014"
+        pctt = f"{pct:+.2f}%" if pct is not None else ""
+
+        def stat(k, v):
+            return f'<div>{k}<b>{v}</b></div>'
+
+        stats = ""
+        if last.get("open") is not None:
+            voltxt = (f"{last['volume']:,.0f}" if last.get("volume") else "\u2014")
+            stats = ('<div class="pstat">'
+                     + stat("Open", _axnum(last.get("open")))
+                     + stat("High", _axnum(last.get("high")))
+                     + stat("Low", _axnum(last.get("low")))
+                     + stat("Vol", voltxt) + '</div>')
+        total = len(rows_all)
+        tfs = []
+        for lab, cnt in [("1M", 22), ("3M", 64), ("ALL", 0)]:
+            on = (w == cnt and cnt > 0) or (w == 0 and cnt == 0)
+            href = f"/t/{sym}" + (f"?w={cnt}" if cnt else "")
+            tfs.append(f'<a class="{"on" if on else ""}" href="{href}">{lab}</a>')
+        body = ('<div class="phead"><div>'
+                f'<div style="font-size:13px;color:#7f8ea0;font-weight:600;letter-spacing:.5px">{label}</div>'
+                f'<span class="plast">{_axnum(last.get("close"))}</span>'
+                f'<div class="pchg {cls}">{ctxt}{("&nbsp;" + pctt) if pctt else ""}</div></div>'
+                + stats
+                + '</div>'
+                '<div class="tf">' + "".join(tfs) + '</div>'
+                f'<div class="pwrap">{_pro_chart(win)}</div>')
+    title = label
     head = ('<!doctype html><html lang="it"><head><meta charset="utf-8">'
             f'<title>worldfin \u00b7 {title}</title>'
-            '<style>' + _DASH_CSS + '</style></head>')
+            '<style>' + _DASH_CSS + _PRO_CSS + '</style></head>')
     page = (head
             + '<body class="dash">'
             + '<div class="top"><a href="/" style="color:inherit">&larr; dashboard</a>'
