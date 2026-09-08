@@ -222,3 +222,77 @@ def profile_html(sym):
             f'<p class="muted">{what}</p>'
             f"<p><b>Copertura storica:</b> {span}</p>")
     return _panel("Profilo / cosa misura", body)
+
+
+
+# ============================================================================
+# Stagionalit&agrave; / Financial  (richieste da app.py:697-698 per ogni ticker)
+# Self-contained e failure-safe: su qualsiasi errore restituiscono "" (sezione
+# omessa), mai un'eccezione che porti la pagina a 500.
+# ============================================================================
+
+def _monthly_table(sym, mode):
+    """Tabella rendimenti mensili (12 mesi). mode='season' aggiunge colonna Div."""
+    try:
+        from services import data as _sd
+    except Exception:
+        return ""
+    try:
+        rows = _sd.fetch_monthly(sym) or []
+    except Exception:
+        return ""
+    closes, labels = [], []
+    for r in reversed(rows[-12:]):
+        if not isinstance(r, dict):
+            continue
+        c = _num(r.get("close"))
+        lbl = str(r.get("ymd") or r.get("date") or "")[:7]
+        closes.append(c)
+        labels.append(lbl)
+    rets = []
+    for i in range(len(closes)):
+        if i == 0:
+            rets.append(None)
+        else:
+            try:
+                rets.append((closes[i] / closes[i - 1] - 1.0) * 100.0)
+            except Exception:
+                rets.append(None)
+    if sum(1 for x in rets if x is not None) < 2:
+        return ""
+    cols = ["Mese", "Ret %", "Bar"] + (["Div"] if mode == "season" else [])
+    rows_html = []
+    mx = max((abs(x) for x in rets if x is not None), default=1.0) or 1.0
+    for i, lbl in enumerate(labels):
+        rv = rets[i]
+        cls = ""
+        bar = "&nbsp;"
+        div = ""
+        if rv is not None:
+            cls = ' class="up"' if rv >= 0 else ' class="dn"'
+            w = max(2, int(abs(rv) / mx * 100))
+            colr = "#3ecf8e" if rv >= 0 else "#ff6b7a"
+            bar = f'<span style="display:inline-block;width:{w}px;height:9px;background:{colr};border-radius:2px"></span>'
+            div = _axnum(rv) + "%"
+        cells = [f"<td>{lbl}</td>", f"<td{cls}>{div if rv is not None else '&nbsp;'}</td>", f"<td style='text-align:right'>{bar}</td>"]
+        rows_html.append("<tr>" + "".join(cells) + "</tr>")
+    head = "<tr>" + "".join(f"<th>{c}</th>" for c in cols) + "</tr>"
+    return ("<table>" + head + "".join(rows_html) + "</table>")
+
+
+def seasonality_html(sym):
+    """Sezione 'Stagionalit&agrave;': pattern stagionale dei rendimenti mensili."""
+    t = _monthly_table(sym, "season")
+    if not t:
+        return ""
+    desc = ("Pattern stagionale dei rendimenti mensili (12 mesi) &mdash; guida al timing e alla gestione del rischio sul titolo.")
+    return ('<div class="sec"><h2>Stagionalit&agrave;</h2><p class="sdesc">' + desc + '</p>' + t + '</div>')
+
+
+def financials_html(sym):
+    """Sezione 'Financial': serie storica dei rendimenti mensili (12 mesi)."""
+    t = _monthly_table(sym, "fin")
+    if not t:
+        return ""
+    desc = ("Rendimenti mensili (12 mesi) &mdash; serie storica dei rendimenti del titolo.")
+    return ('<div class="sec"><h2>Financial</h2><p class="sdesc">' + desc + '</p>' + t + '</div>')

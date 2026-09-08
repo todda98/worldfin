@@ -5,6 +5,7 @@ import httpx
 import duckdb
 from fastapi import FastAPI
 from schema.types import HealthDoc, SeriesRef, BarRow
+import services.web.detail_sections as detail_sections
 ANALYTICS = os.environ.get("WORLDFIN_ANALYTICS", "http://127.0.0.1:8002")
 LAKE = os.environ.get("WORLDFIN_LAKE", "lake")
 app = FastAPI(title="web-gateway")
@@ -302,62 +303,76 @@ def _ohlcv(sym, limit=500):
     return out
 
 
-def _pro_chart(rows):
-    closes = [r["close"] for r in rows if r["close"] is not None]
-    vols = [r["volume"] for r in rows if r.get("volume") is not None]
-    N = len(rows)
-    W, H = 980, 520
-    L, R, T, PB = 14, 70, 16, 360
-    VT, VB = 388, 470
-    if N < 2 or not closes:
-        return ""
-    lo, hi = min(closes), max(closes)
-    pad = (hi - lo) * 0.06 or hi * 0.01 or 1.0
-    lo -= pad; hi += pad; rng = hi - lo
-    plotW = W - L - R
+_LC_CDN = "https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"
+_LC_LOADED = False
 
-    def X(i):
-        return L + plotW * (i / (N - 1)) if N > 1 else L
-
-    def Y(v):
-        return PB - ((v - lo) / rng) * (PB - T)
-
-    grid, glab = [], []
-    for k in range(5):
-        v = lo + rng * k / 4; y = Y(v)
-        grid.append(f'<line x1="{L}" y1="{y:.1f}" x2="{W - R + 8}" y2="{y:.1f}" class="gl"/>')
-        glab.append(f'<text x="{W - R + 10}" y="{y + 4:.1f}" class="ax">{_axnum(v)}</text>')
-    dlab = []
-    step = max(1, (N - 1) // 5)
-    for i in range(0, N, step):
-        d = rows[i]["date"]
-        lab = d[5:10] if len(d) >= 10 else d
-        dlab.append(f'<text x="{X(i):.1f}" y="{H - 6:.1f}" class="ax" text-anchor="middle">{lab}</text>')
-    pts = []
-    for i, r in enumerate(rows):
-        if r["close"] is None:
+def _lc_chart(rows, sym=""):
+    """Render a professional candlestick + volume chart using TradingView lightweight-charts.
+    Returns HTML: container div + CDN script (once) + inline init JS with embedded OHLCV JSON."""
+    global _LC_LOADED
+    import json as _json
+    if not rows or len(rows) < 2:
+        return '<div class="panel muted"><h3>Grafico</h3><p>Dati insufficienti.</p></div>'
+    # Build the data arrays for lightweight-charts
+    candles = []
+    volumes = []
+    for r in rows:
+        if r.get("close") is None or r.get("open") is None:
             continue
-        pts.append(f"{X(i):.1f},{Y(r['close']):.1f}")
-    line = '<polyline fill="none" stroke="#4fd1c5" stroke-width="2" points="%s"/>' % " ".join(pts)
-    area = ('<polygon fill="url(#g)" opacity="0.35" points="%s %s %s"/>'
-            % (" ".join(pts), f"{X(N - 1):.1f},{PB}", f"{X(0):.1f},{PB}"))
-    vb = []
-    if vols:
-        mv = max(vols) or 1.0
-        bw = max(1.5, plotW / N * 0.62)
-        for i, r in enumerate(rows):
-            v = r.get("volume")
-            if v is None:
-                continue
-            prev = rows[i - 1]["close"] if i > 0 and rows[i - 1]["close"] is not None else r["close"]
-            up = (r["close"] or 0) >= (prev or 0)
-            h = (v / mv) * (VB - VT)
-            vb.append(f'<rect x="{X(i) - bw / 2:.1f}" y="{VB - h:.1f}" width="{bw:.1f}" height="{h:.1f}" class="{"vu" if up else "vd"}"/>')
-    defs = ('<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">'
-            '<stop offset="0" stop-color="#4fd1c5"/><stop offset="1" stop-color="#4fd1c5" stop-opacity="0"/>'
-            '</linearGradient></defs>')
-    return ('<svg viewBox="0 0 %d %d" class="pro">%s%s%s%s%s%s</svg>') \
-        % (W, H, defs, "".join(grid), area, line, "".join(vb), "".join(glab + dlab))
+        t = str(r["date"])
+        # lightweight-charts v4 accepts "YYYY-MM-DD" strings for daily bars
+        candles.append({"time": t, "open": round(float(r["open"]), 6),
+                        "high": round(float(r.get("high") or r["close"]), 6),
+                        "low": round(float(r.get("low") or r["close"]), 6),
+                        "close": round(float(r["close"]), 6)})
+        v = r.get("volume")
+        if v is not None:
+            prev_close = candles[-2]["close"] if len(candles) >= 2 else r["open"]
+            up = float(r["close"]) >= prev_close
+            volumes.append({"time": t, "value": round(float(v), 0),
+                            "color": "rgba(15,157,88,.45)" if up else "rgba(217,45,32,.45)"})
+    data_json = _json.dumps({"candles": candles, "volumes": volumes})
+    cid = f"lc-{sym.replace('=','').replace('-','_').replace('/','') or 'x'}"
+    script_tag = ''
+    if not _LC_LOADED:
+        script_tag = f'<script src="{_LC_CDN}"></script>'
+        _LC_LOADED = True
+    js_init = f'''
+<script>
+document.addEventListener("DOMContentLoaded", function() {{
+  var el = document.getElementById("{cid}");
+  if (!el || typeof LightweightCharts === "undefined") return;
+  var data = {data_json};
+  var opts = {{
+    layout: {{ background: {{ color: "#0b1220" }}, textColor: "#cdd8e3",
+              fontFamily: "-apple-system,Segoe UI,Roboto,sans-serif", fontSize: 12 }},
+    grid: {{ vertLines: {{ color: "rgba(42,56,74,.35)" }}, horzLines: {{ color: "rgba(42,56,74,.35)" }} }},
+    rightPriceScale: {{ borderColor: "#1b2735" }},
+    timeScale: {{ borderColor: "#1b2735", timeVisible: true, secondsVisible: false }},
+    crosshair: {{ mode: 0 }},
+    width: el.clientWidth || 960,
+    height: 480
+  }};
+  var chart = LightweightCharts.createChart(el, opts);
+  var cs = chart.addSeries(LightweightCharts.CandlestickSeries, {{
+    upColor: "#0f9d58", downColor: "#d92d20",
+    borderUpColor: "#0f9d58", borderDownColor: "#d92d20",
+    wickUpColor: "rgba(15,157,88,.6)", wickDownColor: "rgba(217,45,32,.6)"
+  }});
+  cs.setData(data.candles);
+  if (data.volumes.length > 0) {{
+    var vs = chart.addSeries(LightweightCharts.HistogramSeries, {{
+      priceScaleId: "vol", priceFormat: {{ type: "volume" }}
+    }});
+    vs.setData(data.volumes);
+    chart.priceScale("vol").applyOptions({{ scaleMargins: {{ top: 0.82, bottom: 0 }} }});
+  }}
+  chart.timeScale().fitContent();
+  window.addEventListener("resize", function(){{ chart.applyOptions({{ width: el.clientWidth || 960 }}); }});
+}});
+</script>'''
+    return (f'<div id="{cid}" style="width:100%;height:480px;border-radius:8px;overflow:hidden;'
+            f'background:#0b1220;margin-top:12px"></div>{script_tag}{js_init}')
 
 
 def _card(sym, limit=60):
@@ -679,7 +694,9 @@ def ticker(sym: str, w: int = 0):
                 + stats
                 + '</div>'
                 '<div class="tf">' + "".join(tfs) + '</div>'
-                f'<div class="pwrap">{_pro_chart(win)}</div>')
+                f'<div class="pwrap">{_lc_chart(win, sym)}</div>'
+                + detail_sections.seasonality_html(sym)
+                + detail_sections.financials_html(sym))
     title = label
     head = ('<!doctype html><html lang="it"><head><meta charset="utf-8">'
             f'<title>worldfin \u00b7 {title}</title>'
