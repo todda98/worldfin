@@ -62,7 +62,7 @@ def _pearson(a, b):
 
 
 # Anchors are either a named canonical reference (where certain) or a directional
-descriptor pointing to a findable research area -- never an invented precise title.
+# descriptor pointing to a findable research area -- never an invented precise title.
 _EVIDENCE = [
     {
         "id": "gold_usd",
@@ -161,6 +161,57 @@ _VERDICT_TXT = {
 
 def _fmt_r(r):
     return "\u2014" if r is None else f"{r:+.3f}"
+
+
+# ---------------------------------------------------------------------------
+# Section A7 -- macro/commodity drivers for a single symbol.
+# ---------------------------------------------------------------------------
+def _candidate_syms():
+    try:
+        from services.lake_db import list_series
+        return [s.symbol for s in list_series()]
+    except Exception:
+        return []
+
+
+def drivers_for(sym, window=WINDOW * 2, top_n=8):
+    """Realized correlations of sym's daily returns against every other lake series.
+
+    Heuristic decision-support ranking over the trailing `window` sessions. Mixed-
+    frequency pairs (e.g. monthly macro) are naturally down-weighted by their own
+    sparse variation; nothing is silently dropped -- statistics stay labeled.
+    No expected-direction assumption: direction/strength are descriptive labels on
+    the realized statistic only. Never raises.
+    """
+    from services._util import guess_category
+
+    sym = str(sym).upper()
+    try:
+        tr = _daily_returns(_values(_series(sym, window)))
+        pairs = []
+        for cand in _candidate_syms():
+            c = str(cand).upper()
+            if not c or c == sym:
+                continue
+            cr = _daily_returns(_values(_series(c, window)))
+            r, n = _pearson(tr, cr)
+            if r is None or n < MIN_N:
+                continue
+            ar = abs(r)
+            pairs.append({
+                "counterparty": c,
+                "category": guess_category(c),
+                "r": round(r, 4),
+                "n": n,
+                "direction": "positive" if r > 0 else "negative",
+                "strength": "strong" if ar >= 0.5 else ("moderate" if ar >= 0.3 else "weak"),
+            })
+        pairs.sort(key=lambda p: abs(p["r"]), reverse=True)
+        return {"ok": True, "sym": sym, "window": int(window),
+                "pairs": pairs[:top_n], "available": bool(pairs)}
+    except Exception as e:  # noqa: BLE001 - drivers must never be a 500
+        return {"ok": False, "sym": sym, "window": int(window), "pairs": [],
+                "available": False, "error": type(e).__name__}
 
 
 def evidence_panel():

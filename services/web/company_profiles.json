@@ -1,0 +1,82 @@
+{
+  "AAPL": {
+    "name": "Apple Inc.",
+    "sector": "Technology / Consumer Hardware & Services",
+    "description": "Consumer electronics, software and services company: iPhone hardware franchise plus a growing recurring-revenue services segment (App Store, iCloud, Apple Music, ads). Earnings driven by unit cycles in North America/China/Europe and services attach rates."
+  },
+  "MSFT": {
+    "name": "Microsoft Corp.",
+    "sector": "Technology / Software & Cloud",
+    "description": "Enterprise software and cloud: Windows, Office/Microsoft 365, Azure, GitHub/LinkedIn, gaming (Xbox). Recurring licensing + cloud consumption mix; hyperscaler capex cycle is a key swing factor."
+  },
+  "GOOGL": {
+    "name": "Alphabet Inc.",
+    "sector": "Technology / Internet & Advertising",
+    "description": "Search/YouTube advertising franchise (Google), cloud (GCP) and other-bets portfolio. Revenue is ad-cycle sensitive with growing cloud offset; regulatory exposure on search/ad-tech is a standing overhang."
+  },
+  "AMZN": {
+    "name": "Amazon.com Inc.",
+    "sector": "Consumer Discretionary / E-commerce & Cloud",
+    "description": "E-commerce marketplace + first-party retail, AWS (largest cloud provider), advertising and logistics. Operating leverage across the parcel cycle; AWS margins dominate consolidated profitability."
+  },
+  "NVDA": {
+    "name": "NVIDIA Corp.",
+    "sector": "Technology / Semiconductors",
+    "description": "Data-center GPU franchise (datacenter compute + networking), plus gaming, automotive and edge AI silicon. Revenue tracks hyperscaler/enterprise AI capex cycles with high gross margins and supply-chain concentration risk."
+  },
+  "TSLA": {
+    "name": "Tesla Inc.",
+    "sector": "Consumer Discretionary / EV & Energy",
+    "description": "Electric vehicles, energy storage/solar, FSD/robotaxi autonomy roadmap and Optimus. Highly idiosyncratic: deliveries/pricing cycles, margin pressure in autos, optionality on autonomy milestones."
+  },
+  "META": {
+    "name": "Meta Platforms Inc.",
+    "sector": "Technology / Social Media & Advertising",
+    "description": "Facebook/Instagram/WhatsApp family of apps monetized via advertising; Reality Labs (VR) is a loss-making bet. Revenue tracks ad-spend cycles and user engagement; heavy AI capex program."
+  },
+  "JPM": {
+    "name": "JPMorgan Chase & Co.",
+    "sector": "Financials / Diversified Banking",
+    "description": "Largest US bank: consumer banking, corporate/investment banking, asset management (BlackRock-adjacent scale) and payments. Net interest income vs rates; fee cycles in IB/MB are the swing factor."
+  },
+  "XOM": {
+    "name": "Exxon Mobil Co.",
+    "sector": "Energy / Integrated Oil & Gas",
+    "description": "Integrated upstream/downstream oil & gas with US shale (Permian) and Guyana growth; LNG expansion underway. Directly levered to crude/natural-gas price levels and refining cracks."
+  },
+  "JNJ": {
+    "name": "Johnson & Johnson",
+    "sector": "Healthcare / Pharmaceuticals & MedTech",
+    "description": "Pharmaceuticals (incl. immunology/oncology), medical technology and consumer health; defensive dividend profile with litigation overhang on legacy products."
+  },
+  "WMT": {
+    "name": "Walmart Inc.",
+    "sector": "Consumer Staples / Retail",
+    "description": "Largest US grocery/general-merchandise retailer plus Sam's Club; e-commerce and international (Mexico/India) growth. Defensive basket exposure to consumer inflation and trade costs."
+  },
+  "V": {
+    "name": "Visa Inc.",
+    "sector": "Financials / Payments",
+    "description": "Global payments network (cards + digital rails): interchange/fee revenue on transaction volume, low leverage to credit cycle but exposed to consumer spending volumes and card-network regulation."
+  },
+  "PG": {
+    "name": "Procter & Gamble Co.",
+    "sector": "Consumer Staples / Household Products",
+    "description": "Branded household/personal-care portfolio (Pampers, Gillette, Tide). Defensive staples exposure; volume-driven with pricing power used to offset input costs."
+  },
+  "HD": {
+    "name": "The Home Depot Inc.",
+    "sector": "Consumer Discretionary / Building Products Retail",
+    "description": "Largest US building-products retailer: pro contractors + DIY homeownership cycle, housing turnover and construction activity are the demand drivers."
+  },
+  "KO": {
+    "name": "The Coca-Cola Co.",
+    "sector": "Consumer Staples / Beverages",
+    "description": "Global non-alcoholic beverages franchise (bottling partners). Defensive staples exposure; FX mix and input costs are the main margin variables."
+  },
+  "DIS": {
+    "name": "The Walt Disney Co.",
+    "sector": "Communication Services / Media & Entertainment",
+    "description": "Linear/cable TV, parks/experiences, sports (ESPN) and streaming (Disney+). Parks volumes are the margin anchor; streaming still path-to-profit."
+  }
+}

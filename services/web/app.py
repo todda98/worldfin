@@ -654,35 +654,14 @@ def _pos_panel():
 
 # ---------------------------------------------------------------------------
 # Section A3 — ticker JSON endpoints (all GET, sanitized sym, offline-safe).
-# OHLCV + seasonality are backed by real lake data now; fundamentals returns
-# locally-derived price stats now (Yahoo metrics/profile land in Fase 2/A4);
-# news + drivers return their correct neutral envelope now and get populated
-# by the LLM/correlation logic in Fase 2 (A6/A7). None may raise -> never 500.
+# OHLCV/seasonality/fundamentals/drivers are backed by real lake data; news is
+# populated by services.web.news with local-LLM sentiment and neutral fallback.
+# None may raise -> never 500.
 # ---------------------------------------------------------------------------
-def _fundamentals_offline(sym):
-    """Offline-safe fundamentals: category + price-derived stats from the lake only.
-
-    No invented ratios. Yahoo v7 quote metrics and company description are added in
-    Fase 2 (A4); until then those fields report available:false.
-    """
-    from services._util import guess_category
-    rows = _ohlcv(sym, limit=300)
-    closes = [r["close"] for r in rows if r.get("close") is not None]
-    last = prev = None
-    if len(closes) >= 1:
-        last = closes[-1]
-    if len(closes) >= 2:
-        prev = closes[-2]
-    change_1d = round((last / prev - 1.0) * 100.0, 4) if (last and prev) else None
-    tail = [c for c in closes[-252:] if c is not None]
-    return {
-        "sym": sym,
-        "category": guess_category(sym),
-        "quote": {"last_close": last, "change_1d_pct": change_1d,
-                  "high_52w": max(tail) if tail else None,
-                  "low_52w": min(tail) if tail else None},
-        "profile": {"available": False},
-    }
+def _fundamentals(sym):
+    """A4 fundamentals envelope via services.web.fundamentals (never raises)."""
+    from services.web.fundamentals import fundamentals as _f
+    return _f(sym)
 
 
 @app.get("/tick/{sym}/ohlcv")
@@ -698,7 +677,7 @@ def tick_ohlcv(sym: str, limit: int = 500):
 def tick_fundamentals(sym: str):
     sym = sanitize_sym(sym) or str(sym)
     try:
-        return {"ok": True, **_fundamentals_offline(sym)}
+        return {"ok": True, **_fundamentals(sym)}
     except Exception as e:
         return {"ok": False, "sym": sym, "category": None,
                 "quote": {}, "profile": {"available": False}, "error": type(e).__name__}
@@ -721,15 +700,23 @@ def tick_seasonality(sym: str, years: int = 10):
 @app.get("/tick/{sym}/news")
 def tick_news(sym: str, limit: int = 8):
     sym = sanitize_sym(sym) or str(sym)
-    # Neutral envelope now; Yahoo/RSS fetch + local-LLM sentiment land in Fase 2 (A6/A8).
-    return {"ok": True, "sym": sym, "items": [], "llm": {"available": False}}
+    try:
+        from services.web.news import news_for
+        return news_for(sym, limit=limit)
+    except Exception as e:  # noqa: BLE001 - never a 500; neutral envelope fallback
+        return {"ok": False, "sym": sym, "items": [], "llm": {"available": False},
+                "error": type(e).__name__}
 
 
 @app.get("/tick/{sym}/drivers")
 def tick_drivers(sym: str):
     sym = sanitize_sym(sym) or str(sym)
-    # Neutral envelope now; correlation-evidence extension lands in Fase 2 (A7).
-    return {"ok": True, "sym": sym, "pairs": [], "available": False}
+    try:
+        from services.web.correlation_evidence import drivers_for
+        return drivers_for(sym)
+    except Exception as e:  # noqa: BLE001 - never a 500
+        return {"ok": False, "sym": sym, "pairs": [], "available": False,
+                "error": type(e).__name__}
 
 
 @app.get("/", response_class=HTMLResponse)
