@@ -81,10 +81,19 @@ def read_prices(sym, limit=500, cols=("date", "open", "high", "low", "close", "v
     if not f:
         return []
     colsql = ", ".join(cols)
+    sql = f"SELECT {colsql} FROM read_parquet(?) ORDER BY date DESC LIMIT ?"
+    df = None
     try:
-        df = q(f"SELECT {colsql} FROM read_parquet(?) ORDER BY date DESC LIMIT ?", [f, int(limit)]).fetchdf()
+        df = q(sql, [f, int(limit)]).fetchdf()
     except Exception:
-        return []
+        df = None
+    if df is None or len(df) == 0 or "date" not in df.columns:
+        # Shared-connection read failed/empty -> isolated direct read of the same file.
+        try:
+            import duckdb as _dd
+            df = _dd.execute(sql, [f, int(limit)]).fetchdf()
+        except Exception:
+            return []
     if len(df) == 0 or "date" not in df.columns:
         return []
     keep = [c for c in cols if c in df.columns]
@@ -96,7 +105,8 @@ def fetch_monthly(sym):
     import pandas as pd
 
     df = read_prices(sym, limit=2000)
-    if df.empty or "date" not in df.columns or "close" not in df.columns:
+    if not isinstance(df, pd.DataFrame) or len(df) == 0 \
+            or "date" not in df.columns or "close" not in df.columns:
         return []
     out = []
     for d, v in zip(df["date"], df["close"]):
