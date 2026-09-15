@@ -1,0 +1,30 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>worldfin</title>
+<style>__CSS__</style></head>
+<body class="dash">
+<header class="hdr">
+  <span class="logo">WORLD<span style="color:var(--text)">FIN</span></span>
+  <div class="tape"><div class="tape-in"><span>__TAPE__&nbsp;&nbsp;·&nbsp;&nbsp;</span><span>__TAPE__&nbsp;&nbsp;·&nbsp;&nbsp;</span></div></div>
+  <span class="badge" data-live><i></i>LIVE</span>
+  <span class="ts" data-live>__NOW__</span>
+  <button class="themebtn" type="button">◑ light</button>
+  <form class="srch"><input list="syms" placeholder="cerca simbolo…" autocomplete="off"><datalist id="syms">__SYMS__</datalist><span class="spinmsg"></span><button type="submit">→</button></form>
+</header>
+<main class="cols">
+  <section class="col">
+    <h3>Macro</h3>__CARDS__
+    <h3 style="margin-top:14px">Equity headline</h3>__EQUITY__
+  </section>
+  <section class="col">
+    <h3>Market breadth</h3>__BREADTH__
+    <div class="pnl"><h3>Watchlist</h3><div class="wl"><ul class="wl-body"></ul></div><button class="wl-add" type="button">+ aggiungi dalla ricerca</button></div>
+  </section>
+  <section class="col">
+    <h3>Strategy &amp; correlazioni</h3>__NARRATIVE__
+    <h3 style="margin-top:14px">Movers</h3>__MOVERS__
+    <h3 style="margin-top:14px">Posizioni</h3>__POSITIONS__
+  </section>
+</main>
+<script src="/static/app.js" defer></script>
+</body></html>

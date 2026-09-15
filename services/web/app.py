@@ -3,7 +3,7 @@ import datetime as dt
 import pandas as pd
 import httpx
 import duckdb
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from schema.types import HealthDoc, SeriesRef, BarRow
 import services.web.detail_sections as detail_sections
 from services._util import sanitize_sym
@@ -720,81 +720,65 @@ def tick_drivers(sym: str):
 
 
 @app.get("/", response_class=HTMLResponse)
+@app.get("/")
 def dashboard():
     now = dt.datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")
-    cards = _macro_grid(60)
-    eq = _equity_panel(120)
-    movers = _movers()
-    positions = _pos_panel()
-    html = (_DASH_TEMPLATE
-            .replace("__CSS__", _DASH_CSS)
-            .replace("__NOW__", now)
-            .replace("__CARDS__", cards)
-            .replace("__EQUITY__", eq).replace("__BREADTH__", _market_breadth()).replace("__ADD__", _add_panel())
-            .replace("__NARRATIVE__", _narrative_panels())
-            .replace("__MOVERS__", movers)
-            .replace("__POSITIONS__", positions))
+    sy = _syms()
+    tape = " &nbsp; ".join(sy[:18]) or ""
+    try:
+        html = (_tpl("dashboard.html")
+                .replace("__CSS__", _css_all())
+                .replace("__NOW__", now)
+                .replace("__SYMS__", "".join('<option value="%s">' % s for s in sy))
+                .replace("__TAPE__", tape)
+                .replace("__CARDS__", _macro_grid(60))
+                .replace("__EQUITY__", _equity_panel(120)).replace("__BREADTH__", _market_breadth())
+                .replace("__NARRATIVE__", _narrative_panels())
+                .replace("__MOVERS__", _movers())
+                .replace("__POSITIONS__", _pos_panel()))
+    except Exception:
+        html = "<!doctype html><html><body style='background:#0b0e13;color:#c9d4e3;font-family:monospace'>worldfin</body></html>"
     return HTMLResponse(html)
 
 
 @app.get("/t/{sym}", response_class=HTMLResponse)
+@app.get("/t/{sym}", response_class=HTMLResponse)
 def ticker(sym: str, w: int = 0):
-    """Per-symbol detail view — professional terminal layout (header stats + timeframe + chart)."""
     sym = sanitize_sym(sym) or str(sym)
     rows_all = _ohlcv(sym)
-    label, sub = (_MACRO_LABELS.get(sym) or _MACRO_LABELS.get(sym.upper())
-                  or (sym.upper(), ""))
-    if not rows_all:
-        body = f'<div class="card"><div class="c-sym">{label}</div><div class="c-val">no data</div></div>'
-    else:
-        win = rows_all[-w:] if w > 0 else rows_all
-        last = rows_all[-1]
-        prev = rows_all[-2] if len(rows_all) > 1 else None
-        chg = (last["close"] - prev["close"]) if (
-            last.get("close") is not None and prev and prev.get("close") is not None) else None
-        pct = (chg / prev["close"] * 100) if (chg is not None and prev and prev.get("close")) else None
-        cls = "up2" if (chg or 0) > 0 else ("dn2" if (chg or 0) < 0 else "")
-        ctxt = f"{chg:+.2f}" if chg is not None else "\u2014"
-        pctt = f"{pct:+.2f}%" if pct is not None else ""
-
-        def stat(k, v):
-            return f'<div>{k}<b>{v}</b></div>'
-
-        stats = ""
-        if last.get("open") is not None:
-            voltxt = (f"{last['volume']:,.0f}" if last.get("volume") else "\u2014")
-            stats = ('<div class="pstat">'
-                     + stat("Open", _axnum(last.get("open")))
-                     + stat("High", _axnum(last.get("high")))
-                     + stat("Low", _axnum(last.get("low")))
-                     + stat("Vol", voltxt) + '</div>')
-        total = len(rows_all)
-        tfs = []
-        for lab, cnt in [("1M", 22), ("3M", 64), ("ALL", 0)]:
-            on = (w == cnt and cnt > 0) or (w == 0 and cnt == 0)
-            href = f"/t/{sym}" + (f"?w={cnt}" if cnt else "")
-            tfs.append(f'<a class="{"on" if on else ""}" href="{href}">{lab}</a>')
-        body = ('<div class="phead"><div>'
-                f'<div style="font-size:13px;color:#7f8ea0;font-weight:600;letter-spacing:.5px">{label}</div>'
-                f'<span class="plast">{_axnum(last.get("close"))}</span>'
-                f'<div class="pchg {cls}">{ctxt}{("&nbsp;" + pctt) if pctt else ""}</div></div>'
-                + stats
-                + '</div>'
-                '<div class="tf">' + "".join(tfs) + '</div>'
-                f'<div class="pwrap">{_lc_chart(win, sym)}</div>'
-                + detail_sections.seasonality_html(sym)
-                + detail_sections.financials_html(sym))
-    title = label
-    head = ('<!doctype html><html lang="it"><head><meta charset="utf-8">'
-            f'<title>worldfin \u00b7 {title}</title>'
-            '<style>' + _DASH_CSS + _PRO_CSS + '</style></head>')
-    page = (head
-            + '<body class="dash">'
-            + '<div class="top"><a href="/" style="color:inherit">&larr; dashboard</a>'
-            f'<h1>{title}</h1><span class="c-sub">dettaglio simbolo \u00b7 ultima sessione</span></div>'
-            + body
-            + '</body></html>')
-    return HTMLResponse(page)
+    label = (_MACRO_LABELS.get(sym) or _MACRO_LABELS.get(sym.upper()) or (sym.upper(), ""))[0]
+    last = rows_all[-1] if rows_all else None
+    prev = rows_all[-2] if len(rows_all) > 1 else None
+    chg = pct = None
+    if last and last.get("close") is not None and prev and prev.get("close"):
+        chg = last["close"] - prev["close"]
+        pct = chg / prev["close"] * 100
+    big = _axnum(last.get("close")) if last else "N/A"
+    chg_txt = (f"{chg:+.2f}" if chg is not None else "N/A") + ((f"&nbsp;{pct:+.2f}%") if pct is not None else "")
+    cls = "up2" if (chg or 0) > 0 else ("dn2" if (chg or 0) < 0 else "")
+    stats_html = ""
+    if last and last.get("open") is not None:
+        voltxt = (f"{last['volume']:,.0f}" if last.get("volume") else "N/A")
+        stats_html = ('<div class="tstat">'
+                      f'<div>Open<b>{_axnum(last.get("open"))}</b></div>'
+                      f'<div>High<b>{_axnum(last.get("high"))}</b></div>'
+                      f'<div>Low<b>{_axnum(last.get("low"))}</b></div>'
+                      f'<div>Vol<b>{voltxt}</b></div></div>')
+    try:
+        init_rows = rows_all[-(w if w > 0 else 64):]
+        html = (_tpl("ticker.html")
+                .replace("__CSS__", _css_all())
+                .replace("__SYMJS__", _jsonq(sym))
+                .replace("__INITJSON__", json.dumps({"ohlcv": [_jrow(r) for r in init_rows]}, default=str))
+                .replace("__LABEL__", label)
+                .replace("__BIG__", big).replace("__CHGTXT__", chg_txt).replace("__CLS__", cls)
+                .replace("__STATS__", stats_html)
+                .replace("__SEASON__", detail_sections.seasonality_html(sym))
+                .replace("__FIN__", detail_sections.financials_html(sym)))
+    except Exception:
+        html = ("<!doctype html><html><body style='background:#0b0e13;color:#c9d4e3;font-family:monospace'>"
+                f"worldfin {label} N/A</body></html>")
+    return HTMLResponse(html)
 
 
 INGESTION = os.environ.get("WORLDFIN_INGESTION", "http://127.0.0.1:8001")
@@ -887,17 +871,18 @@ def catalog(category: str = ""):
 
 
 @app.post("/add")
-def add(ain: AddIn):
-    sym = sanitize_sym(str(ain.symbol).strip()).upper()
-    cat = (ain.category or "").lower()
-    try:
-        r = httpx.post(f"{INGESTION}/pull/symbol", json={"symbol": sym, "category": cat}, timeout=40)
-        r.raise_for_status()
-        d = r.json()
-        return {"ok": bool(d.get("ok")), "rows": d.get("rows", 0),
-                "status": d.get("status"), "error": d.get("error")}
-    except Exception as e:
-        return {"ok": False, "error": f"{e.__class__.__name__}"}
+@app.post("/add")
+def add(ain: AddIn, request: Request):
+    sym = sanitize_sym(str(getattr(ain, "symbol", "") or "").strip()).upper()
+    if not sym:
+        return {"ok": False, "error": "bad_symbol"}
+    cat = (getattr(ain, "category", None) or request.query_params.get("cat") or "").lower() or guess_category(sym)
+    res = _resolve_core(sym, cat)
+    out = dict(res)
+    out["ok"] = bool(out.get("exists")) or bool(out.get("just_downloaded"))
+    out["watchlist_added"] = _wl_add(sym)
+    out["watchlist"] = _wl_get()
+    return out
 
 
 # ---- Narrative / causal relationship panels ---------------------------------
@@ -1125,3 +1110,160 @@ def _mark(sym):
 
 
 _last_close = _mark
+
+# ---- Download-on-demand + watchlist + static/templates wiring -------------
+import math as _m
+import threading as _th
+import importlib.util as _ilu
+from services._util import guess_category
+
+def _load_local(rel):
+    p = os.path.normpath(os.path.join(os.path.dirname(__file__), rel))
+    spec = _ilu.spec_from_file_location("wf_" + os.path.basename(p)[:-3], p)
+    m = _ilu.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+try:
+    from services.web import watchlist as _wlmod
+except Exception:
+    try:
+        from . import watchlist as _wlmod
+    except Exception:
+        _wlmod = None
+
+_WL_PATH = os.path.join(LAKE, "watchlist.json")
+
+def _wl_get():
+    try:
+        return _wlmod.get(_WL_PATH)
+    except Exception:
+        return []
+
+def _wl_add(s):
+    try:
+        return bool(_wlmod.add(s, _WL_PATH))
+    except Exception:
+        return False
+
+def _wl_rem(s):
+    try:
+        return bool(_wlmod.remove(s, _WL_PATH))
+    except Exception:
+        return False
+
+_INFLIGHT = set()
+_GLOCK = _th.Lock()
+_GSEM = _th.BoundedSemaphore(2)
+
+def _sc(v):
+    if v is None:
+        return None
+    try:
+        if isinstance(v, float) and not _m.isfinite(v):
+            return None
+    except Exception:
+        pass
+    tn = type(v).__name__
+    if "Timestamp" in tn or "datetime" in tn or "Date" in tn:
+        try:
+            return pd.Timestamp(v).strftime("%Y-%m-%d")
+        except Exception:
+            return str(v)[:10]
+    return v
+
+def _jrow(r):
+    return {k: _sc(v) for k, v in r.items()}
+
+def _dump(x):
+    for mname in ("model_dump", "dict"):
+        f = getattr(x, mname, None)
+        if callable(f):
+            try:
+                return f()
+            except Exception:
+                pass
+    return dict(x)
+
+def _jsonq(s):
+    return json.dumps(str(s))[1:-1]
+
+def _tpl(name):
+    with open(os.path.join(os.path.dirname(__file__), "templates", name), encoding="utf-8") as f:
+        return f.read()
+
+def _css_all():
+    base = os.path.join(os.path.dirname(__file__), "static")
+    out = []
+    for fn in ("base.css", "pro.css", "app.css"):
+        try:
+            with open(os.path.join(base, fn), encoding="utf-8") as f:
+                out.append(f.read())
+        except Exception:
+            pass
+    return "\n".join(out)
+
+def _syms():
+    try:
+        return [s.symbol for s in series()]
+    except Exception:
+        return []
+
+def _resolve_core(sym, cat):
+    try:
+        bars = preview(sym, n=10)
+        if bars:
+            return {"exists": True, "rows": [_jrow(_dump(b)) for b in bars]}
+    except Exception:
+        pass
+    with _GLOCK:
+        if sym in _INFLIGHT:
+            return {"exists": False, "reason": "in_flight"}
+        _INFLIGHT.add(sym)
+    got = False
+    try:
+        got = _GSEM.acquire(blocking=False)
+        if not got:
+            return {"exists": False, "reason": "busy"}
+        r = httpx.post(f"{INGESTION}/pull/symbol", json={"symbol": sym, "category": cat}, timeout=300)
+        d = {}
+        try:
+            if r.status_code == 200:
+                d = r.json()
+        except Exception:
+            pass
+        if d.get("ok"):
+            return {"exists": True, "just_downloaded": True, "rows": d.get("rows", 0)}
+        return {"exists": False, "reason": "not_found"}
+    except Exception:
+        return {"exists": False, "reason": "error"}
+    finally:
+        if got:
+            _GSEM.release()
+        with _GLOCK:
+            _INFLIGHT.discard(sym)
+
+@app.get("/resolve/{sym}")
+def resolve(sym: str, cat: str = ""):
+    c = (cat or "").lower() or guess_category(sym)
+    return _resolve_core(sanitize_sym(str(sym).strip()).upper(), c)
+
+@app.api_route("/watchlist", methods=["GET", "POST", "DELETE"])
+async def watchlist(request: Request):
+    if request.method == "GET":
+        return {"symbols": _wl_get()}
+    sym = ""
+    try:
+        body = await request.json()
+        sym = str(body.get("symbol") or "") if isinstance(body, dict) else ""
+    except Exception:
+        pass
+    sym = (sym or request.query_params.get("sym") or "").strip().upper()
+    ok = _wl_add(sym) if request.method == "POST" else _wl_rem(sym)
+    return {"ok": bool(ok), "symbols": _wl_get()}
+
+try:
+    from starlette.staticfiles import StaticFiles as _SF
+    app.mount("/static", _SF(directory=os.path.join(os.path.dirname(__file__), "static")), name="static")
+except Exception:
+    pass

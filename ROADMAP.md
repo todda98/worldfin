@@ -32,6 +32,8 @@ Personal macro/commodity decision layer. This file is the single source of truth
 |-------|-------|-------|
 | **P0** — skeleton | repo layout, shared schema, local lake, run_local.py | ✅ done (commit `bfc6f0a`) |
 | **P1** — ingestion + analytics + web | pullers wired; features endpoint; dashboard with stats/profile/financial/seasonality sections; ticker detail view; correlation verification (evidence-backed) | ✅ done (`1f76f76`, `b8ef83f`, `0715e59`) |
+| **PB** — resolve/watchlist/download-on-demand | `/resolve/{sym}` + `guess_category`, persistent watchlist (`lake/watchlist.json`), `/add` triggers ingestion pull | ✅ done (verified over HTTP) |
+| **PC** — UI redesign | static/templates extraction, dark theme default (+ light option), 3-column grid, header/tape, self-hosted chart (zero CDN refs), in-place updates on new surfaces | ✅ done (verified over HTTP) |
 | **P2** — decision layer | forecasts, feedback loop, alerts | ⬜ not started |
 | **P3** — hardening & ops | auth, scheduling, monitoring | ⬜ not started |
 
@@ -39,6 +41,7 @@ Personal macro/commodity decision layer. This file is the single source of truth
 
 - Pulls: FRED macro series (`CPIAUCSL`, `DGS10YR`, `UNRATE`, +`FEDFUNDS`, `T10Y2Y`, `SP500` already in lake), Yahoo equities/ETFs/crypto/FX (34 symbols in lake), STOOQ commodity tickers (`CL=F`, `GC=F`, `NG=F`, …).
 - Web: dashboard, `/t/{symbol}` detail (sparklines, OHLCV, macro rows, narrative readings), correlation evidence panel with verdict bands, portfolio tracking + trade/close endpoints.
+- Download-on-demand: `GET /resolve/{sym}` (category auto-guessed) and `POST /add` pull missing symbols through ingestion; watchlist persisted at `lake/watchlist.json` via `GET/POST/DELETE /watchlist`. All UI assets served from `/static` — no external references.
 
 ## Next steps — P2 (decision layer)
 
