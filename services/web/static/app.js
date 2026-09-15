@@ -160,15 +160,40 @@
     var tvHost = tvReady ? document.getElementById(window.__TV__.container) : null;
     return !!(tvHost && tvHost.querySelector("iframe") && tvHost.querySelector("iframe").getAttribute("src", 2) && tvHost.innerHTML.trim().length > 60);
   }
-  // Give the async TV script a grace period; if it never fills its container
-  // (offline / blocked / symbol rejected), fall back to the self-hosted chart.
-  if (tvReady) {
-    setTimeout(function () {
-      if (!tvConfirms()) { tvFailed = true; drawFallback(); }
-    }, 5000);
+  // Instantiate the TradingView advanced-chart widget once its async CDN
+  // script has arrived (retry-poll); if it never arrives within the deadline,
+  // flip to the self-hosted lightweight-charts fallback.
+  var tvAttempted = false, tvDeadline = Date.now() + 9000;
+  function killTV() {
+    var h = tvReady ? document.getElementById(window.__TV__.container) : null;
+    if (h) h.style.display = "none";
   }
+  function flipToFallback() { if (!tvFailed) { tvFailed = true; drawFallback(); } }
+  function tryTV() {
+    if (tvAttempted || !tvReady || tvFailed) return;
+    var TV = window.TradingView && window.TradingView.widget;
+    if (!TV) {
+      if (Date.now() < tvDeadline) { setTimeout(tryTV, 350); } else { flipToFallback(); }
+      return;
+    }
+    tvAttempted = true;
+    try {
+      new TV({
+        container: window.__TV__.container,
+        symbol: window.__TV__.symbol,
+        interval: "D", timezone: "Etc/UTC",
+        theme: root.getAttribute("data-theme") === "light" ? "light" : "dark",
+        style: 1, locale: "en", withdateranges: true, allow_symbol_change: false
+      });
+    } catch (e) { flipToFallback(); }
+  }
+  // Confirmation watchdog: if the widget never fills its container within the
+  // grace period (offline / blocked / symbol rejected), fall back.
+  setTimeout(function () { if (!tvConfirms()) { tvFailed = true; drawFallback(); } }, 9000);
+  tryTV();
   function drawFallback() {
     if (!chartEl || typeof LightweightCharts === "undefined") return;
+    killTV();
     chartEl.style.display = "block";
     var init = window.__INIT__ && window.__INIT__.ohlcv;
     if (init && init.length) renderChart(init, SYM);
