@@ -51,7 +51,8 @@ def series():
         return _lake_refs()
 @app.get("/series/{sym}/preview", response_model=list[BarRow])
 def preview(sym: str, n: int = 10):
-<217 chars of arguments you sent, elided to save room; the call already ran. Not tool output>
+    sym = sanitize_sym(sym) or str(sym)
+    pat = os.path.join(LAKE, f"*_{sym.replace('/', '_').replace('^', '')}.parquet")
     fs = glob.glob(pat)
     if not fs:
         return []
