@@ -6,9 +6,27 @@ import duckdb
 from fastapi import FastAPI
 from schema.types import HealthDoc, SeriesRef, BarRow
 import services.web.detail_sections as detail_sections
+from services._util import sanitize_sym
 ANALYTICS = os.environ.get("WORLDFIN_ANALYTICS", "http://127.0.0.1:8002")
 LAKE = os.environ.get("WORLDFIN_LAKE", "lake")
 app = FastAPI(title="web-gateway")
+
+# Optional bearer-token auth (audit #3). Disabled unless WORLDFIN_AUTH_TOKEN is set,
+# so the default local deployment stays open and backward-compatible.
+_TOKEN = os.environ.get("WORLDFIN_AUTH_TOKEN", "")
+
+
+@app.middleware("http")
+async def _auth(request, call_next):
+    if not _TOKEN or request.url.path == "/health":
+        return await call_next(request)
+    import hmac as _hmac
+    auth = request.headers.get("authorization", "")
+    ok = bool(auth) and _hmac.compare_digest(auth, "Bearer " + _TOKEN)
+    if not ok:
+        from fastapi.responses import JSONResponse
+        return JSONResponse({"ok": False, "error": "unauthorized"}, status_code=401)
+    return await call_next(request)
 def _lake_refs():
     con = duckdb.connect()
     out = []
@@ -33,7 +51,7 @@ def series():
         return _lake_refs()
 @app.get("/series/{sym}/preview", response_model=list[BarRow])
 def preview(sym: str, n: int = 10):
-    pat = os.path.join(LAKE, f"*_{sym.replace('/','_').replace('^','')}.parquet")
+<217 chars of arguments you sent, elided to save room; the call already ran. Not tool output>
     fs = glob.glob(pat)
     if not fs:
         return []
@@ -654,6 +672,7 @@ def dashboard():
 @app.get("/t/{sym}", response_class=HTMLResponse)
 def ticker(sym: str, w: int = 0):
     """Per-symbol detail view — professional terminal layout (header stats + timeframe + chart)."""
+    sym = sanitize_sym(sym) or str(sym)
     rows_all = _ohlcv(sym)
     label, sub = (_MACRO_LABELS.get(sym) or _MACRO_LABELS.get(sym.upper())
                   or (sym.upper(), ""))
@@ -801,7 +820,7 @@ def catalog(category: str = ""):
 
 @app.post("/add")
 def add(ain: AddIn):
-    sym = ain.symbol.strip().upper()
+    sym = sanitize_sym(str(ain.symbol).strip()).upper()
     cat = (ain.category or "").lower()
     try:
         r = httpx.post(f"{INGESTION}/pull/symbol", json={"symbol": sym, "category": cat}, timeout=40)

@@ -1,10 +1,18 @@
 import io
-import requests
+import logging
+
 import pandas as pd
+
+from services._util import PullerError, retry_get, sanitize_sym
 from .base import write_series
+
+logger = logging.getLogger("worldfin.stooq")
 BASE = "https://stooq.com/q/d/l/"
+
+
 def fetch(symbol):
-    r = requests.get(f"{BASE}?s={symbol}&i=d", timeout=30)
+    symbol = sanitize_sym(symbol) or str(symbol)
+    r = retry_get(f"{BASE}?s={symbol}&i=d", timeout=30)
     r.raise_for_status()
     txt = r.text.strip()
     if not txt or "No data" in txt:
@@ -25,6 +33,10 @@ def pull(symbols):
                 res.append((s, "skip", 0)); continue
             _, n = write_series(df, s, "stooq")
             res.append((s, "ok", n))
-        except Exception as e:
-            res.append((s, f"err:{e.__class__.__name__}", 0))
+        except PullerError as pe:  # noqa: BLE001 - one bad symbol must not kill the batch
+            logger.error("stooq pull %s failed (%s): %s", s, pe.reason, pe.detail)
+            res.append((s, f"err:{pe.reason}", 0))
+        except Exception as e:  # noqa: BLE001 - parse/shape failures are permanent
+            logger.error("stooq pull %s parse failure: %r", s, e)
+            res.append((s, "err:parse", 0))
     return res

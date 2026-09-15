@@ -92,6 +92,30 @@ def _fmt(v, nd=2):
         return str(v)
 
 
+def _num(v):
+    """Coerce to float or None (NaN-safe)."""
+    try:
+        if v is None:
+            return None
+        f = float(v)
+        import math as _m
+        return None if _m.isnan(f) else f
+    except Exception:
+        return None
+
+
+def _axnum(v):
+    """Axis/numeric display formatting (magnitude-scaled)."""
+    if v is None:
+        return "\u2014"
+    a = abs(v)
+    if a >= 1000:
+        return f"{v:,.0f}"
+    if a >= 100:
+        return f"{v:,.2f}"
+    return f"{v:.3f}"
+
+
 def _pct(v, nd=2):
     return ("\u2014" if v is None else f"{v * 100:+.{nd}f}%")
 
@@ -234,11 +258,11 @@ def profile_html(sym):
 def _monthly_table(sym, mode):
     """Tabella rendimenti mensili (12 mesi). mode='season' aggiunge colonna Div."""
     try:
-        from services import data as _sd
+        from services.lake_db import fetch_monthly as _fm
     except Exception:
         return ""
     try:
-        rows = _sd.fetch_monthly(sym) or []
+        rows = _fm(sym) or []
     except Exception:
         return ""
     closes, labels = [], []
