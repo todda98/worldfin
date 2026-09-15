@@ -49,7 +49,7 @@ def _parse(res):
     return df.dropna(subset=["date", "close"]).reset_index(drop=True)
 
 
-def _fetch(symbol, rng="3mo"):
+def _fetch(symbol, rng="10y"):
     symbol = sanitize_sym(symbol) or str(symbol)
     last = None
     for host in _HOSTS:
@@ -70,7 +70,7 @@ def _fetch(symbol, rng="3mo"):
     return None
 
 
-def pull(symbols, rng="3mo", source="yahoo"):
+def pull(symbols, rng="10y", source="yahoo"):
     res = []
     for s in symbols:
         try:

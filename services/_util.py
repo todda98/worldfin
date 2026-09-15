@@ -22,6 +22,40 @@ def sanitize_sym(sym) -> str:
     return _SYM_RE.sub("", s)[:SYM_MAX_LEN]
 
 
+# ------------------------------------------------------------------
+# Category inference for download-on-demand (Section B, audit B2)
+# ------------------------------------------------------------------
+_INDEX_SYMS = {"GSPC", "IXIC", "DJI", "RUT", "VIX", "STOXX50E", "NDX", "SPX"}
+_MACRO_IDS = {
+    "CPIAUCSL", "FEDFUNDS", "UNRATE", "T10Y2Y", "DGS10", "GDP",
+    "DGS10YR", "CPI", "UNEMP",
+}
+
+
+def guess_category(sym) -> str:
+    """Heuristic category inference for download-on-demand (audit B2).
+
+    Pure string logic, no I/O. Suffix rules first, then known index/macro
+    symbols, default equity. Used by /resolve when a symbol is not yet in the
+    lake so ingestion can be asked to pull it under the correct source.
+    """
+    s = sanitize_sym(str(sym or "")).strip().upper()
+    if not s:
+        return "equity"
+    bare = s.lstrip("^")
+    if s.endswith("=F"):
+        return "commodity"
+    if s.endswith("-USD"):
+        return "crypto"
+    if s.endswith("=X"):
+        return "fx"
+    if bare in _INDEX_SYMS or s in _INDEX_SYMS:
+        return "index"
+    if s in _MACRO_IDS or bare in _MACRO_IDS:
+        return "macro"
+    return "equity"
+
+
 class PullerError(Exception):
     """Permanent puller failure with a machine-readable reason."""
 

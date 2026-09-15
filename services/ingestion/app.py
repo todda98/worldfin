@@ -19,7 +19,7 @@ def pull():
     out = {"stooq": stooq.pull(_symbols()), "fred": fred.pull(_fred_ids())}
     eq = _equity_symbols()
     if eq:
-        out["equity"] = yahoo.pull(eq)
+        out["equity"] = yahoo.pull(eq, rng="10y")
     return out
 
 _CATALOG = {
