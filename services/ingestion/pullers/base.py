@@ -1,4 +1,7 @@
 import os
+
+import pandas as pd
+
 LAKE_DIR = os.environ.get("WORLDFIN_LAKE", "lake")
 REQUIRED = ["date", "close"]
 def ensure_lake():
