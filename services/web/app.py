@@ -767,6 +767,7 @@ def ticker(sym: str, w: int = 0):
                       f'<div>Vol<b>{voltxt}</b></div></div>')
     try:
         init_rows = rows_all[-(w if w > 0 else 64):]
+        tv = tv_widget_html(sym)
         html = (_tpl("ticker.html")
                 .replace("__CSS__", _css_all())
                 .replace("__SYMJS__", _jsonq(sym))
@@ -776,7 +777,11 @@ def ticker(sym: str, w: int = 0):
                 .replace("__STATS__", stats_html)
                                 .replace("__SEASON__", detail_sections.seasonality_html(sym))
                                 .replace("__FIN__", detail_sections.financials_html(sym))
-                                .replace("__TVWIDGET__", tv_widget_html(sym)))
+                                .replace("__TVWIDGET__", tv)
+                                # Mapped symbols: the self-hosted fallback region is emitted hidden so the
+                                # page carries exactly ONE visible chart (the TV widget below it). It stays as a
+                                # client-side last resort, revealed only if the widget never confirms.
+                                .replace("__FALLBACK_HIDE__", "display:none;" if tv else ""))
     except Exception:
         html = ("<!doctype html><html><body style='background:#0b0e13;color:#c9d4e3;font-family:monospace'>"
                 f"worldfin {label} N/A</body></html>")
