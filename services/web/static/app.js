@@ -160,23 +160,41 @@
     var tvHost = tvReady ? document.getElementById(window.__TV__.container) : null;
     return !!(tvHost && tvHost.querySelector("iframe") && tvHost.querySelector("iframe").getAttribute("src", 2) && tvHost.innerHTML.trim().length > 60);
   }
-  // Instantiate the TradingView advanced-chart widget once its async CDN
-  // script has arrived (retry-poll); if it never arrives within the deadline,
-  // flip to the self-hosted lightweight-charts fallback.
-  var tvAttempted = false, tvDeadline = Date.now() + 9000;
-  function killTV() {
-    var h = tvReady ? document.getElementById(window.__TV__.container) : null;
-    if (h) h.style.display = "none";
+  // Single-winner chart race. The TradingView widget and the self-hosted
+  // lightweight-charts fallback must never render simultaneously (that left a
+  // stacked "caricamento chart…" placeholder above a live widget). TV gets a
+  // grace window to paint its iframe; at the deadline exactly one path wins and
+  // the loser's DOM is destroyed so it can never appear later.
+  var tvDecided = false, tvDeadline = Date.now() + 9000;
+  function destroyTV() {
+    if (!tvReady) return;
+    var h = document.getElementById(window.__TV__.container);
+    if (h && h.parentNode) h.parentNode.removeChild(h);
   }
-  function flipToFallback() { if (!tvFailed) { tvFailed = true; drawFallback(); } }
-  function tryTV() {
-    if (tvAttempted || !tvReady || tvFailed) return;
-    var TV = window.TradingView && window.TradingView.widget;
-    if (!TV) {
-      if (Date.now() < tvDeadline) { setTimeout(tryTV, 350); } else { flipToFallback(); }
+  function clearSkeleton() {
+    if (!chartEl) return;
+    var sk = chartEl.querySelector(".skel");
+    if (sk && sk.parentNode) sk.parentNode.removeChild(sk);
+  }
+  function decideTV() {
+    if (tvDecided || !tvReady) return;
+    if (tvConfirms()) {                       // TV actually painted -> it wins
+      tvDecided = true; tvFailed = false;
+      chartEl.style.display = "none";         // keep the fallback region collapsed
       return;
     }
-    tvAttempted = true;
+    if (Date.now() >= tvDeadline) {           // window expired with no paint -> fallback wins
+      tvDecided = true; tvFailed = true;
+      destroyTV();                            // tear down so a late paint can't stack
+      drawFallback();
+      return;
+    }
+    setTimeout(decideTV, 500);
+  }
+  function tryTV() {
+    if (tvDecided || !tvReady) return;
+    var TV = window.TradingView && window.TradingView.widget;
+    if (!TV) { if (Date.now() < tvDeadline) { setTimeout(tryTV, 350); } else { decideTV(); } return; }
     try {
       new TV({
         container: window.__TV__.container,
@@ -185,15 +203,12 @@
         theme: root.getAttribute("data-theme") === "light" ? "light" : "dark",
         style: 1, locale: "en", withdateranges: true, allow_symbol_change: false
       });
-    } catch (e) { flipToFallback(); }
+    } catch (e) { tvDecided = true; tvFailed = true; destroyTV(); drawFallback(); }
   }
-  // Confirmation watchdog: if the widget never fills its container within the
-  // grace period (offline / blocked / symbol rejected), fall back.
-  setTimeout(function () { if (!tvConfirms()) { tvFailed = true; drawFallback(); } }, 9000);
-  tryTV();
+  if (tvReady) { tryTV(); decideTV(); }
   function drawFallback() {
     if (!chartEl || typeof LightweightCharts === "undefined") return;
-    killTV();
+    clearSkeleton();                          // never leave the placeholder behind
     chartEl.style.display = "block";
     var init = window.__INIT__ && window.__INIT__.ohlcv;
     if (init && init.length) renderChart(init, SYM);
