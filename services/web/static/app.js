@@ -149,11 +149,32 @@
       }).catch(function () { el.innerHTML = '<div class="skel">news non disponibili</div>'; });
   }
 
-  /* chart (self-hosted lightweight-charts) */
+  /* chart: TradingView widget preferred when its symbol loads; else self-hosted
+     lightweight-charts fallback (offline / unmapped symbols). One chart at a time. */
+  var tvReady = (typeof window.__TV__ !== "undefined") && window.__TV__ && window.__TV__.symbol;
   var chartEl = document.querySelector("[data-chart]");
+  var tvFailed = !tvReady;   // no TV symbol -> fallback immediately
   var chart = null;
+
+  function tvConfirms() {
+    var tvHost = tvReady ? document.getElementById(window.__TV__.container) : null;
+    return !!(tvHost && tvHost.querySelector("iframe") && tvHost.querySelector("iframe").getAttribute("src", 2) && tvHost.innerHTML.trim().length > 60);
+  }
+  // Give the async TV script a grace period; if it never fills its container
+  // (offline / blocked / symbol rejected), fall back to the self-hosted chart.
+  if (tvReady) {
+    setTimeout(function () {
+      if (!tvConfirms()) { tvFailed = true; drawFallback(); }
+    }, 5000);
+  }
+  function drawFallback() {
+    if (!chartEl || typeof LightweightCharts === "undefined") return;
+    chartEl.style.display = "block";
+    var init = window.__INIT__ && window.__INIT__.ohlcv;
+    if (init && init.length) renderChart(init, SYM);
+  }
   function renderChart(rows, sym) {
-    if (!chartEl || !rows.length || typeof LightweightCharts === "undefined") return;
+    if (!chartEl || !rows.length || typeof LightweightCharts === "undefined" || !tvFailed) return;
     if (chart) { try { chart.remove(); } catch (e) {} }
     chart = LightweightCharts.createChart(chartEl, { height: 380, layout: { background: { color: "transparent" }, textColor: getComputedStyle(root).getPropertyValue("--muted").trim() || "#7f8ea0" }, grid: { vertLines: { color: "rgba(127,142,160,.12)" }, horzLines: { color: "rgba(127,142,160,.12)" } }, timeScale: { borderColor: "#1b2735" }, rightPriceScale: { borderColor: "#1b2735" } });
     var cs = chart.addCandlestickSeries({ upColor: "#39d98a", downColor: "#ff6b6b", borderVisible: false, wickUpColor: "#39d98a", wickDownColor: "#ff6b6b" });
@@ -183,7 +204,12 @@
 
   if (SYM) {
     loadDrivers(); loadFundamentals(); loadNews();
+    // Default hide: if TV widget exists let it own the chart area; reveal the
+    // self-hosted fallback only if TV fails (see the 5s watchdog above) or if
+    // the symbol isn't mapped (tvReady false -> tvFailed already true).
+    if (tvReady && chartEl) { chartEl.style.display = "none"; }
     var init = window.__INIT__ && window.__INIT__.ohlcv;
     if (init && init.length) renderChart(init, SYM);
+    if (tvFailed && chartEl) { chartEl.style.display = "block"; }
   }
 })();

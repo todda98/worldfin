@@ -6,6 +6,7 @@ import duckdb
 from fastapi import FastAPI, Request
 from schema.types import HealthDoc, SeriesRef, BarRow
 import services.web.detail_sections as detail_sections
+from services.web.tv import tv_widget_html
 from services._util import sanitize_sym
 ANALYTICS = os.environ.get("WORLDFIN_ANALYTICS", "http://127.0.0.1:8002")
 LAKE = os.environ.get("WORLDFIN_LAKE", "lake")
@@ -773,8 +774,9 @@ def ticker(sym: str, w: int = 0):
                 .replace("__LABEL__", label)
                 .replace("__BIG__", big).replace("__CHGTXT__", chg_txt).replace("__CLS__", cls)
                 .replace("__STATS__", stats_html)
-                .replace("__SEASON__", detail_sections.seasonality_html(sym))
-                .replace("__FIN__", detail_sections.financials_html(sym)))
+                                .replace("__SEASON__", detail_sections.seasonality_html(sym))
+                                .replace("__FIN__", detail_sections.financials_html(sym))
+                                .replace("__TVWIDGET__", tv_widget_html(sym)))
     except Exception:
         html = ("<!doctype html><html><body style='background:#0b0e13;color:#c9d4e3;font-family:monospace'>"
                 f"worldfin {label} N/A</body></html>")
