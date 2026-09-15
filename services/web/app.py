@@ -739,7 +739,7 @@ def dashboard():
                 .replace("__POSITIONS__", _pos_panel()))
     except Exception:
         html = "<!doctype html><html><body style='background:#0b0e13;color:#c9d4e3;font-family:monospace'>worldfin</body></html>"
-    return HTMLResponse(html)
+    return HTMLResponse(html, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/t/{sym}", response_class=HTMLResponse)
@@ -781,11 +781,17 @@ def ticker(sym: str, w: int = 0):
                                 # Mapped symbols: the self-hosted fallback region is emitted hidden so the
                                 # page carries exactly ONE visible chart (the TV widget below it). It stays as a
                                 # client-side last resort, revealed only if the widget never confirms.
+                                # Version-bust the two chart-critical script fetches so a page refresh can never be
+                                # satisfied from an old cached copy (static assets otherwise carry only Last-Modified/ETag).
+                                .replace('"/static/app.js"', '"/static/app.js?v=%d"' % _vtoken("app.js"))
+                                .replace('"/static/lightweight-charts.standalone.production.js"',
+                                        '"/static/lightweight-charts.standalone.production.js?v=%d"'
+                                        % _vtoken("lightweight-charts.standalone.production.js"))
                                 .replace("__FALLBACK_HIDE__", "display:none;" if tv else ""))
     except Exception:
         html = ("<!doctype html><html><body style='background:#0b0e13;color:#c9d4e3;font-family:monospace'>"
                 f"worldfin {label} N/A</body></html>")
-    return HTMLResponse(html)
+    return HTMLResponse(html, headers={"Cache-Control": "no-store"})
 
 
 INGESTION = os.environ.get("WORLDFIN_INGESTION", "http://127.0.0.1:8001")
@@ -1198,6 +1204,11 @@ def _jsonq(s):
 def _tpl(name):
     with open(os.path.join(os.path.dirname(__file__), "templates", name), encoding="utf-8") as f:
         return f.read()
+
+def _vtoken(fname):
+    """mtime-based version token for cache-busting chart-critical static fetches."""
+    return int(os.path.getmtime(os.path.join(os.path.dirname(__file__), "static", fname)))
+
 
 def _css_all():
     base = os.path.join(os.path.dirname(__file__), "static")
