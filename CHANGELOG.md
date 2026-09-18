@@ -1,0 +1,53 @@
+# WorldFin / Aperture Terminal — CHANGELOG
+
+**Scopo.** Registro permanente delle modifiche al progetto, sessioni su sessione, sincronizzato in cloud (GitHub) con tutto il resto. È l'unico posto dove guardare "cosa è cambiato e quando".
+
+**REGOLA DI AGGIORNAMENTO (obbligatoria ogni sessione).**
+1. A ogni batch di modifiche significative aggiungi UNA voce in cima alla sezione `## Cronologia`.
+2. Formato: data · titolo breve · cosa cambia · file/endpoint toccati · commit hash (quando già committato).
+3. Append-only, più recente in alto; non cancellare voci vecchie.
+4. Se una modifica sostituisce un documento di riferimento (es. nuova revisione della specifica), aggiornalo anche nella tabella sotto.
+
+---
+
+## Documenti di riferimento (dove guardare cosa)
+
+| Argomento | File nel repo | Note |
+|---|---|---|
+| **Specifica tecnica** (fonte di verità: funzionalità, formule OBOS/Fair Value, provider dati) | `docs/specifica/Specifica_worldfin.md` | Revisione sincronizzata. La revisione corrente dichiarata dall'operatore è *Aperture Terminal v1.1*: quando disponibile va a sostituire questa via drop-in-replace (stesso percorso). |
+| **Frontend SPA** (HTML, layout §11) — servito da `/` | `frontend/deepseek_html_20260916_ba86fd.html` | Base + modifiche di layout. |
+| **Frontend — backup originale intatto** | `frontend/deepseek_html_20260916_ba86fd.BAK.html` | Pre-modifiche; per diff/revert. |
+| **Prompt AI locale** (guideline/strategia del modello) | `docs/prompt/worldfin_PROMPT_AI_LOCALE_v2.txt` | |
+| **Roadmap / report engineering** | `ROADMAP.md`, `REPORT_*.md` (root) | Stato fasi, decisioni architetturali. |
+
+> Convenzione: la specifica governa il *cosa*; questo CHANGELOG registra il *quando/come*; git registra il *diff esatto*.
+
+---
+
+## Cronologia
+
+### 2026-09-18 — Sincronizzazione cloud + changelog (batch corrente)
+- **Tutto in GitHub:** frontend SPA (+ backup `.BAK`), specifica e prompt già presenti nel repo sono stati verificati byte-identici rispetto alle sorgenti (`cmp`) e committati/pushati. Da questo commit il progetto è interamente versionato e ripristinabile da clone.
+- **Frontend SPA completata secondo specifica §11** (+720/−1, puramente additivo; titolo invariato) — entra nel versioning con questo batch.
+- **Moduli decisionali web nuovi:** `services/web/pattern.py` (§7.1), `services/web/obos.py` (§7.8), `services/web/fair_value.py` (§7.9).
+- **Ingest EDGAR nuovo:** `services/ingestion/pullers/edgar.py`, `pull_edgar_eps.py`, `pull_edgar_fundamentals.py`, `seed_fund.py` (fundamentals/insider da SEC EDGAR + seed locali).
+- **Wiring** in `services/web/app.py` degli endpoint analytics/OBOS/FV/Pattern alla SPA.
+- **Questo file** (`CHANGELOG.md`) creato come registro permanente delle modifiche.
+
+### Chiusura fasi B+C — commit `585d6c0`
+`/resolve` + `guess_category`, watchlist persistente (scritture atomiche), `/add` download-on-demand; redesign UI servita da static/templates (dark default, griglia 3-col, chart self-hosted); fix body-extraction asincrono in `/watchlist`; ROADMAP allineato.
+
+### TradingView widget ticker — commit `93da206`
+Widget advanced-chart sulle pagine ticker con fallback lightweight-charts (offline/unmapped); symbol mapping in `services/web/tv.py`.
+
+### Fase-2 fundamentals/drivers/news — commit `6c79f12`
+Fundamentals/drivers/news collegati a lake+external con graceful degradation; seed macro FRED incl. DGS10.
+
+### Fase-1 ticker JSON + history — commit `2389ea7`
+`guess_category` (B2) + storico 10y default (A1) + endpoint JSON ticker (A3).
+
+### Hardening lake/puller/web — commit `030efd6` (+ precedenti)
+`lake_db`: hardening read_prices/fetch_monthly contro ritorni vuoti/non-DataFrame; pullers: fix overwrite-merge + input hardening; web: ripristino riga symbol-path di preview().
+
+---
+*Aggiornato: 2026-09-18. Append-only — non rimuovere voci.*

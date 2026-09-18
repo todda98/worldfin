@@ -684,6 +684,16 @@ def tick_fundamentals(sym: str):
                 "quote": {}, "profile": {"available": False}, "error": type(e).__name__}
 
 
+@app.get("/tick/{sym}/fairvalue")
+def tick_fairvalue(sym: str):
+    sym = sanitize_sym(str(sym)) or str(sym)
+    try:
+        from services.web import fair_value as _fvm
+        return _fvm.fair_value(sym.upper())
+    except Exception as e:  # noqa: BLE001 - mai un 500 da questa route
+        return {"available": False, "reason": type(e).__name__}
+
+
 @app.get("/tick/{sym}/seasonality")
 def tick_seasonality(sym: str, years: int = 10):
     sym = sanitize_sym(sym) or str(sym)
@@ -696,6 +706,25 @@ def tick_seasonality(sym: str, years: int = 10):
         return {"ok": False, "sym": sym, "heatmap": {}, "monthly_mean": {},
                 "best_month": None, "worst_month": None, "current": None,
                 "error": type(e).__name__}
+
+
+@app.get("/tick/{sym}/pattern")
+def tick_pattern(sym: str, k: int = 21, horizon: int = 21):
+    sym = sanitize_sym(sym) or str(sym)
+    try:
+        from services.lake_db import read_prices
+        from services.web.pattern import compute_pattern
+        rows = read_prices(sym, limit=3000)
+        recs = rows.to_dict("records") if hasattr(rows, "to_dict") else list(rows or [])
+        closes = [r.get("close") for r in recs]
+        dates = [str(r.get("date", ""))[:10] for r in recs]
+        res = compute_pattern(closes, dates=dates, k=k, horizon=horizon)
+        res["sym"] = sym
+        return {"ok": True, **res}
+    except Exception as e:
+        return {"ok": False, "sym": sym, "robustness": 0, "probability": None,
+                "expected_range": None, "scenario_bull": None, "scenario_bear": None,
+                "top_matches": [], "error": type(e).__name__}
 
 
 @app.get("/tick/{sym}/news")
@@ -720,9 +749,18 @@ def tick_drivers(sym: str):
                 "error": type(e).__name__}
 
 
+_SPA_HTML = r"C:\Users\Matteo\Downloads\Worldfin_Deepseek\deepseek_html_20260916_ba86fd.html"
+
+
 @app.get("/", response_class=HTMLResponse)
 @app.get("/")
 def dashboard():
+    if os.path.exists(_SPA_HTML):
+        try:
+            with open(_SPA_HTML, encoding="utf-8") as _f:
+                return HTMLResponse(_f.read(), headers={"Cache-Control": "no-store, max-age=0"})
+        except Exception:
+            pass
     now = dt.datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")
     sy = _syms()
     tape = " &nbsp; ".join(sy[:18]) or ""
@@ -744,6 +782,48 @@ def dashboard():
 
 @app.get("/t/{sym}", response_class=HTMLResponse)
 @app.get("/t/{sym}", response_class=HTMLResponse)
+def _obos_html(sym):
+    try:
+        import html as _h
+        from services.web import obos as _ob
+        d = _ob.obos(sym)
+        if not d.get("available"):
+            return "<div class='note'>storia insufficiente per OBOS</div>"
+        labels = [("rsi14", "RSI(14)"), ("stoch_k", "Stocastico %K"), ("stoch_d", "Stocastico %D"),
+                  ("williams_r", "Williams %R"), ("cci20", "CCI(20)")]
+        rows = ""
+        for key, lab in labels:
+            v = (d.get("values") or {}).get(key)
+            rows += "<tr><td>%s</td><td class='num'>%s</td></tr>" % (
+                lab, "%.1f" % v if isinstance(v, (int, float)) else "N/A")
+        return ("<table class='kv'>" + rows + "</table>"
+                "<div class='obosv'>%s</div>" % _h.escape(str(d.get("verdict"))))
+    except Exception:
+        return "<div class='note'>OBOS non disponibile</div>"
+
+
+def _fv_html(sym):
+    try:
+        import html as _h
+        from services._util import guess_category
+        if guess_category(sym) != "equity":
+            return "<div class='note'>fair value riservato alle equity</div>"
+        from services.web import fair_value as _fvm
+        d = _fvm.fair_value(sym)
+        if not d.get("available"):
+            return "<div class='note'>fair value non computabile (%s)</div>" % _h.escape(str(d.get("reason")))
+        rows = ""
+        for m in d.get("methods") or []:
+            rows += ("<tr><td>%s</td><td class='num'>$%s</td><td class='num'>%+.1f%%</td></tr>"
+                     % (_h.escape(m["label"]), format(m["value"], ","), m["delta_pct"]))
+        return ("<table class='kv'><tr><th>Metodo</th><th>Fair value</th><th>Delta</th></tr>"
+                + rows + "</table>"
+                "<div class='obosv'>Composito: $%s (%+.1f%%) &mdash; %s</div>"
+                % (format(d["fair_value"], ","), d["delta_pct"], _h.escape(str(d.get("verdict")))))
+    except Exception:
+        return "<div class='note'>fair value non disponibile</div>"
+
+
 def ticker(sym: str, w: int = 0):
     sym = sanitize_sym(sym) or str(sym)
     rows_all = _ohlcv(sym)
@@ -777,6 +857,8 @@ def ticker(sym: str, w: int = 0):
                 .replace("__STATS__", stats_html)
                                 .replace("__SEASON__", detail_sections.seasonality_html(sym))
                                 .replace("__FIN__", detail_sections.financials_html(sym))
+                                .replace("__OBOS__", _obos_html(sym))
+                                .replace("__FV__", _fv_html(sym))
                                 .replace("__TVWIDGET__", tv)
                                 # Mapped symbols: the self-hosted fallback region is emitted hidden so the
                                 # page carries exactly ONE visible chart (the TV widget below it). It stays as a

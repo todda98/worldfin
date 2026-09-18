@@ -1,0 +1,58 @@
+Sei un ingegnere senior full-stack. Devi collegare un FRONTEND statico già pronto a un BACKEND FastAPI già funzionante, SENZA riscrivere lo stack da zero.
+
+Il progetto è un "terminale di analisi finanziaria" personale. Due risorse esistenti:
+
+1. FRONTEND (UI da mantenere COSÌ COME È, è il target di design):
+   C:\Users\Matteo\Downloads\Worldfin_Deepseek\deepseek_html_20260916_ba86fd.html
+   È una SPA statica (HTML+CSS+JS vanilla, ApexCharts via CDN, tema dark). Ha 16 pagine navigabili al click (sidebar): Dashboard, Instrument, Screener, Watchlist, Calendar, Rankings, Pattern, Seasonality, OBOS, Financials, News, Insider, Political, Transcripts, Achievements, Settings.
+   Oggi quelle pagine mostrano DATI DEMO hardcoded nel JS. Il tuo lavoro è fare in modo che leggano dati REALI dal backend.
+
+2. BACKEND (da estendere, NON ricostruire):
+   C:\Users\Matteo\worldfin
+   È FastAPI, già live e funzionante. Servizi: ingestion :8001 (puller Yahoo/FRED/Stooq che scrivono parquet in lake/), analytics :8002, web-gateway :8003. Lake = cartella C:\Users\Matteo\worldfin\lake\*.parquet (~32 serie con 10 anni di storia già scaricati). Ambiente: venv in C:\Users\Matteo\worldfin\.venv (Python 3.11). Si avvia con `cd C:\Users\Matteo\worldfin && .venv\Scripts\python.exe run_local.py`.
+   File chiave già esistenti e funzionanti:
+   - services/lake_db.py (DuckDB condiviso: list_series, resolve_price_file, read_prices, fetch_monthly)
+   - services/_util.py (sanitize_sym, guess_category, retry_get, classify_http_error, configure_logging, FALLBACK_CATALOG)
+   - services/web/fundamentals.py, seasonality.py, news.py, tv.py, correlation_evidence.py, detail_sections.py
+   - services/ingestion/pullers/{yahoo,fred,stooq}.py (qualsiasi fonte dati va qui, con upsert-merge su date)
+   - servizi: services/web/app.py (route :8003)
+
+INSTRUCTION PRINCIPALE:
+- Il frontend DeepSeek è la VERITÀ del design. NON lo riscrivi e NON ne cambi la struttura/pagine.
+- Il backend è worldfin. NON introdurre il grosso stack enterprise della spec (Postgres/Redis/NATS/MinIO/Meilisearch). NON serve. Estendi il backend che già funziona.
+- Il collegamento si fa così: nel frontend, i dati demo vanno sostituiti con chiamate fetch() alle API del backend worldfin (route su :8003, che leggono dal lake). Il backend va esteso con gli endpoint JSON che il frontend si aspetta, riusando lake_db/_util.
+
+LEZIONI IMPRESCINDIBILI (leggi SEMPRE):
+- Windows, shell = git-bash. Il venv è .venv. Uvicorn non va lanciato in foreground con & (Hermes lo blocca): usare `terminal background=true`.
+- Dopo OGNI modifica al codice: riavviare il servizio e verificare `curl http://127.0.0.1:8003/` (e le altre porte) rispondono senza 500.
+- Nessun dato statico nuovo hardcoded nel frontend se esiste già un endpoint. Fallback offline ovunque (mai crash se una fonte è giù → mostrare ultimo dato + flag).
+- I documenti di riferimento in C:\Users\Matteo\Downloads\Worldfin_Deepseek:
+  - Specifica_worldfin.md (v1.1) → contiene il contratto API REST ($4), il modello dati ($3) e le formule ($7.8 OBOS, $7.9 Fair Value). Leggilo PER CHIARIRE schemi endpoint e algoritmi, non per imporre l'infrastruttura.
+  - C:\Users\Matteo\worldfin (codice backend) → fonte di verità di cosa esiste già.
+
+PASSO 1 — RECUP — mappa frontend↔backend:
+- Sul backend, elenca gli endpoint JSON che esistono già su :8003 (grep "app.get"/"app.post" in services/web/app.py e nei moduli services/web/*.py).
+- Sul frontend, elenca i dati DEMO nel JS (cerca array tipo pattern/insider/political/news, i chart id tipo chart-pattern-page, chart-seasonality-page, news-feed-page, ecc.).
+- Produce una tabella di mappatura: "pagina frontend → dati demo → endpoint backend esistente (o da creare)". È il tuo piano di lavoro.
+
+PASSO 2 — PRIORITA' di implementazione (fai IN QUESTO ORDINE):
+1. CALENDAR + NEWS (dati facili): endpoint che servono gli eventi economici/earnings e il feed news. Per il calendario si può partire da dati derivati (o FRED/Investing), ma con fallback.
+2. SEASONALITY: endpoint che calcola i rendimenti medi mensili (1/3/5/7/10 anni) dal lake (fetch_monthly) e restituisce heatmap+best/worst+win rate. La tab della pagina Instrument e la pagina Seasonality ci puntano.
+3. PATTERN: endpoint che, data una finestra di OHLC dal lake, estrae pattern simili storici e produce {robustness, scenario bull/bear, probability, expected range}. Matematica pura (z-score + similarità ETW o simili). Non serve un modello ML.
+4. FUNDAMENTALS/FAIR VALUE: endpoint che calcola DCF / Peter Lynch / EVA / EV-Sales dalle formule in Specifica_worldfin.md sezione 7.9, usando dati dal lake e da SEC EDGAR/FRED dove disponibili. Restituisci i 4 metodi + average + verdict.
+5. INSIDER + POLITICAL: endpoint che pullano da SEC EDGAR (Form 4) e House.gov/Senate.gov (scraper). Questi richiedono rete; assicura fallback "ultimo dato (o vuoto) + flag stale".
+6. AGGIORNAMENTO FRONTEND: per ogni pagina, sostituisci i dati demo con fetch() agli endpoint nuovi (o esistenti). Mantieni ID/layout del frontend intacti. ApexCharts continua a renderizzare.
+
+PASSO 3 — VERIFICA FINALE (obbligatoria):
+- Riavvii il backend e, per ogni endpoint creato, fai `curl` e confermi risposta JSON valida, anche con dati presenti e assenti (mai 500).
+- Aggiorni ROADMAP/README del backend worldfin se serve.
+- Non impegni nulla a GitHub finché l'utente non lo chiede.
+
+REGOLA D'ORO:
+- Il frontend DeepSeek è il display. Il backend worldfin è il motore dati. Il lake (parquet) è la fonte di verità.
+- Non inventare flag/credenziali. Le API key free si mettono nel .env (FRED_API_KEY esiste già).
+- Ogni nuovo modulo dati va messo in services/ingestion/pullers/ o services/web/, mai in file monolitici.
+- Dopo ogni fase fai un piccolo commit chiaro e incrementale.
+
+MODEL DA SEGUIRE PER OUTPUT:
+Quando finisci, riporta: (1) mappatura frontend↔backend fatta, (2) gli endpoint creati/estesi, (3) le pagine frontend collegate, (4) eventuali dati ancora demo (non riusciti), (5) criticità. Sii conciso.

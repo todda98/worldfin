@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Aperture Terminal — v2</title>
+<script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+<style>
+  :root{
+    --bg:#08090b; --surface:#0e1013; --surface-2:#14171b; --surface-3:#1a1e23;
+    --border:#1f242a; --border-strong:#2a3038;
+    --text:#f2f4f7; --text-2:#a3aab4; --text-3:#6b7280; --text-4:#4a5158;
+    --accent:#4f8cff; --accent-hover:#6fa1ff; --accent-soft:rgba(79,140,255,.12);
+    --pos:#10b981; --pos-soft:rgba(16,185,129,.12);
+    --neg:#f43f5e; --neg-soft:rgba(244,63,94,.12);
+    --warn:#f59e0b; --warn-soft:rgba(245,158,11,.12);
+    --violet:#8b5cf6; --violet-soft:rgba(139,92,246,.12);
+    --cyan:#22d3ee; --dem:#3b82f6; --rep:#ef4444;
+    --font:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    --mono:"JetBrains Mono","SF Mono",ui-monospace,Menlo,monospace;
+    --r-sm:6px; --r:10px; --r-lg:14px;
+    --shadow-1:0 1px 2px rgba(0,0,0,.4);
+    --shadow-2:0 8px 24px rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.25);
+    --shadow-3:0 30px 60px rgba(0,0,0,.5),0 12px 24px rgba(0,0,0,.35);
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html,body{ background:var(--bg); color:var(--text); font-family:var(--font);
+    font-size:13.5px; line-height:1.45; -webkit-font-smoothing:antialiased; }
+  a{ color:inherit; text-decoration:none; }
+  button{ font-family:inherit; cursor:pointer; border:none; background:none; color:inherit; }
+  input,select,textarea{ font-family:inherit; }
+  ::-webkit-scrollbar{ width:8px; height:8px; }
+  ::-webkit-scrollbar-thumb{ background:#23272e; border-radius:4px; }
+  ::-webkit-scrollbar-thumb:hover{ background:#2f343c; }
+  .num,td,.kpi-v,.row .v,.tabular{ font-variant-numeric:tabular-nums; font-feature-settings:"tnum"; }
+
+  /* ============ LAYOUT ============ */
+  .app{ display:grid; grid-template-columns:232px 1fr; min-height:100vh; }
+  .sidebar{ background:var(--surface); border-right:1px solid var(--border);
+    display:flex; flex-direction:column; padding:16px 12px;
+    position:sticky; top:0; height:100vh; overflow-y:auto; }
+  .logo{ display:flex; align-items:center; gap:10px; padding:6px 10px 20px; }
+  .logo-mark{ width:26px; height:26px; border-radius:7px;
+    background:linear-gradient(135deg,var(--accent),var(--violet));
+    box-shadow:0 0 20px rgba(79,140,255,.35); display:grid; place-items:center;
+    font-weight:800; font-size:12px; color:#fff; }
+  .logo-text{ font-weight:600; letter-spacing:-.01em; font-size:14px; }
+  .logo-text span{ color:var(--text-3); font-weight:400; }
+
+  .nav-group{ margin-bottom:18px; }
+  .nav-label{ font-size:10.5px; text-transform:uppercase; letter-spacing:.08em;
+    color:var(--text-4); padding:4px 10px 8px; font-weight:600; }
+  .nav-item{ display:flex; align-items:center; gap:10px;
+    padding:7px 10px; border-radius:var(--r-sm);
+    color:var(--text-2); font-size:13px; font-weight:450;
+    transition:all .12s ease; margin-bottom:1px; cursor:pointer; }
+  .nav-item:hover{ background:var(--surface-2); color:var(--text); }
+  .nav-item.active{ background:var(--surface-3); color:var(--text);
+    box-shadow: inset 0 0 0 1px var(--border-strong); }
+  .nav-item.active svg{ color:var(--accent); }
+  .nav-item svg{ width:15px; height:15px; flex-shrink:0; opacity:.85; }
+  .nav-item .count{ margin-left:auto; font-size:11px;
+    background:var(--surface-3); padding:1px 6px; border-radius:20px;
+    color:var(--text-3); font-weight:500; }
+  .sidebar-footer{ margin-top:auto; padding:10px; border-top:1px solid var(--border);
+    display:flex; align-items:center; gap:10px; font-size:12px; color:var(--text-3); }
+  .avatar{ width:26px; height:26px; border-radius:50%;
+    background:linear-gradient(135deg,#f59e0b,#ef4444);
+    display:grid; place-items:center; font-size:11px; font-weight:600; color:#fff; }
+
+  .main{ min-width:0; display:flex; flex-direction:column; }
+  .topbar{ display:flex; align-items:center; gap:16px;
+    padding:12px 24px; border-bottom:1px solid var(--border);
+    background:rgba(8,9,11,.7); backdrop-filter:blur(12px);
+    position:sticky; top:0; z-index:50; }
+  .search{ flex:1; max-width:480px; position:relative; cursor:text; }
+  .search svg{ position:absolute; left:12px; top:50%; transform:translateY(-50%);
+    width:15px; height:15px; color:var(--text-4); pointer-events:none; }
+  .search input{ width:100%; padding:8px 12px 8px 36px; background:var(--surface);
+    border:1px solid var(--border); border-radius:8px; color:var(--text);
+    font-size:13px; outline:none; transition:border-color .15s; cursor:text; }
+  .search input::placeholder{ color:var(--text-4); }
+  .search input:focus{ border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+  .search kbd{ position:absolute; right:10px; top:50%; transform:translateY(-50%);
+    font-size:10.5px; color:var(--text-4); border:1px solid var(--border);
+    border-radius:4px; padding:1px 5px; font-family:var(--mono); }
+  .topbar-actions{ margin-left:auto; display:flex; align-items:center; gap:8px; }
+  .icon-btn{ width:32px; height:32px; border-radius:8px; display:grid;
+    place-items:center; color:var(--text-2); transition:background .12s, color .12s; position:relative; }
+  .icon-btn:hover{ background:var(--surface-2); color:var(--text); }
+  .icon-btn svg{ width:16px; height:16px; }
+  .icon-btn .dot{ position:absolute; top:6px; right:6px; width:6px; height:6px;
+    border-radius:50%; background:var(--neg); border:1.5px solid var(--bg); }
+  .icon-btn .badge-count{ position:absolute; top:2px; right:2px;
+    min-width:14px; height:14px; border-radius:7px; background:var(--neg);
+    color:#fff; font-size:9px; font-weight:700; display:grid; place-items:center;
+    border:1.5px solid var(--bg); padding:0 3px; }
+
+  .content{ padding:24px 28px 60px; max-width:1500px; width:100%; }
+  .page{ display:none; }
+  .page.active{ display:block; animation:fadeup .3s ease both; }
+  @keyframes fadeup{ from{opacity:0;transform:translateY(6px);} to{opacity:1;transform:translateY(0);} }
+
+  .page-head{ display:flex; align-items:flex-end; justify-content:space-between;
+    margin-bottom:22px; flex-wrap:wrap; gap:12px; }
+  .page-head h1{ font-size:22px; font-weight:600; letter-spacing:-.02em; }
+  .page-head p{ font-size:13px; color:var(--text-3); margin-top:2px; }
+  .page-head-actions{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+
+  .grid{ display:grid; grid-template-columns:repeat(12,1fr); gap:16px; }
+  .c2{grid-column:span 2} .c3{grid-column:span 3} .c4{grid-column:span 4}
+  .c5{grid-column:span 5} .c6{grid-column:span 6} .c7{grid-column:span 7}
+  .c8{grid-column:span 8} .c9{grid-column:span 9} .c10{grid-column:span 10} .c12{grid-column:span 12}
+  @media(max-width:1100px){ .c2,.c3,.c4,.c5{grid-column:span 6} .c7,.c8,.c9,.c10{grid-column:span 12} }
+  @media(max-width:720px){ .c2,.c3,.c4,.c5,.c6{grid-column:span 12} }
+
+  .card{ background:var(--surface); border:1px solid var(--border);
+    border-radius:var(--r); padding:18px; position:relative;
+    transition:border-color .15s; }
+  .card:hover{ border-color:var(--border-strong); }
+  .card.pad0{ padding:0; }
+  .card.pad-sm{ padding:12px; }
+  .card-title{ display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; gap:10px; flex-wrap:wrap; }
+  .card-title h3{ font-size:12px; font-weight:600; letter-spacing:.06em;
+    text-transform:uppercase; color:var(--text-3); }
+  .card-title .hint{ font-size:11px; color:var(--text-4); }
+
+  .kpi{ display:flex; flex-direction:column; gap:6px; }
+  .kpi-label{ font-size:11.5px; color:var(--text-3); font-weight:500;
+    display:flex; align-items:center; gap:5px; }
+  .kpi-v{ font-size:22px; font-weight:600; letter-spacing:-.02em; line-height:1; }
+  .kpi-v.small{ font-size:16px; }
+  .kpi-v.med{ font-size:18px; }
+  .kpi-sub{ font-size:11.5px; color:var(--text-3); display:flex; align-items:center; gap:5px; }
+  .kpi-sub .up{ color:var(--pos); } .kpi-sub .down{ color:var(--neg); }
+
+  .rows{ display:flex; flex-direction:column; }
+  .row{ display:flex; justify-content:space-between; align-items:center;
+    padding:9px 0; border-bottom:1px solid var(--border); font-size:13px; }
+  .row:last-child{ border-bottom:none; padding-bottom:0; }
+  .row:first-child{ padding-top:0; }
+  .row .k{ color:var(--text-3); display:flex; align-items:center; gap:5px; }
+  .row .v{ font-weight:500; }
+  .row .v.up{ color:var(--pos); } .row .v.down{ color:var(--neg); }
+
+  .badge{ display:inline-flex; align-items:center; gap:4px;
+    padding:2px 7px; border-radius:6px; font-size:11px; font-weight:500; line-height:1.5; }
+  .badge.pos{ background:var(--pos-soft); color:var(--pos); }
+  .badge.neg{ background:var(--neg-soft); color:var(--neg); }
+  .badge.warn{ background:var(--warn-soft); color:var(--warn); }
+  .badge.neutral{ background:var(--surface-2); color:var(--text-2); }
+  .badge.violet{ background:var(--violet-soft); color:var(--violet); }
+  .badge.accent{ background:var(--accent-soft); color:var(--accent); }
+  .badge.dem{ background:rgba(59,130,246,.15); color:#60a5fa; }
+  .badge.rep{ background:rgba(239,68,68,.15); color:#f87171; }
+  .badge .dot{ width:5px; height:5px; border-radius:50%; background:currentColor; }
+
+  table{ width:100%; border-collapse:collapse; }
+  th,td{ padding:9px 10px; font-size:12.5px;
+    border-bottom:1px solid var(--border); text-align:right; }
+  th{ color:var(--text-3); font-weight:500; font-size:11px;
+    text-transform:uppercase; letter-spacing:.05em; }
+  th:first-child,td:first-child{ text-align:left; }
+  td{ color:var(--text); }
+  tbody tr:hover td{ background:var(--surface-2); }
+  tbody tr:last-child td{ border-bottom:none; }
+  td .up{ color:var(--pos); } td .down{ color:var(--neg); }
+  td .muted{ color:var(--text-3); }
+
+  .section{ display:flex; align-items:center; justify-content:space-between; margin:28px 0 14px; }
+  .section h2{ font-size:14px; font-weight:600; letter-spacing:-.01em; }
+
+  .segmented{ display:inline-flex; background:var(--surface-2);
+    border:1px solid var(--border); border-radius:8px; padding:2px; font-size:12px; }
+  .segmented button{ padding:4px 10px; border-radius:6px; color:var(--text-3);
+    font-weight:500; transition:all .12s; }
+  .segmented button.active{ background:var(--surface-3); color:var(--text);
+    box-shadow:var(--shadow-1); }
+
+  [data-tip]{ position:relative; cursor:help; }
+  [data-tip]:hover::after{ content:attr(data-tip); position:absolute;
+    bottom:120%; left:50%; transform:translateX(-50%);
+    background:#0a0b0d; border:1px solid var(--border-strong);
+    padding:6px 10px; border-radius:6px; font-size:11.5px; white-space:nowrap;
+    color:var(--text-2); z-index:100; box-shadow:var(--shadow-2); pointer-events:none;
+    animation:fadein .12s ease; }
+  @keyframes fadein{ from{opacity:0;transform:translateX(-50%) translateY(2px);} to{opacity:1;} }
+
+  .alert{ display:flex; gap:10px; padding:12px 14px; border-radius:var(--r-sm);
+    font-size:12.5px; border:1px solid; align-items:flex-start; }
+  .alert svg{ width:16px; height:16px; flex-shrink:0; margin-top:1px; }
+  .alert.info{ background:var(--accent-soft); border-color:rgba(79,140,255,.3); }
+  .alert.info svg{ color:var(--accent); }
+  .alert.warn{ background:var(--warn-soft); border-color:rgba(245,158,11,.3); }
+  .alert.warn svg{ color:var(--warn); }
+  .alert.pos{ background:var(--pos-soft); border-color:rgba(16,185,129,.3); }
+  .alert.pos svg{ color:var(--pos); }
+  .alert.neg{ background:var(--neg-soft); border-color:rgba(244,63,94,.3); }
+  .alert.neg svg{ color:var(--neg); }
+
+  .spark-inline{ display:inline-block; width:70px; height:20px; vertical-align:middle; }
+
+  /* Watchlist */
+  .wl-item{ display:grid; grid-template-columns:1fr auto auto auto;
+    gap:16px; align-items:center;
+    padding:12px 10px; border-bottom:1px solid var(--border);
+    cursor:pointer; transition:background .12s; border-radius:var(--r-sm);
+    margin-left:-10px; margin-right:-10px; }
+  .wl-item:hover{ background:var(--surface-2); }
+  .wl-item:last-child{ border-bottom:none; }
+  .wl-ticker{ display:flex; align-items:center; gap:10px; }
+  .wl-logo{ width:34px; height:34px; border-radius:8px; background:var(--surface-2);
+    border:1px solid var(--border); display:grid; place-items:center;
+    font-size:11px; font-weight:700; color:var(--text-2); }
+  .wl-info .sym{ font-size:13.5px; font-weight:600; }
+  .wl-info .name{ font-size:11.5px; color:var(--text-3); }
+  .wl-spark{ width:70px; height:24px; }
+  .wl-price{ font-size:14px; font-weight:600; min-width:80px; text-align:right; }
+  .wl-change{ font-size:12px; min-width:70px; text-align:right; font-weight:500; }
+
+  /* Screener */
+  .filters{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px; }
+  .filter{ display:flex; align-items:center; gap:8px;
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:8px; padding:6px 12px; font-size:12.5px; }
+  .filter select{ background:transparent; border:none; color:var(--text);
+    font-family:inherit; font-size:12.5px; outline:none; cursor:pointer; }
+  .filter select option{ background:var(--surface-2); color:var(--text); }
+  .filter-input{ background:transparent; border:none; color:var(--text); outline:none; width:60px; font-size:12.5px; }
+
+  /* Seasonality heat */
+  .heat-grid{ display:grid; grid-template-columns:repeat(12,1fr); gap:6px; }
+  .heat-cell{ aspect-ratio:1; border-radius:5px; display:flex;
+    flex-direction:column; align-items:center; justify-content:center;
+    font-size:11px; cursor:pointer; transition:transform .12s; }
+  .heat-cell:hover{ transform:scale(1.08); z-index:2; }
+  .heat-cell .m{ color:rgba(255,255,255,.75); font-weight:500; font-size:10px; }
+  .heat-cell .v{ color:#fff; font-weight:600; font-size:11px; }
+
+  /* Insider timeline */
+  .tl{ position:relative; padding-left:22px; }
+  .tl::before{ content:""; position:absolute; left:6px; top:6px; bottom:6px;
+    width:1px; background:var(--border); }
+  .tl-item{ position:relative; padding:10px 0; }
+  .tl-item::before{ content:""; position:absolute; left:-19px; top:16px;
+    width:9px; height:9px; border-radius:50%;
+    background:var(--accent); border:2px solid var(--surface); }
+  .tl-item.sell::before{ background:var(--neg); }
+  .tl-item.buy::before{ background:var(--pos); }
+  .tl-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .tl-title{ font-size:13px; font-weight:500; }
+  .tl-meta{ font-size:11.5px; color:var(--text-3); margin-top:2px;
+    display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+
+  /* News */
+  .news-item{ display:flex; gap:14px; padding:14px 12px;
+    border-bottom:1px solid var(--border); border-radius:var(--r-sm);
+    margin:0 -12px; transition:background .12s; }
+  .news-item:hover{ background:var(--surface-2); }
+  .news-item:last-child{ border-bottom:none; }
+  .news-time{ font-size:11.5px; color:var(--text-4);
+    font-family:var(--mono); padding-top:2px; min-width:60px; }
+  .news-body{ flex:1; min-width:0; }
+  .news-title{ font-size:13.5px; font-weight:500; line-height:1.4; margin-bottom:4px; }
+  .news-meta{ display:flex; align-items:center; gap:8px; font-size:11.5px; color:var(--text-3); }
+  .news-meta .src{ color:var(--text-2); font-weight:500; }
+  .news-meta .dot{ width:3px; height:3px; border-radius:50%; background:var(--text-4); }
+
+  .wl-heat{ display:grid; grid-template-columns:repeat(12,1fr); gap:3px; }
+  .wl-heat > div{ height:28px; border-radius:3px; }
+
+  /* Political */
+  .pol-item{ display:grid; grid-template-columns:auto 1fr auto auto auto;
+    gap:14px; align-items:center; padding:12px 12px;
+    border-bottom:1px solid var(--border); border-radius:var(--r-sm);
+    margin-left:-12px; margin-right:-12px; transition:background .12s; }
+  .pol-item:hover{ background:var(--surface-2); }
+  .pol-item:last-child{ border-bottom:none; }
+  .pol-avatar{ width:36px; height:36px; border-radius:50%;
+    display:grid; place-items:center; font-weight:600; font-size:12px; color:#fff;
+    flex-shrink:0; }
+  .pol-avatar.dem{ background:linear-gradient(135deg,#3b82f6,#1d4ed8); }
+  .pol-avatar.rep{ background:linear-gradient(135deg,#ef4444,#b91c1c); }
+  .pol-avatar.ind{ background:linear-gradient(135deg,#8b5cf6,#6d28d9); }
+  .pol-name{ font-size:13px; font-weight:600; }
+  .pol-role{ font-size:11.5px; color:var(--text-3); }
+  .pol-ticker{ font-family:var(--mono); font-size:12px; color:var(--text-2); }
+  .pol-amount{ font-size:13px; font-weight:600; text-align:right; min-width:110px; }
+  .pol-date{ font-size:11.5px; color:var(--text-4); text-align:right; min-width:80px; }
+
+  /* ============ INSTRUMENT DETAIL HEADER ============ */
+  .inst-header{
+    display:flex; align-items:flex-start; gap:16px; padding:18px;
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:var(--r-lg); margin-bottom:16px;
+  }
+  .inst-logo{
+    width:56px; height:56px; border-radius:14px; flex-shrink:0;
+    background:linear-gradient(135deg,var(--accent),var(--violet));
+    display:grid; place-items:center; font-weight:800; font-size:18px; color:#fff;
+  }
+  .inst-meta{ flex:1; min-width:0; }
+  .inst-name{ font-size:20px; font-weight:700; letter-spacing:-.02em; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .inst-sym{ font-size:13px; color:var(--text-3); font-family:var(--mono); }
+  .inst-tags{ display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .inst-price-block{ text-align:right; min-width:140px; }
+  .inst-price{ font-size:26px; font-weight:700; letter-spacing:-.02em; }
+  .inst-change{ font-size:13px; margin-top:2px; }
+  .inst-change.up{ color:var(--pos); }
+  .inst-change.down{ color:var(--neg); }
+
+  .inst-tabs{
+    display:flex; gap:2px; border-bottom:1px solid var(--border);
+    margin-bottom:20px; overflow-x:auto; scrollbar-width:none;
+  }
+  .inst-tabs::-webkit-scrollbar{ display:none; }
+  .inst-tab{
+    padding:10px 16px; font-size:13px; color:var(--text-3);
+    font-weight:500; border-bottom:2px solid transparent;
+    cursor:pointer; transition:all .15s; white-space:nowrap;
+  }
+  .inst-tab:hover{ color:var(--text-2); }
+  .inst-tab.active{
+    color:var(--text); border-bottom-color:var(--accent);
+  }
+  .inst-tab-panel{ display:none; }
+  .inst-tab-panel.active{ display:block; animation:fadeup .25s ease both; }
+
+  /* Fair value cards */
+  .fv-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:12px; }
+  .fv-card{
+    border:1px solid var(--border); border-radius:var(--r);
+    padding:14px; display:flex; flex-direction:column; gap:10px;
+    transition:border-color .15s; cursor:pointer;
+  }
+  .fv-card.active{ border-color:var(--accent); background:var(--accent-soft); }
+  .fv-card .fv-label{ font-size:11px; color:var(--text-3); text-transform:uppercase; letter-spacing:.05em; font-weight:600; }
+  .fv-card .fv-value{ font-size:24px; font-weight:700; letter-spacing:-.02em; }
+  .fv-card .fv-check{
+    width:20px; height:20px; border-radius:6px;
+    border:1px solid var(--border-strong); display:grid; place-items:center;
+    color:transparent; transition:all .15s;
+  }
+  .fv-card.active .fv-check{ background:var(--accent); border-color:var(--accent); color:#fff; }
+
+  /* AI Agent panel */
+  .ai-agent{
+    position:fixed; right:20px; bottom:20px; z-index:1500;
+    width:380px; max-width:calc(100vw - 40px);
+    background:var(--surface); border:1px solid var(--border-strong);
+    border-radius:14px; box-shadow:var(--shadow-3);
+    display:flex; flex-direction:column; overflow:hidden;
+    transform:translateY(20px); opacity:0; pointer-events:none;
+    transition:all .2s ease;
+  }
+  .ai-agent.open{ transform:translateY(0); opacity:1; pointer-events:auto; }
+  .ai-agent-head{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:12px 14px; border-bottom:1px solid var(--border);
+    background:linear-gradient(135deg,rgba(79,140,255,.15),rgba(139,92,246,.15));
+  }
+  .ai-agent-body{
+    flex:1; overflow-y:auto; padding:14px; max-height:400px;
+    display:flex; flex-direction:column; gap:10px;
+  }
+  .ai-msg{
+    padding:10px 12px; border-radius:10px; font-size:12.5px; line-height:1.5;
+    max-width:90%;
+  }
+  .ai-msg.user{ background:var(--accent); color:#fff; align-self:flex-end; }
+  .ai-msg.bot{ background:var(--surface-2); color:var(--text); border:1px solid var(--border); align-self:flex-start; }
+  .ai-agent-foot{
+    display:flex; gap:8px; padding:10px 12px; border-top:1px solid var(--border);
+  }
+  .ai-agent-foot input{
+    flex:1; background:var(--surface-2); border:1px solid var(--border);
+    border-radius:8px; padding:8px 12px; color:var(--text); font-size:12.5px; outline:none;
+  }
+  .ai-agent-foot input:focus{ border-color:var(--accent); }
+  .ai-agent-foot button{
+    background:var(--accent); color:#fff; border-radius:8px;
+    padding:8px 14px; font-weight:600; font-size:12.5px;
+  }
+  .ai-agent-toggle{
+    position:fixed; right:20px; bottom:20px; z-index:1400;
+    width:52px; height:52px; border-radius:50%;
+    background:linear-gradient(135deg,var(--accent),var(--violet));
+    color:#fff; display:grid; place-items:center;
+    box-shadow:var(--shadow-2); transition:transform .15s;
+  }
+  .ai-agent-toggle:hover{ transform:scale(1.05); }
+
+  /* Command palette */
+  .cmdk-backdrop{
+    position:fixed; inset:0; z-index:2000;
+    background:rgba(4,5,7,.55);
+    backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+    display:none; align-items:flex-start; justify-content:center;
+    padding-top:12vh;
+    animation:cmdkFade .15s ease both;
+  }
+  .cmdk-backdrop.open{ display:flex; }
+  @keyframes cmdkFade{ from{opacity:0;} to{opacity:1;} }
+
+  .cmdk{
+    width:100%; max-width:640px;
+    background:var(--surface); border:1px solid var(--border-strong);
+    border-radius:14px;
+    box-shadow:var(--shadow-3);
+    display:flex; flex-direction:column;
+    overflow:hidden;
+    animation:cmdkIn .18s cubic-bezier(.2,.7,.3,1) both;
+  }
+  @keyframes cmdkIn{
+    from{ opacity:0; transform:translateY(-8px) scale(.98); }
+    to{ opacity:1; transform:translateY(0) scale(1); }
+  }
+
+  .cmdk-input-wrap{
+    display:flex; align-items:center; gap:10px;
+    padding:14px 18px;
+    border-bottom:1px solid var(--border);
+  }
+  .cmdk-input-wrap svg{ width:16px; height:16px; color:var(--text-3); flex-shrink:0; }
+  .cmdk-input{
+    flex:1; background:transparent; border:none; outline:none;
+    color:var(--text); font-size:14.5px; font-weight:400;
+    letter-spacing:-.01em;
+  }
+  .cmdk-input::placeholder{ color:var(--text-4); }
+  .cmdk-esc{
+    font-size:10.5px; color:var(--text-4);
+    border:1px solid var(--border); border-radius:5px;
+    padding:2px 6px; font-family:var(--mono);
+  }
+
+  .cmdk-list{
+    max-height:52vh; overflow-y:auto;
+    padding:6px;
+  }
+  .cmdk-section-label{
+    font-size:10.5px; text-transform:uppercase; letter-spacing:.08em;
+    color:var(--text-4); padding:10px 12px 6px; font-weight:600;
+  }
+  .cmdk-item{
+    display:flex; align-items:center; gap:12px;
+    padding:9px 12px; border-radius:8px;
+    cursor:pointer; transition:background .1s;
+    color:var(--text-2); font-size:13.5px;
+  }
+  .cmdk-item:hover, .cmdk-item.selected{
+    background:var(--surface-2); color:var(--text);
+  }
+  .cmdk-item.selected{
+    background:var(--accent-soft);
+    box-shadow: inset 0 0 0 1px rgba(79,140,255,.35);
+  }
+  .cmdk-item-icon{
+    width:26px; height:26px; border-radius:7px;
+    background:var(--surface-3); border:1px solid var(--border);
+    display:grid; place-items:center; flex-shrink:0;
+    color:var(--text-3);
+  }
+  .cmdk-item.selected .cmdk-item-icon{
+    background:rgba(79,140,255,.2); border-color:rgba(79,140,255,.35);
+    color:var(--accent);
+  }
+  .cmdk-item-icon svg{ width:14px; height:14px; }
+  .cmdk-item-label{ flex:1; min-width:0; }
+  .cmdk-item-label .title{ font-weight:500; }
+  .cmdk-item-label .sub{ font-size:11.5px; color:var(--text-4); margin-top:1px; }
+  .cmdk-item-hint{
+    font-size:10.5px; color:var(--text-4); font-family:var(--mono);
+    background:var(--surface-3); padding:1px 6px; border-radius:4px;
+    border:1px solid var(--border);
+  }
+  .cmdk-empty{
+    padding:36px 20px; text-align:center; color:var(--text-4); font-size:13px;
+  }
+  .cmdk-footer{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:8px 14px; border-top:1px solid var(--border);
+    font-size:11px; color:var(--text-4);
+    background:var(--surface);
+  }
+  .cmdk-footer .keys{ display:flex; gap:14px; }
+  .cmdk-footer kbd{
+    font-family:var(--mono); font-size:10.5px;
+    border:1px solid var(--border); border-radius:4px;
+    padding:1px 5px; margin-right:4px; color:var(--text-3);
+  }
+
+  /* Search dropdown */
+  .search-dropdown{
+    position:absolute; top:calc(100% + 8px); left:0; right:0;
+    background:var(--surface); border:1px solid var(--border-strong);
+    border-radius:12px; box-shadow:var(--shadow-3);
+    max-height:400px; overflow-y:auto; z-index:100;
+    display:none; padding:6px;
+  }
+  .search-dropdown.open{ display:block; }
+  .sd-item{
+    display:flex; align-items:center; gap:10px;
+    padding:8px 10px; border-radius:8px; cursor:pointer;
+    transition:background .1s;
+  }
+  .sd-item:hover, .sd-item.selected{ background:var(--surface-2); }
+  .sd-sym{ font-family:var(--mono); font-size:12px; font-weight:700; color:var(--text); min-width:60px; }
+  .sd-name{ font-size:12.5px; color:var(--text-2); flex:1; min-width:0;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .sd-exch{ font-size:10.5px; color:var(--text-4); font-family:var(--mono); }
+  .sd-price{ font-family:var(--mono); font-size:12px; color:var(--text-2); }
+  .sd-change{ font-family:var(--mono); font-size:11.5px; min-width:60px; text-align:right; }
+
+  /* Achievements */
+  .ach-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:12px; }
+  .ach{
+    display:flex; gap:12px; padding:12px;
+    border:1px solid var(--border); border-radius:var(--r);
+    background:var(--surface-2); align-items:center;
+  }
+  .ach.off{ opacity:.4; }
+  .ach-icon{
+    width:42px; height:42px; border-radius:10px; flex-shrink:0;
+    background:linear-gradient(135deg,var(--warn),var(--neg));
+    display:grid; place-items:center; color:#fff;
+  }
+  .ach-title{ font-weight:600; font-size:12.5px; }
+  .ach-desc{ font-size:11px; color:var(--text-3); margin-top:1px; }
+
+  /* Notifications panel */
+  .notif-panel{
+    position:absolute; top:calc(100% + 8px); right:0;
+    width:340px; background:var(--surface); border:1px solid var(--border-strong);
+    border-radius:12px; box-shadow:var(--shadow-3); padding:8px;
+    display:none; z-index:100;
+  }
+  .notif-panel.open{ display:block; animation:cmdkIn .15s ease both; }
+  .notif-item{ padding:10px 12px; border-radius:8px; display:flex; gap:10px; }
+  .notif-item:hover{ background:var(--surface-2); }
+  .notif-item .n-icon{ width:26px; height:26px; border-radius:8px; display:grid; place-items:center; flex-shrink:0; }
+  .notif-item .n-title{ font-size:12.5px; font-weight:500; }
+  .notif-item .n-sub{ font-size:11px; color:var(--text-3); margin-top:2px; }
+
+  /* Tooltip overlay for charts */
+  .chart-wrap{ position:relative; }
+  .chart-loading{
+    position:absolute; inset:0; display:grid; place-items:center;
+    color:var(--text-4); font-size:12px; background:rgba(14,16,19,.5);
+    border-radius:var(--r);
+  }
+  .spinner{
+    width:22px; height:22px; border-radius:50%;
+    border:2px solid var(--border-strong); border-top-color:var(--accent);
+    animation:spin 0.8s linear infinite;
+  }
+  @keyframes spin{ to { transform:rotate(360deg); } }
+
+  /* Kbd / chips */
+  .chip{
+    display:inline-flex; align-items:center; gap:6px;
+    padding:3px 10px; border-radius:20px;
+    background:var(--surface-2); border:1px solid var(--border);
+    font-size:11.5px; color:var(--text-2);
+  }
+  .chip.active{ background:var(--accent-soft); border-color:var(--accent); color:var(--accent); }
+  .chip .x{ color:var(--text-4); cursor:pointer; }
+
+  /* Modal */
+  .modal-backdrop{
+    position:fixed; inset:0; z-index:2500;
+    background:rgba(4,5,7,.6); backdrop-filter:blur(6px);
+    display:none; align-items:center; justify-content:center; padding:20px;
+    animation:cmdkFade .15s ease both;
+  }
+  .modal-backdrop.open{ display:flex; }
+  .modal{
+    background:var(--surface); border:1px solid var(--border-strong);
+    border-radius:14px; max-width:520px; width:100%;
+    box-shadow:var(--shadow-3); padding:20px;
+    animation:cmdkIn .18s cubic-bezier(.2,.7,.3,1) both;
+  }
+  .modal h3{ font-size:15px; font-weight:600; margin-bottom:12px; }
+  .modal .modal-actions{ display:flex; gap:8px; justify-content:flex-end; margin-top:16px; }
+
+  /* Buttons */
+  .btn{ display:inline-flex; align-items:center; gap:6px;
+    padding:7px 14px; border-radius:8px; font-size:12.5px; font-weight:500;
+    border:1px solid var(--border); background:var(--surface-2); color:var(--text);
+    transition:all .12s; cursor:pointer; }
+  .btn:hover{ background:var(--surface-3); border-color:var(--border-strong); }
+  .btn.primary{ background:var(--accent); border-color:var(--accent); color:#fff; }
+  .btn.primary:hover{ background:var(--accent-hover); border-color:var(--accent-hover); }
+  .btn.ghost{ background:transparent; border-color:transparent; }
+  .btn.ghost:hover{ background:var(--surface-2); }
+  .btn.sm{ padding:4px 10px; font-size:11.5px; }
+
+  /* Divider */
+  .divider{ height:1px; background:var(--border); margin:16px 0; }
+  .stack{ display:flex; flex-direction:column; gap:10px; }
+  .inline{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+
+  /* Financial statement sticky first col */
+  .fs-table th:first-child,
+  .fs-table td:first-child{
+    position:sticky; left:0; background:var(--surface); z-index:2;
+  }
+  .fs-table tbody tr:hover td:first-child{ background:var(--surface-2); }
+
+  /* Revenue products legend */
+  .prod-list{ display:flex; flex-direction:column; gap:8px; margin-top:12px; }
+  .prod-row{ display:flex; justify-content:space-between; align-items:center; font-size:12.5px; }
+  .prod-row .swatch{ width:10px; height:10px; border-radius:3px; margin-right:8px; }
+  .prod-row .lbl{ display:flex; align-items:center; color:var(--text-2); }
+  .prod-row .val{ color:var(--text); font-weight:500; }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ===================== SIDEBAR ===================== -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">A</div>
+      <div class="logo-text">Aperture <span>/ Terminal</span></div>
+    </div>
+
+    <nav class="nav-group">
+      <div class="nav-label">Workspace</div>
+      <a class="nav-item active" data-page="dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        Dashboard
+      </a>
+      <a class="nav-item" data-page="instrument">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-5"/></svg>
+        Instrument
+      </a>
+      <a class="nav-item" data-page="screener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17l6-6 4 4 8-8"/><path d="M21 7v6h-6"/></svg>
+        Screener
+      </a>
+      <a class="nav-item" data-page="watchlist">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+        Watchlist <span class="count">6</span>
+      </a>
+      <a class="nav-item" data-page="calendar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>
+        Calendar
+      </a>
+      <a class="nav-item" data-page="rankings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2l3 7h7l-5.5 4.5L18 21l-6-4-6 4 1.5-7.5L2 9h7z"/></svg>
+        Rankings
+      </a>
+    </nav>
+
+    <nav class="nav-group">
+      <div class="nav-label">Analisi</div>
+      <a class="nav-item" data-page="pattern">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-5"/></svg>
+        Pattern
+      </a>
+      <a class="nav-item" data-page="seasonality">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 3"/></svg>
+        Seasonality
+      </a>
+      <a class="nav-item" data-page="obos">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+        OBOS
+      </a>
+      <a class="nav-item" data-page="financials">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16v16H4z"/><path d="M8 10h8M8 14h5"/></svg>
+        Financials
+      </a>
+    </nav>
+
+    <nav class="nav-group">
+      <div class="nav-label">News & Flussi</div>
+      <a class="nav-item" data-page="news">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+        News <span class="count">12</span>
+      </a>
+      <a class="nav-item" data-page="insider">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0112 0v2"/></svg>
+        Insider
+      </a>
+      <a class="nav-item" data-page="political">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6"/></svg>
+        Political
+        <span class="count">8</span>
+      </a>
+      <a class="nav-item" data-page="transcripts">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h5M8 17h8"/></svg>
+        Transcripts
+      </a>
+    </nav>
+
+    <nav class="nav-group">
+      <div class="nav-label">Sistema</div>
+      <a class="nav-item" data-page="achievements">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="6"/><path d="M8.5 13.5L7 22l5-3 5 3-1.5-8.5"/></svg>
+        Achievements
+      </a>
+      <a class="nav-item" data-page="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>
+        Settings
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="avatar">MT</div>
+      <div>
+        <div style="color:var(--text-2); font-weight:500;">Matteo T.</div>
+        <div style="font-size:11px;">Pro plan · Trial 7d</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ===================== MAIN ===================== -->
+  <div class="main">
+    <header class="topbar">
+      <div class="search" id="search-trigger">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input type="text" id="global-search" placeholder="Cerca pagine, strumenti, azioni…" autocomplete="off" />
+        <kbd>⌘K</kbd>
+        <div class="search-dropdown" id="search-dropdown"></div>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-btn" data-tip="AI Agent" id="ai-toggle-top">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2a3 3 0 00-3 3v1H6a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V8a2 2 0 00-2-2h-3V5a3 3 0 00-3-3z"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/></svg>
+        </button>
+        <div style="position:relative;">
+          <button class="icon-btn" data-tip="Notifiche" id="notif-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 004 0"/></svg>
+            <span class="badge-count">3</span>
+          </button>
+          <div class="notif-panel" id="notif-panel">
+            <div class="notif-item">
+              <div class="n-icon" style="background:var(--pos-soft);color:var(--pos);">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5L20 7"/></svg>
+              </div>
+              <div><div class="n-title">AMD ha superato $500</div><div class="n-sub">2 minuti fa</div></div>
+            </div>
+            <div class="notif-item">
+              <div class="n-icon" style="background:var(--warn-soft);color:var(--warn);">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>
+              </div>
+              <div><div class="n-title">FOMC tra 2 ore</div><div class="n-sub">Oggi, 20:00</div></div>
+            </div>
+            <div class="notif-item">
+              <div class="n-icon" style="background:var(--accent-soft);color:var(--accent);">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+              </div>
+              <div><div class="n-title">Nuovo report Insider</div><div class="n-sub">10 minuti fa</div></div>
+            </div>
+          </div>
+        </div>
+        <button class="icon-btn" data-tip="Impostazioni" data-page-link="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="content">
+
+      <!-- ===================== DASHBOARD ===================== -->
+      <section id="page-dashboard" class="page active">
+        <div class="page-head">
+          <div>
+            <h1>Buongiorno, Matteo</h1>
+            <p>I mercati USA sono aperti · chiusura tra 4h 12m</p>
+          </div>
+          <div class="segmented">
+            <button class="active">Oggi</button>
+            <button>Settimana</button>
+            <button>Mese</button>
+          </div>
+        </div>
+
+        <div class="grid" style="margin-bottom:16px;">
+          <div class="card c3"><div class="kpi"><div class="kpi-label">S&P 500</div><div class="kpi-v">5,847.32</div><div class="kpi-sub"><span class="up">▲ +0.82%</span> +47.61</div></div></div>
+          <div class="card c3"><div class="kpi"><div class="kpi-label">NASDAQ</div><div class="kpi-v">19,284.11</div><div class="kpi-sub"><span class="up">▲ +1.24%</span> +236.4</div></div></div>
+          <div class="card c3"><div class="kpi"><div class="kpi-label">VIX</div><div class="kpi-v">14.28</div><div class="kpi-sub"><span class="down">▼ -3.4%</span> volatilità bassa</div></div></div>
+          <div class="card c3"><div class="kpi"><div class="kpi-label">US 10Y</div><div class="kpi-v">4.28<span style="font-size:13px; color:var(--text-3);">%</span></div><div class="kpi-sub"><span class="up">▲ +0.02</span> vs ieri</div></div></div>
+        </div>
+
+        <div class="grid">
+          <div class="card c8">
+            <div class="card-title">
+              <h3>Andamento indici</h3>
+              <div class="segmented"><button>1G</button><button>1S</button><button class="active">1M</button><button>3M</button><button>1A</button></div>
+            </div>
+            <div id="chart-dashboard"></div>
+          </div>
+
+          <div class="card c4">
+            <div class="card-title"><h3>AI Market Recap</h3>
+              <span class="badge violet"><span class="dot"></span>Live</span>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:12px;">
+              <div class="alert info">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+                <div>I semiconduttori guidano il rally con <b>NVDA +2.4%</b> e <b>AMD +1.3%</b>.</div>
+              </div>
+              <div class="alert warn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+                <div>Prossimo evento chiave: <b>FOMC</b> il 18 Set.</div>
+              </div>
+              <div class="row" style="padding-top:6px; border-top:1px solid var(--border);"><span class="k">Sentiment</span><span class="v" style="color:var(--pos);">Bullish</span></div>
+              <div class="row" style="border:none; padding:0;"><span class="k">Fear & Greed</span><span class="v">72 / 100</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid" style="margin-top:16px;">
+          <div class="card c6">
+            <div class="card-title"><h3>Watchlist — performance oggi</h3>
+              <a style="font-size:11.5px; color:var(--text-3); cursor:pointer;" data-page-link="watchlist">Vedi tutte →</a>
+            </div>
+            <table>
+              <thead><tr><th>Ticker</th><th>Prezzo</th><th>Var %</th></tr></thead>
+              <tbody>
+                <tr><td><b>AMD</b></td><td>502.66</td><td><span class="up">+1.29%</span></td></tr>
+                <tr><td><b>NVDA</b></td><td>142.80</td><td><span class="up">+2.41%</span></td></tr>
+                <tr><td><b>META</b></td><td>612.44</td><td><span class="up">+0.87%</span></td></tr>
+                <tr><td><b>AAPL</b></td><td>241.10</td><td><span class="down">-0.42%</span></td></tr>
+                <tr><td><b>ADBE</b></td><td>528.90</td><td><span class="down">-1.12%</span></td></tr>
+                <tr><td><b>TSM</b></td><td>198.40</td><td><span class="up">+1.88%</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="card c6">
+            <div class="card-title"><h3>Top movers — S&P 500</h3></div>
+            <table>
+              <thead><tr><th>Ticker</th><th>Var %</th><th>Volume</th></tr></thead>
+              <tbody>
+                <tr><td><b>SMCI</b></td><td><span class="up">+8.42%</span></td><td>42.1M</td></tr>
+                <tr><td><b>ENPH</b></td><td><span class="up">+6.14%</span></td><td>18.4M</td></tr>
+                <tr><td><b>VST</b></td><td><span class="up">+4.87%</span></td><td>12.2M</td></tr>
+                <tr><td><b>CEG</b></td><td><span class="down">-5.28%</span></td><td>9.8M</td></tr>
+                <tr><td><b>F</b></td><td><span class="down">-3.91%</span></td><td>56.4M</td></tr>
+                <tr><td><b>INTC</b></td><td><span class="down">-2.14%</span></td><td>62.8M</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== INSTRUMENT DETAIL ===================== -->
+      <section id="page-instrument" class="page">
+        <div class="inst-header">
+          <div class="inst-logo">AMD</div>
+          <div class="inst-meta">
+            <div class="inst-name">Advanced Micro Devices, Inc. <span class="inst-sym">AMD · NASDAQ</span></div>
+            <div class="inst-tags">
+              <span class="badge accent">World Index</span>
+              <span class="badge accent">S&P 500</span>
+              <span class="badge accent">NASDAQ 100</span>
+              <span class="badge neutral">Technology</span>
+              <span class="badge neutral">Semiconductors</span>
+            </div>
+          </div>
+          <div class="inst-price-block">
+            <div class="inst-price">$502.66</div>
+            <div class="inst-change up">+6.41 (+1.29%)</div>
+            <div style="font-size:11px;color:var(--text-4);margin-top:4px;">Ultimo aggiornamento: 15 Set 2026, 16:00</div>
+            <button class="btn primary" style="margin-top:8px;" id="ask-ai-btn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>
+              Ask AI
+            </button>
+          </div>
+        </div>
+
+        <div class="inst-tabs" id="inst-tabs">
+          <div class="inst-tab active" data-tab="overview">Overview</div>
+          <div class="inst-tab" data-tab="seasonality">Seasonality</div>
+          <div class="inst-tab" data-tab="pattern">Pattern</div>
+          <div class="inst-tab" data-tab="obos">Overbought / Oversold</div>
+          <div class="inst-tab" data-tab="fundamentals">Fundamentals</div>
+          <div class="inst-tab" data-tab="financials">Financial Statements</div>
+          <div class="inst-tab" data-tab="ratios">Ratios</div>
+          <div class="inst-tab" data-tab="political">Political</div>
+          <div class="inst-tab" data-tab="insider">Insider</div>
+          <div class="inst-tab" data-tab="news">News</div>
+          <div class="inst-tab" data-tab="transcripts">Transcripts</div>
+        </div>
+
+        <!-- Overview -->
+        <div class="inst-tab-panel active" data-panel="overview">
+          <div class="grid" style="margin-bottom:16px;">
+            <div class="card c3"><div class="kpi"><div class="kpi-label">Market Cap</div><div class="kpi-v med">$819.8B</div><div class="kpi-sub">Large Cap</div></div></div>
+            <div class="card c3"><div class="kpi"><div class="kpi-label">P/E (TTM)</div><div class="kpi-v med">127.3</div><div class="kpi-sub">Elevato</div></div></div>
+            <div class="card c3"><div class="kpi"><div class="kpi-label">EPS (TTM)</div><div class="kpi-v med">$3.95</div><div class="kpi-sub">+18% YoY</div></div></div>
+            <div class="card c3"><div class="kpi"><div class="kpi-label">Dividend Yield</div><div class="kpi-v med">0.42%</div><div class="kpi-sub">Annuale $0.50</div></div></div>
+          </div>
+          <div class="grid">
+            <div class="card c8">
+              <div class="card-title"><h3>Prezzo & volumi</h3>
+                <div class="segmented"><button>1S</button><button>1M</button><button class="active">3M</button><button>1A</button><button>5A</button></div>
+              </div>
+              <div id="chart-overview-price"></div>
+            </div>
+            <div class="card c4">
+              <div class="card-title"><h3>Key stats</h3></div>
+              <div class="rows">
+                <div class="row"><span class="k">Apertura</span><span class="v">$498.20</span></div>
+                <div class="row"><span class="k">Massimo oggi</span><span class="v">$505.10</span></div>
+                <div class="row"><span class="k">Minimo oggi</span><span class="v">$496.80</span></div>
+                <div class="row"><span class="k">Volume</span><span class="v">38.2M</span></div>
+                <div class="row"><span class="k">52W High</span><span class="v">$520.40</span></div>
+                <div class="row"><span class="k">52W Low</span><span class="v">$138.20</span></div>
+                <div class="row"><span class="k">Beta (5Y)</span><span class="v">1.72</span></div>
+                <div class="row"><span class="k">Short Float</span><span class="v">2.1%</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Seasonality -->
+        <div class="inst-tab-panel" data-panel="seasonality">
+          <div class="grid" style="margin-bottom:16px;">
+            <div class="card c3"><div class="kpi"><div class="kpi-label">Miglior mese</div><div class="kpi-v med">Novembre</div><div class="kpi-sub"><span class="up">▲ +6.82%</span></div></div></div>
+            <div class="card c3"><div class="kpi"><div class="kpi-label">Peggior mese</div><div class="kpi-v med">Giugno</div><div class="kpi-sub"><span class="down">▼ -4.14%</span></div></div></div>
+            <div class="card c3"><div class="kpi"><div class="kpi-label">Win rate</div><div class="kpi-v med">58.4%</div><div class="kpi-sub">Su 120 mesi</div></div></div>
+            <div class="card c3"><div class="kpi"><div class="kpi-label">Mese corrente</div><div class="kpi-v med">Settembre</div><div class="kpi-sub"><span class="down">▼ -1.24%</span></div></div></div>
+          </div>
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-title"><h3>Heatmap mensile</h3><span class="hint">10 anni</span></div>
+            <div class="heat-grid" id="seasonality-heat"></div>
+          </div>
+          <div class="card">
+            <div class="card-title"><h3>Performance media per mese</h3></div>
+            <div id="chart-seasonality"></div>
+          </div>
+        </div>
+
+        <!-- Pattern -->
+        <div class="inst-tab-panel" data-panel="pattern">
+          <div class="grid" style="margin-bottom:16px;">
+            <div class="card c3"><div class="kpi"><div class="kpi-label">Robustezza</div><div class="kpi-v med" style="color:var(--pos)">5/5</div><div class="kpi-sub">Tutti i criteri OK</div></div></div>
+            <div class="card c3"><div class="kpi"><div class="kpi-label">Match storici</div><div class="kpi-v med">2</div><div class="kpi-sub">Finestra 20 giorni</div></div></div>
+            <div class="card c3"><div class="kpi"><div class="kpi-label">Scenario</div><div class="kpi-v med" style="color:var(--pos)">Bull</div><div class="kpi-sub">Probabilità <b>100%</b></div></div></div>
+            <div class="card c3"><div class="kpi"><div class="kpi-label">Range atteso</div><div class="kpi-v med">+82.5%</div><div class="kpi-sub">High vs prezzo</div></div></div>
+          </div>
+          <div class="card">
+            <div class="card-title"><h3>Pattern corrente & proiezione</h3>
+              <div class="segmented"><button class="active">1M</button><button>3M</button><button>6M</button></div>
+            </div>
+            <div id="chart-pattern"></div>
+          </div>
+        </div>
+
+        <!-- OBOS -->
+        <div class="inst-tab-panel" data-panel="obos">
+          <div class="grid" style="margin-bottom:16px;">
+            <div class="card c3"><div class="kpi"><div class="kpi-label">RSI (14)</div><div class="kpi-v med" style="color:var(--warn)">68.4</div><div class="kpi-sub">Quasi overbought</div></div></div>
+            <div class="card c3"><div class="kpi"><div class="kpi-label">Stochastic %K</div><div class="kpi-v med">72.1</div><div class="kpi-sub">Neutro-alto</div></div></div>
+            <div class="card c3"><div class="kpi"><div class="kpi-label">Williams %R</div><div class="kpi-v med">-28.4</div><div class="kpi-sub">Neutro</div></div></div>
+            <div class="card c3"><div class="kpi"><div class="kpi-label">CCI (20)</div><div class="kpi-v med" style="color:var(--pos)">+112</div><div class="kpi-sub">Trend rialzista</div></div></div>
+          </div>
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-title"><h3>RSI — ultimi 6 mesi</h3></div>
+            <div id="chart-obos-rsi"></div>
+          </div>
+          <div class="card">
+            <div class="card-title"><h3>Stochastic Oscillator</h3></div>
+            <div id="chart-obos-stoch"></div>
+          </div>
+        </div>
+
+        <!-- Fundamentals -->
+        <div class="inst-tab-panel" data-panel="fundamentals">
+          <div class="section" style="margin-top:0;"><h2>Fair Value Calculations</h2>
+            <span class="hint" style="font-size:11.5px;color:var(--text-3);">Seleziona i metodi da includere nella media</span>
+          </div>
+          <div class="fv-grid" id="fv-grid">
+            <div class="fv-card active" data-fv="dcf">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                <div class="fv-label">Discounted Cash Flow</div>
+                <div class="fv-check">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5L20 7"/></svg>
+                </div>
+              </div>
+              <div class="fv-value">$616.45</div>
+              <div style="font-size:11px;color:var(--pos);">+22.6% vs prezzo</div>
+            </div>
+            <div class="fv-card active" data-fv="lynch">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                <div class="fv-label">Peter Lynch</div>
+                <div class="fv-check">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5L20 7"/></svg>
+                </div>
+              </div>
+              <div class="fv-value">$501.27</div>
+              <div style="font-size:11px;color:var(--text-3);">-0.3% vs prezzo</div>
+            </div>
+            <div class="fv-card active" data-fv="eva">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                <div class="fv-label">Economic Value Added</div>
+                <div class="fv-check">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5L20 7"/></svg>
+                </div>
+              </div>
+              <div class="fv-value">$293.24</div>
+              <div style="font-size:11px;color:var(--neg);">-41.7% vs prezzo</div>
+            </div>
+            <div class="fv-card active" data-fv="evsales">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                <div class="fv-label">EV / Sales</div>
+                <div class="fv-check">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5L20 7"/></svg>
+                </div>
+              </div>
+              <div class="fv-value">$336.49</div>
+              <div style="font-size:11px;color:var(--neg);">-33.1% vs prezzo</div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:16px;background:linear-gradient(135deg,rgba(244,63,94,.08),rgba(79,140,255,.06));border-color:rgba(244,63,94,.25);">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+              <div>
+                <div style="font-size:11px;color:var(--text-3);text-transform:uppercase;letter-spacing:.05em;font-weight:600;">Average Fair Value</div>
+                <div style="font-size:34px;font-weight:700;letter-spacing:-.02em;margin-top:4px;">$436.86</div>
+              </div>
+              <div style="text-align:right;">
+                <div class="badge neg" style="font-size:12px;padding:4px 10px;">Overvalued</div>
+                <div style="font-size:13px;color:var(--text-2);margin-top:6px;">Current price $502.66 è <b style="color:var(--neg);">+13.09%</b> sopra il Fair Value</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section"><h2>Solidity</h2></div>
+          <div class="grid">
+            <div class="card c4">
+              <div class="card-title"><h3>Altman Z-Score</h3><span class="hint">TTM</span></div>
+              <div class="kpi" style="gap:4px;">
+                <div class="kpi-v" style="color:var(--pos);">31.74</div>
+                <div class="kpi-sub"><span class="badge pos"><span class="dot"></span>Low risk</span></div>
+              </div>
+            </div>
+            <div class="card c4">
+              <div class="card-title"><h3>Piotroski F-Score</h3><span class="hint">TTM</span></div>
+              <div class="kpi" style="gap:4px;">
+                <div class="kpi-v" style="color:var(--warn);">3 / 9</div>
+                <div class="kpi-sub"><span class="badge warn"><span class="dot"></span>Neutro</span></div>
+              </div>
+            </div>
+            <div class="card c4">
+              <div class="card-title"><h3>Beneish M-Score</h3><span class="hint">TTM</span></div>
+              <div class="kpi" style="gap:4px;">
+                <div class="kpi-v" style="color:var(--neg);">-3.98</div>
+                <div class="kpi-sub"><span class="badge pos"><span class="dot"></span>Non manipolato</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section"><h2>Value Generation</h2></div>
+          <div class="grid">
+            <div class="card c6">
+              <div class="card-title"><h3>Shares Outstanding</h3><span class="hint">increasing</span></div>
+              <div id="chart-shares"></div>
+            </div>
+            <div class="card c6">
+              <div class="card-title"><h3>Weighted Financials</h3><span class="hint">increasing</span></div>
+              <div id="chart-weighted"></div>
+            </div>
+          </div>
+
+          <div class="section"><h2>Revenue by Products</h2></div>
+          <div class="grid">
+            <div class="card c8">
+              <div class="card-title"><h3>Revenue breakdown</h3></div>
+              <div id="chart-revenue-bar"></div>
+            </div>
+            <div class="card c4">
+              <div class="card-title"><h3>Share of revenue</h3></div>
+              <div id="chart-revenue-donut"></div>
+              <div class="prod-list">
+                <div class="prod-row"><span class="lbl"><span class="swatch" style="background:#5899e3;"></span>Data Center</span><span class="val">$12.58B · 73.13%</span></div>
+                <div class="prod-row"><span class="lbl"><span class="swatch" style="background:#efa009;"></span>Gaming</span><span class="val">$4.62B · 26.87%</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Financial Statements (enhanced) -->
+        <div class="inst-tab-panel" data-panel="financials">
+          <div class="page-head-actions" style="margin-bottom:16px;">
+            <div class="segmented" id="stmt-tabs">
+              <button class="active" data-stmt="income">Income Statement</button>
+              <button data-stmt="balance">Balance Sheet</button>
+              <button data-stmt="cash">Cash Flow</button>
+            </div>
+            <div class="segmented" id="stmt-period">
+              <button class="active">Annual</button>
+              <button>Quarterly</button>
+            </div>
+          </div>
+
+          <div class="card pad0" id="stmt-panel-income">
+            <div style="padding:6px 18px 14px;overflow-x:auto;">
+              <table class="fs-table">
+                <thead><tr><th>Voce</th><th>2021</th><th>2022</th><th>2023</th><th>2024</th><th>2025</th><th>Trend</th></tr></thead>
+                <tbody>
+                  <tr><td><b>Revenue</b></td><td>16,434</td><td>23,601</td><td>22,680</td><td>25,785</td><td>34,639</td><td><span class="spark-inline" data-spark="16,24,23,26,35"></span></td></tr>
+                  <tr><td style="padding-left:26px; color:var(--text-3);">Cost of revenue</td><td>-8,154</td><td>-13,220</td><td>-11,935</td><td>-12,931</td><td>-13,400</td><td><span class="spark-inline" data-spark="8,13,12,13,13"></span></td></tr>
+                  <tr><td><b>Gross Profit</b></td><td>8,280</td><td>10,381</td><td>10,745</td><td>12,854</td><td>21,239</td><td><span class="spark-inline" data-spark="8,10,11,13,21"></span></td></tr>
+                  <tr><td style="padding-left:26px; color:var(--text-3);">R&D</td><td>-2,845</td><td>-5,005</td><td>-5,872</td><td>-6,456</td><td>-7,100</td><td><span class="spark-inline" data-spark="2.8,5,5.8,6.4,7.1"></span></td></tr>
+                  <tr><td style="padding-left:26px; color:var(--text-3);">SG&A</td><td>-1,691</td><td>-2,447</td><td>-2,648</td><td>-2,923</td><td>-3,230</td><td><span class="spark-inline" data-spark="1.7,2.4,2.6,2.9,3.2"></span></td></tr>
+                  <tr><td><b>Operating Income</b></td><td>3,744</td><td>2,929</td><td>2,225</td><td>3,475</td><td>10,909</td><td><span class="spark-inline" data-spark="3.7,2.9,2.2,3.5,11"></span></td></tr>
+                  <tr><td><b>Net Income</b></td><td>3,162</td><td>1,320</td><td>854</td><td>1,641</td><td>4,333</td><td><span class="spark-inline" data-spark="3.2,1.3,0.85,1.6,4.3"></span></td></tr>
+                  <tr><td><b>EPS Diluted</b></td><td>2.57</td><td>0.84</td><td>0.53</td><td>1.00</td><td>2.65</td><td><span class="spark-inline" data-spark="2.5,0.84,0.53,1,2.65"></span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card pad0" id="stmt-panel-balance" style="display:none;">
+            <div style="padding:6px 18px 14px;overflow-x:auto;">
+              <table class="fs-table">
+                <thead><tr><th>Voce</th><th>2021</th><th>2022</th><th>2023</th><th>2024</th><th>2025</th><th>Trend</th></tr></thead>
+                <tbody>
+                  <tr><td><b>Cash & equivalents</b></td><td>2,535</td><td>4,817</td><td>3,933</td><td>3,787</td><td>5,132</td><td><span class="spark-inline" data-spark="2.5,4.8,3.9,3.8,5.1"></span></td></tr>
+                  <tr><td><b>Total assets</b></td><td>12,419</td><td>67,580</td><td>67,885</td><td>69,226</td><td>73,405</td><td><span class="spark-inline" data-spark="12,67,68,69,73"></span></td></tr>
+                  <tr><td><b>Total liabilities</b></td><td>4,975</td><td>12,017</td><td>11,905</td><td>11,549</td><td>12,100</td><td><span class="spark-inline" data-spark="5,12,12,11.5,12"></span></td></tr>
+                  <tr><td><b>Equity</b></td><td>7,444</td><td>55,563</td><td>55,980</td><td>57,677</td><td>61,305</td><td><span class="spark-inline" data-spark="7.4,55,56,58,61"></span></td></tr>
+                  <tr><td style="padding-left:26px; color:var(--text-3);">Total debt</td><td>313</td><td>2,875</td><td>3,002</td><td>1,720</td><td>1,200</td><td><span class="spark-inline" data-spark="0.3,2.9,3,1.7,1.2"></span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card pad0" id="stmt-panel-cash" style="display:none;">
+            <div style="padding:6px 18px 14px;overflow-x:auto;">
+              <table class="fs-table">
+                <thead><tr><th>Voce</th><th>2021</th><th>2022</th><th>2023</th><th>2024</th><th>2025</th><th>Trend</th></tr></thead>
+                <tbody>
+                  <tr><td><b>Operating CF</b></td><td>3,522</td><td>3,561</td><td>1,657</td><td>6,059</td><td>8,120</td><td><span class="spark-inline" data-spark="3.5,3.6,1.7,6,8.1"></span></td></tr>
+                  <tr><td><b>Free Cash Flow</b></td><td>3,221</td><td>3,109</td><td>1,116</td><td>5,423</td><td>7,420</td><td><span class="spark-inline" data-spark="3.2,3.1,1.1,5.4,7.4"></span></td></tr>
+                  <tr><td style="padding-left:26px; color:var(--text-3);">Capex</td><td>-301</td><td>-452</td><td>-541</td><td>-636</td><td>-700</td><td><span class="spark-inline" data-spark="0.3,0.45,0.54,0.64,0.7"></span></td></tr>
+                  <tr><td style="padding-left:26px; color:var(--text-3);">Buybacks</td><td>-1,800</td><td>-3,200</td><td>-1,100</td><td>-800</td><td>-1,500</td><td><span class="spark-inline" data-spark="1.8,3.2,1.1,0.8,1.5"></span></td></tr>
+                  <tr><td style="padding-left:26px; color:var(--text-3);">Dividends paid</td><td>0</td><td>0</td><td>-194</td><td>-278</td><td>-320</td><td><span class="spark-inline" data-spark="0,0,194,278,320"></span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ratios -->
+        <div class="inst-tab-panel" data-panel="ratios">
+          <div class="section" style="margin-top:0;"><h2>Profitability</h2></div>
+          <div class="grid">
+            <div class="card c3"><div class="kpi"><div class="kpi-label">Gross Margin</div><div class="kpi-v med">52.4%</div><div class="kpi-sub">+3.2pp YoY</div></div></div>
+            <div class="card c3"><div class="kpi"><div class="kpi-label">Operating Margin</div><div class="kpi-v med">18.7%</div><div class="kpi-sub">+5.1pp YoY</div></div></div>
+            <div class="card c3"><div class="kpi"><div class="kpi-label">Net Margin</div><div class="kpi-v med">12.5%</div><div class="kpi-sub">+2.8pp YoY</div></div></div>
+            <div class="card c3"><div class="kpi"><div class="kpi-label">ROE</div><div class="kpi-v med">24.1%</div><div class="kpi-sub">Solido</div></div></div>
+          </div>
+
+          <div class="section"><h2>Solvency</h2></div>
+          <div class="grid">
+            <div class="card c3"><div class="kpi"><div class="kpi-label">Debt / Equity</div><div class="kpi-v med">0.20</div><div class="kpi-sub">Basso</div></div></div>
+            <div class="card c3"><div class="kpi"><div class="kpi-label">Current Ratio</div><div class="kpi-v med">2.85</div><div class="kpi-sub">Buono</div></div></div>
+            <div class="card c3"><div class="kpi"><div class="kpi-label">Interest Coverage</div><div class="kpi-v med">28.4×</div><div class="kpi-sub">Ottimo</div></div></div>
+            <div class="card c3"><div class="kpi"><div class="kpi-label">Altman Z</div><div class="kpi-v med" style="color:var(--pos)">31.74</div><div class="kpi-sub">Low risk</div></div></div>
+          </div>
+
+          <div class="section"><h2>Efficiency</h2></div>
+          <div class="grid">
+            <div class="card c3"><div class="kpi"><div class="kpi-label">Asset Turnover</div><div class="kpi-v med">0.48</div></div></div>
+            <div class="card c3"><div class="kpi"><div class="kpi-label">Inventory Turnover</div><div class="kpi-v med">3.42</div></div></div>
+            <div class="card c3"><div class="kpi"><div class="kpi-label">Receivables Turnover</div><div class="kpi-v med">4.18</div></div></div>
+            <div class="card c3"><div class="kpi"><div class="kpi-label">Cash Conversion</div><div class="kpi-v med">82d</div></div></div>
+          </div>
+
+          <div class="section"><h2>Trend ratios</h2></div>
+          <div class="grid">
+            <div class="card c6">
+              <div class="card-title"><h3>Profit Margin & ROE</h3></div>
+              <div id="chart-ratios-profit"></div>
+            </div>
+            <div class="card c6">
+              <div class="card-title"><h3>Debt / Equity</h3></div>
+              <div id="chart-ratios-debt"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Political -->
+        <div class="inst-tab-panel" data-panel="political">
+          <div class="grid" style="margin-bottom:16px;">
+            <div class="card c3"><div class="kpi"><div class="kpi-label">Net flow 90g</div><div class="kpi-v med" style="color:var(--pos)">+$48.2M</div><div class="kpi-sub">Acquisti netti</div></div></div>
+            <div class="card c3"><div class="kpi"><div class="kpi-label">Transazioni</div><div class="kpi-v med">342</div><div class="kpi-sub"><span class="up">▲ 12%</span> vs prec.</div></div></div>
+            <div class="card c3"><div class="kpi"><div class="kpi-label">Politico più attivo</div><div class="kpi-v small">M. Gottheimer</div><div class="kpi-sub">D-NJ · 28 trade</div></div></div>
+            <div class="card c3"><div class="kpi"><div class="kpi-label">Split partitico</div><div class="kpi-v small">58% / 42%</div><div class="kpi-sub">Dem / Rep</div></div></div>
+          </div>
+
+          <div class="grid" style="margin-bottom:16px;">
+            <div class="card c8">
+              <div class="card-title"><h3>Volume per partito</h3><span class="hint">$ milioni, ultimi 6 mesi</span></div>
+              <div id="chart-political"></div>
+            </div>
+            <div class="card c4">
+              <div class="card-title"><h3>Top settori</h3></div>
+              <table>
+                <thead><tr><th>Settore</th><th>Net $</th><th>Trade</th></tr></thead>
+                <tbody>
+                  <tr><td>Technology</td><td class="up">+$18.4M</td><td>94</td></tr>
+                  <tr><td>Healthcare</td><td class="up">+$9.2M</td><td>58</td></tr>
+                  <tr><td>Financials</td><td class="down">-$4.1M</td><td>42</td></tr>
+                  <tr><td>Energy</td><td class="up">+$6.8M</td><td>38</td></tr>
+                  <tr><td>Defense</td><td class="up">+$12.1M</td><td>31</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title"><h3>Ultime transazioni</h3>
+              <div class="segmented"><button class="active">Tutti</button><button>Buy</button><button>Sell</button></div>
+            </div>
+            <div class="pol-item">
+              <div class="pol-avatar dem">MG</div>
+              <div><div class="pol-name">Josh Gottheimer <span class="badge dem"><span class="dot"></span>D</span></div><div class="pol-role">House · NJ-05 · Financial Services</div></div>
+              <div class="pol-ticker">NVDA</div>
+              <div class="pol-amount up">+$250K – $500K</div>
+              <div class="pol-date">15 Set 2026</div>
+            </div>
+            <div class="pol-item">
+              <div class="pol-avatar rep">MT</div>
+              <div><div class="pol-name">Michael McCaul <span class="badge rep"><span class="dot"></span>R</span></div><div class="pol-role">House · TX-10 · Foreign Affairs</div></div>
+              <div class="pol-ticker">AMD</div>
+              <div class="pol-amount down">-$100K – $250K</div>
+              <div class="pol-date">14 Set 2026</div>
+            </div>
+            <div class="pol-item">
+              <div class="pol-avatar dem">RP</div>
+              <div><div class="pol-name">Ro Khanna <span class="badge dem"><span class="dot"></span>D</span></div><div class="pol-role">House · CA-17 · Armed Services</div></div>
+              <div class="pol-ticker">MSFT</div>
+              <div class="pol-amount up">+$50K – $100K</div>
+              <div class="pol-date">13 Set 2026</div>
+            </div>
+            <div class="pol-item">
+              <div class="pol-avatar rep">TG</div>
+              <div><div class="pol-name">Tommy Tuberville <span class="badge rep"><span class="dot"></span>R</span></div><div class="pol-role">Senate · AL · Armed Services</div></div>
+              <div class="pol-ticker">LMT</div>
+              <div class="pol-amount up">+$500K – $1M</div>
+              <div class="pol-date">12 Set 2026</div>
+            </div>
+            <div class="pol-item">
+              <div class="pol-avatar dem">NP</div>
+              <div><div class="pol-name">Nancy Pelosi <span class="badge dem"><span class="dot"></span>D</span></div><div class="pol-role">House · CA-11 · Former Speaker</div></div>
+              <div class="pol-ticker">NVDA</div>
+              <div class="pol-amount up">+$1M – $5M</div>
+              <div class="pol-date">10 Set 2026</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Insider -->
+        <div class="inst-tab-panel" data-panel="insider">
+          <div class="grid" style="margin-bottom:16px;">
+            <div class="card c3"><div class="kpi"><div class="kpi-label">Net position</div><div class="kpi-v med" style="color:var(--neg)">-$12.4M</div><div class="kpi-sub">Vendite nette 90g</div></div></div>
+            <div class="card c3"><div class="kpi"><div class="kpi-label">Transazioni</div><div class="kpi-v med">28</div><div class="kpi-sub">6 buy · 22 sell</div></div></div>
+            <div class="card c3"><div class="kpi"><div class="kpi-label">Insider più attivo</div><div class="kpi-v small">L. Su</div><div class="kpi-sub">CEO · 8 trade</div></div></div>
+            <div class="card c3"><div class="kpi"><div class="kpi-label">Sentiment</div><div class="kpi-v med" style="color:var(--warn)">Cauto</div></div></div>
+          </div>
+
+          <div class="grid">
+            <div class="card c8">
+              <div class="card-title"><h3>Timeline transazioni</h3></div>
+              <div class="tl">
+                <div class="tl-item sell">
+                  <div class="tl-head"><span class="tl-title">Lisa Su — CEO</span><span class="badge neg"><span class="dot"></span>Sell</span></div>
+                  <div class="tl-meta"><span>15 Set 2026</span><span>·</span><span>120,000 azioni</span><span>·</span><span style="color:var(--text-2); font-weight:500;">$58.4M</span></div>
+                </div>
+                <div class="tl-item buy">
+                  <div class="tl-head"><span class="tl-title">Mark Papermaster — CTO</span><span class="badge pos"><span class="dot"></span>Buy</span></div>
+                  <div class="tl-meta"><span>12 Set 2026</span><span>·</span><span>8,000 azioni</span><span>·</span><span style="color:var(--text-2); font-weight:500;">$3.9M</span></div>
+                </div>
+                <div class="tl-item sell">
+                  <div class="tl-head"><span class="tl-title">Jean Hu — CFO</span><span class="badge neg"><span class="dot"></span>Sell</span></div>
+                  <div class="tl-meta"><span>08 Set 2026</span><span>·</span><span>45,200 azioni</span><span>·</span><span style="color:var(--text-2); font-weight:500;">$21.8M</span></div>
+                </div>
+                <div class="tl-item sell">
+                  <div class="tl-head"><span class="tl-title">Victor Peng — Director</span><span class="badge neg"><span class="dot"></span>Sell</span></div>
+                  <div class="tl-meta"><span>02 Set 2026</span><span>·</span><span>18,500 azioni</span><span>·</span><span style="color:var(--text-2); font-weight:500;">$8.9M</span></div>
+                </div>
+                <div class="tl-item buy">
+                  <div class="tl-head"><span class="tl-title">Nora Denzel — Director</span><span class="badge pos"><span class="dot"></span>Buy</span></div>
+                  <div class="tl-meta"><span>28 Ago 2026</span><span>·</span><span>3,000 azioni</span><span>·</span><span style="color:var(--text-2); font-weight:500;">$1.4M</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="card c4">
+              <div class="card-title"><h3>Riepilogo per insider</h3></div>
+              <table>
+                <thead><tr><th>Nome</th><th>Net $</th><th>Trade</th></tr></thead>
+                <tbody>
+                  <tr><td>Lisa Su</td><td class="down">-$58.4M</td><td>1</td></tr>
+                  <tr><td>Jean Hu</td><td class="down">-$21.8M</td><td>1</td></tr>
+                  <tr><td>Victor Peng</td><td class="down">-$8.9M</td><td>1</td></tr>
+                  <tr><td>Mark Papermaster</td><td class="up">+$3.9M</td><td>1</td></tr>
+                  <tr><td>Nora Denzel</td><td class="up">+$1.4M</td><td>1</td></tr>
+                </tbody>
+              </table>
+              <div style="margin-top:18px; padding-top:14px; border-top:1px solid var(--border);">
+                <div class="alert warn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+                  <div>Volume di vendite <b>3.4×</b> sopra media 12 mesi.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- News (enhanced with AI recap + period nav) -->
+        <div class="inst-tab-panel" data-panel="news">
+          <div class="card" style="margin-bottom:16px;background:linear-gradient(135deg,rgba(79,140,255,.12),rgba(139,92,246,.10));border-color:rgba(79,140,255,.3);">
+            <div class="card-title" style="margin-bottom:10px;">
+              <h3 style="color:var(--text-2);">Forecaster AI Agent · News Recap</h3>
+              <button class="btn sm">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><path d="M15 3h6v6M10 14L21 3"/></svg>
+                What's happening
+              </button>
+            </div>
+            <p style="font-size:13px;line-height:1.55;color:var(--text-2);">
+              AMD è in focus per la potenziale chiusura del gap nel mercato AI chip. Gli analisti stanno rivedendo i target price al rialzo dopo la guidance positiva sui data center. Attenzione all'<b>insider selling</b> della CEO Lisa Su ($58.4M) che segnala possibile cautela di breve. Nel frattempo, il confronto con Micron rimane rialzista per il settore.
+            </p>
+          </div>
+
+          <div class="card" style="padding:0;">
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border);">
+              <div class="inline">
+                <button class="btn sm ghost">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+                </button>
+                <div class="inline" style="gap:4px;">
+                  <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);"></span>
+                  <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--border-strong);"></span>
+                  <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--border-strong);"></span>
+                  <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--border-strong);"></span>
+                </div>
+                <button class="btn sm ghost">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>
+                </button>
+              </div>
+              <div style="font-size:12px;color:var(--text-3);">15 Set 2026 · 6 articoli</div>
+            </div>
+
+            <div class="grid" style="padding:16px;">
+              <a class="c6" style="display:block;">
+                <div class="card" style="background:rgba(79,140,255,.06);border-color:rgba(79,140,255,.2);cursor:pointer;">
+                  <h3 style="font-size:14px;font-weight:600;margin-bottom:10px;line-height:1.35;">Prediction: AMD Could Be Closing the Gap in the AI Chip Race</h3>
+                  <div style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--text-3);">
+                    <span><b style="color:var(--text-2);">24/7 Wall Street</b> · 15/09/2026</span>
+                    <span class="badge pos">Bullish</span>
+                  </div>
+                </div>
+              </a>
+              <a class="c6" style="display:block;">
+                <div class="card" style="background:rgba(79,140,255,.06);border-color:rgba(79,140,255,.2);cursor:pointer;">
+                  <h3 style="font-size:14px;font-weight:600;margin-bottom:10px;line-height:1.35;">Wall Street analyst updates AMD stock price target</h3>
+                  <div style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--text-3);">
+                    <span><b style="color:var(--text-2);">Finbold</b> · 15/09/2026</span>
+                    <span class="badge pos">Bullish</span>
+                  </div>
+                </div>
+              </a>
+              <a class="c6" style="display:block;">
+                <div class="card" style="background:rgba(79,140,255,.06);border-color:rgba(79,140,255,.2);cursor:pointer;">
+                  <h3 style="font-size:14px;font-weight:600;margin-bottom:10px;line-height:1.35;">AMD's Recent Surge Still Matters: Putting These ETFs in Focus</h3>
+                  <div style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--text-3);">
+                    <span><b style="color:var(--text-2);">Zacks</b> · 15/09/2026</span>
+                    <span class="badge neutral">Neutral</span>
+                  </div>
+                </div>
+              </a>
+              <a class="c6" style="display:block;">
+                <div class="card" style="background:rgba(79,140,255,.06);border-color:rgba(79,140,255,.2);cursor:pointer;">
+                  <h3 style="font-size:14px;font-weight:600;margin-bottom:10px;line-height:1.35;">Micron vs. AMD: Which AI Chip Stock Is the Better Investment Bet?</h3>
+                  <div style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--text-3);">
+                    <span><b style="color:var(--text-2);">Zacks</b> · 15/09/2026</span>
+                    <span class="badge pos">Bullish</span>
+                  </div>
+                </div>
+              </a>
+              <a class="c6" style="display:block;">
+                <div class="card" style="background:rgba(245,158,11,.06);border-color:rgba(245,158,11,.2);cursor:pointer;">
+                  <h3 style="font-size:14px;font-weight:600;margin-bottom:10px;line-height:1.35;">Monster insider trading alert for AMD stock</h3>
+                  <div style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--text-3);">
+                    <span><b style="color:var(--text-2);">Finbold</b> · 15/09/2026</span>
+                    <span class="badge warn">Neutral</span>
+                  </div>
+                </div>
+              </a>
+              <a class="c6" style="display:block;">
+                <div class="card" style="background:rgba(79,140,255,.06);border-color:rgba(79,140,255,.2);cursor:pointer;">
+                  <h3 style="font-size:14px;font-weight:600;margin-bottom:10px;line-height:1.35;">AMD stock monster insider trading alert</h3>
+                  <div style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--text-3);">
+                    <span><b style="color:var(--text-2);">Finbold</b> · 15/09/2026</span>
+                    <span class="badge warn">Neutral</span>
+                  </div>
+                </div>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Transcripts -->
+        <div class="inst-tab-panel" data-panel="transcripts">
+          <div class="card">
+            <div class="card-title"><h3>Q3 2026 Earnings Call Transcript</h3>
+              <div class="segmented"><button class="active">Q3 2026</button><button>Q2 2026</button><button>Q1 2026</button></div>
+            </div>
+            <div style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap;">
+              <span class="chip"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg> 45 minuti</span>
+              <span class="chip">EPS att. $1.24</span>
+              <span class="chip">Rev att. $6.8B</span>
+              <span class="chip">Guidance ↑</span>
+            </div>
+            <div style="font-size:13px;line-height:1.7;color:var(--text-2);max-height:500px;overflow-y:auto;padding-right:10px;">
+              <p style="margin-bottom:12px;"><b style="color:var(--text);">Lisa Su (CEO):</b> Grazie a tutti per essere qui. Abbiamo avuto un trimestre eccellente, con ricavi record nel segmento data center. La domanda di GPU MI300 continua a superare l'offerta e stiamo espandendo la capacità produttiva con TSMC.</p>
+              <p style="margin-bottom:12px;"><b style="color:var(--text);">Jean Hu (CFO):</b> Il margine lordo è migliorato al 52.4%, in crescita di 320 punti base anno su anno. Il free cash flow è stato di $1.6B nel trimestre, sostenuto dalla forte conversione di cassa.</p>
+              <p style="margin-bottom:12px;"><b style="color:var(--text);">Analista (Morgan Stanley):</b> Puoi commentare la visibilità sul 2027, in particolare riguardo ai clienti hyperscaler?</p>
+              <p style="margin-bottom:12px;"><b style="color:var(--text);">Lisa Su:</b> Sì, abbiamo una pipeline molto solida. I tre principali hyperscaler hanno tutti confermato ordini per il 2027 e stiamo lavorando a stretto contatto con loro per ottimizzare i workload AI.</p>
+              <p style="margin-bottom:12px;"><b style="color:var(--text);">Analista (Goldman Sachs):</b> Sul fronte PC, come vedete la competizione con Intel?</p>
+              <p style="margin-bottom:12px;"><b style="color:var(--text);">Lisa Su:</b> Siamo molto soddisfatti della nostra quota di mercato nel segmento notebook premium. I nuovi Ryzen AI hanno ricevuto un'accoglienza eccezionale e continuiamo a guadagnare share.</p>
+              <p style="margin-bottom:12px;color:var(--text-4);font-style:italic;">— Trascrizione completa disponibile nel terminale —</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== SCREENER (enhanced) ===================== -->
+      <section id="page-screener" class="page">
+        <div class="page-head">
+          <div><h1>Screener</h1><p>Filtra 8.412 strumenti per criteri tecnici e fondamentali</p></div>
+          <button class="btn primary">+ Nuovo screen</button>
+        </div>
+
+        <div class="filters">
+          <div class="filter"><span style="color:var(--text-3);">Mercato</span><select><option>USA</option><option>Europa</option><option>Asia</option></select></div>
+          <div class="filter"><span style="color:var(--text-3);">Settore</span><select><option>Tutti</option><option>Technology</option><option>Healthcare</option><option>Financials</option></select></div>
+          <div class="filter"><span style="color:var(--text-3);">Market cap</span><select><option>Large</option><option>Mid</option><option>Small</option></select></div>
+          <div class="filter"><span style="color:var(--text-3);">P/E max</span><select><option>Nessuno</option><option>&lt; 30</option><option>&lt; 20</option></select></div>
+          <div class="filter"><span style="color:var(--text-3);">Dividend</span><select><option>Tutti</option><option>&gt; 2%</option></select></div>
+          <div class="filter"><span style="color:var(--text-3);">RSI</span><input class="filter-input" placeholder="0-100"></div>
+          <button class="btn primary">Applica filtri</button>
+        </div>
+
+        <div class="card pad0">
+          <div style="padding:14px 18px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between;align-items:center;">
+            <span style="font-size:12px; color:var(--text-3);">Risultati: <b style="color:var(--text);">248</b></span>
+            <div class="segmented">
+              <button class="active">Tabella</button>
+              <button>Cards</button>
+            </div>
+          </div>
+          <div style="padding:6px 18px 14px;overflow-x:auto;">
+            <table>
+              <thead><tr><th>Ticker</th><th>Prezzo</th><th>Var %</th><th>Mkt Cap</th><th>P/E</th><th>Div %</th><th>ROE</th><th>RSI</th><th>Trend 6M</th></tr></thead>
+              <tbody>
+                <tr><td><b>AMD</b> <span class="muted" style="font-size:11px;">Advanced Micro Devices</span></td><td>502.66</td><td><span class="up">+1.29%</span></td><td>819.8B</td><td>127.3</td><td>0.42%</td><td class="up">24.1%</td><td>68.4</td><td><span class="spark-inline" data-spark="40,45,42,48,52,50,55,60"></span></td></tr>
+                <tr><td><b>NVDA</b></td><td>142.80</td><td><span class="up">+2.41%</span></td><td>3.5T</td><td>62.4</td><td>0.03%</td><td class="up">89.7%</td><td>72.1</td><td><span class="spark-inline" data-spark="60,65,70,72,78,82,88,95"></span></td></tr>
+                <tr><td><b>MSFT</b></td><td>428.11</td><td><span class="up">+0.42%</span></td><td>3.2T</td><td>36.1</td><td>0.71%</td><td class="up">34.2%</td><td>58.2</td><td><span class="spark-inline" data-spark="30,32,35,34,38,40,42,44"></span></td></tr>
+                <tr><td><b>GOOGL</b></td><td>184.22</td><td><span class="down">-0.18%</span></td><td>2.3T</td><td>24.8</td><td>0.44%</td><td class="up">29.1%</td><td>52.4</td><td><span class="spark-inline" data-spark="25,27,30,28,32,35,33,36"></span></td></tr>
+                <tr><td><b>META</b></td><td>612.44</td><td><span class="up">+0.87%</span></td><td>1.55T</td><td>28.4</td><td>0.34%</td><td class="up">35.8%</td><td>61.8</td><td><span class="spark-inline" data-spark="40,44,48,52,55,58,60,63"></span></td></tr>
+                <tr><td><b>INTC</b></td><td>34.12</td><td><span class="down">-2.14%</span></td><td>145.2B</td><td>—</td><td>1.48%</td><td class="down">-3.2%</td><td>42.1</td><td><span class="spark-inline" data-spark="45,42,40,38,36,34,35,34"></span></td></tr>
+                <tr><td><b>TSM</b></td><td>198.40</td><td><span class="up">+1.88%</span></td><td>1.02T</td><td>32.7</td><td>1.21%</td><td class="up">28.4%</td><td>64.9</td><td><span class="spark-inline" data-spark="35,38,42,45,48,52,55,58"></span></td></tr>
+                <tr><td><b>AVGO</b></td><td>184.20</td><td><span class="up">+0.62%</span></td><td>860.4B</td><td>48.9</td><td>1.42%</td><td class="up">22.1%</td><td>57.3</td><td><span class="spark-inline" data-spark="50,52,55,58,60,62,60,63"></span></td></tr>
+                <tr><td><b>QCOM</b></td><td>168.91</td><td><span class="down">-0.94%</span></td><td>187.3B</td><td>18.2</td><td>2.01%</td><td class="up">31.4%</td><td>48.7</td><td><span class="spark-inline" data-spark="42,44,46,48,47,50,48,49"></span></td></tr>
+                <tr><td><b>MU</b></td><td>108.44</td><td><span class="down">-3.1%</span></td><td>109.0B</td><td>25.0</td><td>0.42%</td><td class="up">18.2%</td><td>44.9</td><td><span class="spark-inline" data-spark="38,40,42,40,44,42,45,43"></span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
