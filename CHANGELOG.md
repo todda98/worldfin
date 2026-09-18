@@ -3,7 +3,14 @@
 **Scopo.** Registro permanente delle modifiche al progetto, sessioni su sessione, sincronizzato in cloud (GitHub) con tutto il resto. È l'unico posto dove guardare "cosa è cambiato e quando".
 
 **REGOLA DI AGGIORNAMENTO (obbligatoria ogni sessione).**
-1. A ogni batch di modifiche significative aggiungi UNA voce in cima alla sezione `## Cronologia`.
+1. A ogni batch di modifiche significative aggiungi UNA voce in cima alla sezione `## Cronologia
+
+### 2026-09-18 — Cloud sync batch #2: dati calcolati per ogni azienda (non solo AMD)
+- `services/web/screener.py` (nuovo): screener con dati aggiornati/calcolati sulla specifica azienda.
+- `services/web/external_pulls.py` (nuovo): pull esterni di dati per-simbolo.
+- `services/web/app.py`: wiring dei nuovi moduli (+187 righe).
+- `frontend/deepseek_html_20260916_ba86fd.html`: aggiornamenti pannelli/layout (+134 righe).
+`.
 2. Formato: data · titolo breve · cosa cambia · file/endpoint toccati · commit hash (quando già committato).
 3. Append-only, più recente in alto; non cancellare voci vecchie.
 4. Se una modifica sostituisce un documento di riferimento (es. nuova revisione della specifica), aggiornalo anche nella tabella sotto.

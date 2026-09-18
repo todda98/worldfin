@@ -2193,5 +2193,139 @@ function bootstrapInstrumentCharts(){
 }
 document.addEventListener('DOMContentLoaded', function(){ setTimeout(bootstrapInstrumentCharts, 100); });
 </script>
+<script>
+/* worldfin augmentation wiring (additive/defensive) - added 2026-09-18 */
+(function(){
+  if (window.__WF_AUG__) return; window.__WF_AUG__ = true;
+  var wfLoaded = {}, wfLastSym = '';
+  function q(s, r){ return (r || document).querySelector(s); }
+  function qa(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function wfPage(id){ try { return q('#page-' + id) || q('[id="page-"' + id + '"]'); } catch(e){ return null; } }
+  function wfSym(){
+    var s = wfLastSym;
+    if (!s) { try { var m = location.hash.match(/(?:tick|instrument)\/([A-Z][A-Z0-9.\-=]{0,9})/i); if (m) s = m[1].toUpperCase(); } catch(e){} }
+    return s || '';
+  }
+  function wfFetch(url){ try { return fetch(url).then(function(r){ return r.json(); }); } catch(e){ return null; } }
+  function wfKpis(section, pairs){
+    if (!section) return;
+    var cards = qa('[class*="kpi"], [class*="stat"]', section);
+    for (var i = 0; i < Math.min(cards.length, pairs.length); i++) {
+      var c = cards[i];
+      var v = q('[class*="val"],[class*="num"], b, strong', c);
+      var s2 = q('[class*="sub"],[class*="lbl"]', c);
+      try { if (v) v.textContent = (pairs[i].v == null ? 'N/D' : String(pairs[i].v));
+            if (s2 && pairs[i].s != null) s2.textContent = String(pairs[i].s); } catch(e){}
+    }
+  }
+  function wfRows(section, keys, rows){
+    if (!section) return;
+    var t = q('table', section); if (!t) return;
+    var tb = q('tbody', t);
+    if (!tb) { tb = document.createElement('tbody'); t.appendChild(tb); }
+    tb.innerHTML = '';
+    for (var i = 0; i < Math.min(rows.length, 100); i++) {
+      var tr = document.createElement('tr'), r = rows[i];
+      for (var k = 0; k < keys.length; k++) {
+        var td = document.createElement('td'), v = r[keys[k]];
+        if (keys[k] === 'sym' && v) {
+          var a = document.createElement('a');
+          a.href = '#/tick/' + encodeURIComponent(v); a.textContent = v; td.appendChild(a);
+        } else {
+          td.textContent = (v == null || v === '') ? 'N/D' : String(typeof v === 'number' ? Math.round(v * 100) / 100 : v);
+        }
+        tr.appendChild(td);
+      }
+      tb.appendChild(tr);
+    }
+  }
+  function ldScreener(){
+    var p = wfFetch('/screener/query'); if (!p) return;
+    p.then(function(d){ if (d && d.ok) wfRows(wfPage('screener'), ['sym','price','chg_pct_1d','mkt_cap_usd','pe_ttm','roe_pct','rsi14','trend6m_pct'], d.rows || []); }).catch(function(){});
+  }
+  function ldObos(sym){
+    if (!sym) return false;
+    var p = wfFetch('/tick/' + encodeURIComponent(sym) + '/obos'); if (!p) return true;
+    p.then(function(d){
+      var v = (d && d.values) || {};
+      wfKpis(wfPage('obos'), [{v:v.rsi14,s:'overbought>70 / oversold<30'},{v:v.stoch_k,s:'stochastic %K'},{v:v.williams_r,s:'Williams %R'},{v:v.cci20,s:'CCI(20)'}]);
+      var st = q('.page-head p', wfPage('obos')); if (st && d.verdict) st.textContent = String(d.verdict);
+    }).catch(function(){}); return true;
+  }
+  function ldInsider(sym){
+    if (!sym) return false;
+    var p = wfFetch('/tick/' + encodeURIComponent(sym) + '/insider?range=90d'); if (!p) return true;
+    p.then(function(d){
+      if (!d || !d.available) { wfKpis(wfPage('insider'), [{v:'N/D',s:d && d.reason}]); return; }
+      var s = d.summary || {};
+      wfKpis(wfPage('insider'), [{v:s.net_usd,s:'net USD 90d'},{v:s.buy_usd,s:'buy USD'},{v:s.sell_usd,s:'sell USD'},{v:d.filings,s:'Form-4 filings'}]);
+      wfRows(wfPage('insider'), ['sym','date','officer','code','amount_usd'], (d.transactions || []).map(function(t){ return {sym:sym, date:t.date, officer:t.officer, code:t.code, amount_usd:t.amount_usd}; }));
+    }).catch(function(){}); return true;
+  }
+  function ldPolitical(sym){
+    if (!sym) return false;
+    var p = wfFetch('/tick/' + encodeURIComponent(sym) + '/political?range=90d'); if (!p) return true;
+    p.then(function(d){
+      if (!d || !d.available) { wfKpis(wfPage('political'), [{v:'N/D',s:d && d.reason}]); return; }
+      wfKpis(wfPage('political'), [{v:d.in_window_count,s:'in-window trades'},{v:d.scanned_pdfs,s:'filings scanned'}]);
+    }).catch(function(){}); return true;
+  }
+  function ldCalendar(sym){
+    var url = '/calendar/earnings?days=30' + (sym ? '&symbols=' + encodeURIComponent(sym) : '');
+    var p = wfFetch(url); if (!p) return;
+    p.then(function(d){ if (d && d.ok) wfRows(wfPage('calendar'), ['sym','name','start','description'], d.events || []); }).catch(function(){});
+  }
+  function ldPattern(sym){
+    if (!sym) return false;
+    var p = wfFetch('/tick/' + encodeURIComponent(sym) + '/pattern'); if (!p) return true;
+    p.then(function(d){
+      if (!d || !d.ok) return;
+      var sb = d.scenario_bull || {}, sbr = d.scenario_bear || {};
+      wfKpis(wfPage('pattern'), [{v:d.robustness,s:'robustness'},{v:d.probability,s:'probability'},{v:sb.p50!=null?sb.p50:null,s:'bull p50'},{v:sbr.p50!=null?sbr.p50:null,s:'bear p50'}]);
+    }).catch(function(){}); return true;
+  }
+  function ldSeason(sym){
+    if (!sym) return false;
+    var p = wfFetch('/tick/' + encodeURIComponent(sym) + '/seasonality'); if (!p) return true;
+    p.then(function(d){
+      if (!d || !d.ok) return;
+      wfKpis(wfPage('seasonality'), [{v:d.best_month,s:'best month'},{v:d.worst_month,s:'worst month'}]);
+    }).catch(function(){}); return true;
+  }
+  var LD = { screener:ldScreener, obos:ldObos, insider:ldInsider, political:ldPolitical,
+              calendar:ldCalendar, pattern:ldPattern, seasonality:ldSeason };
+  function maybeLoad(){
+    try {
+      var sec = q('.page.active') || qa('[id^="page-"]').filter(function(e){ return /active/.test(e.className || ''); })[0];
+      if (!sec) return;
+      var id = (sec.id || '').replace(/^page-/, '');
+      var fn = LD[id]; if (!fn) return;
+      var sym = wfSym();
+      if (id !== 'screener' && id !== 'calendar' && !sym) return;
+      var key = id + '|' + sym;
+      if (wfLoaded[key]) return; wfLoaded[key] = 1;
+      fn(sym);
+    } catch(e){}
+  }
+  window.addEventListener('hashchange', function(){ setTimeout(maybeLoad, 80); });
+  document.addEventListener('click', function(ev){
+    try {
+      var el = ev.target && ev.target.closest ? ev.target.closest('a[href^="#"]') : null;
+      if (!el) return;
+      var m = String(el.getAttribute('href')).match(/(?:tick|instrument)\/([A-Z][A-Z0-9.\-=]{0,9})/i);
+      if (m) wfLastSym = m[1].toUpperCase();
+      setTimeout(maybeLoad, 80);
+    } catch(e){}
+  }, true);
+  var moT = null;
+  try {
+    new MutationObserver(function(){ clearTimeout(moT); moT = setTimeout(maybeLoad, 120); })
+      .observe(document.body, { attributes:true, subtree:true, attributeFilter:['class'] });
+  } catch(e){}
+  document.addEventListener('DOMContentLoaded', function(){ maybeLoad(); });
+  maybeLoad();
+})();
+</script>
+
 </body>
 </html>

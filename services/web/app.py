@@ -749,7 +749,7 @@ def tick_drivers(sym: str):
                 "error": type(e).__name__}
 
 
-_SPA_HTML = r"C:\Users\Matteo\Downloads\Worldfin_Deepseek\deepseek_html_20260916_ba86fd.html"
+_SPA_HTML = r"C:\Users\Matteo\worldfin\frontend\deepseek_html_20260916_ba86fd.html"
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -780,8 +780,6 @@ def dashboard():
     return HTMLResponse(html, headers={"Cache-Control": "no-store"})
 
 
-@app.get("/t/{sym}", response_class=HTMLResponse)
-@app.get("/t/{sym}", response_class=HTMLResponse)
 def _obos_html(sym):
     try:
         import html as _h
@@ -824,6 +822,7 @@ def _fv_html(sym):
         return "<div class='note'>fair value non disponibile</div>"
 
 
+@app.get("/t/{sym}")
 def ticker(sym: str, w: int = 0):
     sym = sanitize_sym(sym) or str(sym)
     rows_all = _ohlcv(sym)
@@ -1367,3 +1366,185 @@ try:
     app.mount("/static", _SF(directory=os.path.join(os.path.dirname(__file__), "static")), name="static")
 except Exception:
     pass
+
+
+# ---------------------------------------------------------------------------
+# Per-company augmentation endpoints (spec §4.2/§7) — appended 2026-09-18.
+# Every computation is scoped to the requested company's own lake series/data;
+# pulls are lazy with TTL caches and degrade gracefully, never a 500.
+from services.web import screener as _scr          # noqa: E402
+from services.web import external_pulls as _xp     # noqa: E402
+
+
+@app.get("/tick/{sym}/obos")
+def tick_obos(sym):
+    from services.web.obos import obos
+    try:
+        return obos(str(sym))
+    except Exception as e:  # noqa: BLE001 - never a 500
+        return {"ok": False, "sym": sym, "error": type(e).__name__}
+
+
+@app.get("/screen/obos")
+def screen_obos(rsi_min=None, rsi_max=None, limit=50):
+    try:
+        return _scr.obos_screen(rsi_min, rsi_max, int(limit))
+    except Exception as e:  # noqa: BLE001 - never a 500
+        return {"ok": False, "error": type(e).__name__}
+
+
+@app.get("/screener/query")
+def screener_query(market_cap_min=None, pe_max=None, rsi_min=None, rsi_max=None,
+                   sort=None, direction=None, limit=None):
+    body = {k: v for k, v in dict(market_cap_min=market_cap_min, pe_max=pe_max,
+                                 rsi_min=rsi_min, rsi_max=rsi_max, sort=sort,
+                                 dir=direction, limit=limit).items() if v not in (None, "")}
+    try:
+        return _scr.screener_query(body)
+    except Exception as e:  # noqa: BLE001 - never a 500
+        return {"ok": False, "error": type(e).__name__}
+
+
+@app.get("/rankings")
+def rankings():
+    try:
+        return _scr.rankings()
+    except Exception as e:  # noqa: BLE001 - never a 500
+        return {"ok": False, "error": type(e).__name__}
+
+
+@app.get("/tick/{sym}/insider")
+def tick_insider(sym, range="90d"):
+    try:
+        return _xp.insider_pull(str(sym), _xp._days(range))
+    except Exception as e:  # noqa: BLE001 - never a 500
+        return {"ok": False, "sym": sym, "error": type(e).__name__}
+
+
+@app.get("/screen/insider")
+def screen_insider(min_net_buy=None, days=90):
+    try:
+        return _xp.insider_screen(min_net_buy, int(days))
+    except Exception as e:  # noqa: BLE001 - never a 500
+        return {"ok": False, "error": type(e).__name__}
+
+
+@app.get("/calendar/earnings")
+def calendar_earnings(symbols=None, days=30):
+    try:
+        return _xp.earnings_calendar(symbols, int(days))
+    except Exception as e:  # noqa: BLE001 - never a 500
+        return {"ok": False, "error": type(e).__name__}
+
+
+@app.get("/tick/{sym}/political")
+def tick_political(sym, range="90d"):
+    try:
+        return _xp.political_pull(str(sym), _xp._days(range))
+    except Exception as e:  # noqa: BLE001 - never a 500
+        return {"ok": False, "sym": sym, "error": type(e).__name__}
+
+
+@app.get("/news/sentiment")
+def news_sentiment(symbols=None, window="7d"):
+    from services.web.news import fetch_ticker_news
+    from services.web.screener import universe as _uni
+    syms = ([s.strip().upper() for s in str(symbols).split(",") if s.strip()]
+            if symbols else _uni())
+    out, errs = [], []
+    for sym in syms[:25]:
+        try:
+            items = fetch_ticker_news(sym, limit=10) or []
+        except Exception as e:  # noqa: BLE001 - never a 500
+            errs.append("%s:%s" % (sym, type(e).__name__))
+            continue
+        scored = []
+        for it in items if isinstance(items, list) else []:
+            txt = ("%s %s" % (((it.get("title") if isinstance(it, dict) else str(it)) or ""),
+                              ((it.get("summary") if isinstance(it, dict) else "") or "")))
+            sc, lab = _scr.sentiment_score(txt)
+            scored.append({"text": txt[:200], "score": sc, "label": lab})
+        mean = round(sum(x["score"] for x in scored) / len(scored), 3) if scored else None
+        out.append({"sym": sym, "n_headlines": len(scored), "mean_score": mean,
+                    "bullish": sum(1 for x in scored if x["label"] == "bullish"),
+                    "bearish": sum(1 for x in scored if x["label"] == "bearish"),
+                    "headlines": scored[:8]})
+    return {"ok": True, "rows": out, "meta": {"errors": errs}}
+
+
+@app.post("/news/summarize")
+def news_summarize(payload: dict):
+    try:
+        return _scr.extractive_summary(str((payload or {}).get("text") or ""))
+    except Exception as e:  # noqa: BLE001 - never a 500
+        return {"ok": False, "error": type(e).__name__}
+
+
+@app.get("/screen/pattern")
+def screen_pattern(min_robustness=None, limit=25):
+    import json as _json
+    import time as _time
+    from pathlib import Path as _P
+    disk = _P(__file__).resolve().parents[2] / "lake" / "screen_pattern.json"
+    try:
+        if disk.exists():
+            c = _json.loads(disk.read_text())
+            if _time.time() - float(c.get("pulled_at", 0)) < 6 * 3600:
+                return {k: v for k, v in c.items() if k != "pulled_at"}
+    except Exception:
+        pass
+    from services.web.pattern import compute_pattern
+    from services.web.screener import _closes as _cl, universe as _uni2
+    rows, partial = [], False
+    deadline = _time.monotonic() + 30
+    for sym in _uni2():
+        closes = _cl(sym)
+        if not closes:
+            continue
+        try:
+            d = compute_pattern(closes, k=21, horizon=21) or {}
+        except Exception:  # noqa: BLE001 - never a 500
+            continue
+        rows.append({"sym": sym, "robustness": d.get("robustness"),
+                     "probability": d.get("probability"),
+                     "scenario_bull": d.get("scenario_bull"),
+                     "scenario_bear": d.get("scenario_bear")})
+        if _time.monotonic() > deadline:
+            partial = True
+            break
+    if min_robustness not in (None, ""):
+        try:
+            v = float(min_robustness)
+            rows = [r for r in rows if r.get("robustness") is not None and r["robustness"] >= v]
+        except Exception:
+            pass
+    rows.sort(key=lambda r: -(r.get("robustness") or 0))
+    out = {"ok": True, "rows": rows[:max(1, int(limit))], "meta": {"partial": partial}}
+    if not partial:
+        try:
+            disk.write_text(_json.dumps({"pulled_at": _time.time(), **out}))
+        except Exception:
+            pass
+    return out
+
+
+@app.get("/screen/seasonality")
+def screen_seasonality(month=None, min_win_rate=None, limit=25):
+    from services.web.seasonality import compute_seasonality
+    from services.web.screener import _closes as _cl3, universe as _uni3
+    rows = []
+    for sym in _uni3():
+        closes = _cl3(sym)
+        if not closes:
+            continue
+        try:
+            d = compute_seasonality(closes) or {}
+        except Exception:  # noqa: BLE001 - never a 500
+            continue
+        rows.append({"sym": sym, "best_month": d.get("best_month"),
+                     "worst_month": d.get("worst_month")})
+    if month not in (None, ""):
+        rows = [r for r in rows if str(r.get("best_month")).lower().startswith(str(month).lower())]
+    rows.sort(key=lambda r: str(r.get("sym")))
+    return {"ok": True, "rows": rows[:max(1, int(limit))],
+            "meta": {"note": "min_win_rate requires per-month win stats; coarse filter only"}}
