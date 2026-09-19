@@ -694,6 +694,64 @@ def tick_fairvalue(sym: str):
         return {"available": False, "reason": type(e).__name__}
 
 
+def _fund_envelope(sym):
+    """Envelope per-simbolo da lake/fund (output del pull edgar). Lazy pull se assente.
+
+    Mai alza: nessun ticker riceve mai i dati di un altro simbolo; assenza => ok:false.
+    """
+    import json as _json
+    sym = str(sym).upper()
+    try:
+        from services.ingestion.pullers.edgar import _fund_dir, pull as _edgar_pull
+    except Exception:  # noqa: BLE001 - modulo non disponibile: degrada
+        return {"ok": False, "sym": sym, "reason": "no_fundamentals",
+                "ttm": {}, "ratios": {}, "instant": {}, "history": {}}
+    path = os.path.join(_fund_dir(), sym + ".json")
+
+    def _read():
+        try:
+            d = _json.load(open(path, "r", encoding="utf-8"))
+            if isinstance(d, dict) and (d.get("ttm") or d.get("ratios") or d.get("history")):
+                return d
+        except Exception:  # noqa: BLE001 - file assente/corrotto
+            pass
+        return None
+
+    env = _read()
+    if env is None:
+        try:
+            for _sym, _st, _rows in (_edgar_pull([sym]) or []):
+                break
+            env = _read()
+        except Exception:  # noqa: BLE001 - pull fallito: degrada
+            env = None
+    if not env:
+        return {"ok": False, "sym": sym, "reason": "no_fundamentals",
+                "ttm": {}, "ratios": {}, "instant": {}, "history": {}}
+    return {"ok": True, "sym": sym, "pulled_at": env.get("pulled_at"),
+            "ttm": env.get("ttm") or {}, "ratios": env.get("ratios") or {},
+            "instant": env.get("instant") or {}, "history": env.get("history") or {}}
+
+
+@app.get("/tick/{sym}/financials")
+def tick_financials(sym: str):
+    try:
+        return _fund_envelope(sanitize_sym(str(sym)) or sym)
+    except Exception as e:  # noqa: BLE001 - mai un 500 da questa route
+        return {"ok": False, "sym": sym, "reason": type(e).__name__,
+                "ttm": {}, "ratios": {}, "instant": {}, "history": {}}
+
+
+@app.get("/tick/{sym}/ratios")
+def tick_ratios(sym: str):
+    try:
+        e = _fund_envelope(sanitize_sym(str(sym)) or sym)
+        return {"ok": True, "sym": sym, "pulled_at": e.get("pulled_at"),
+                "ratios": e.get("ratios") or {}, "ttm": e.get("ttm") or {}}
+    except Exception as e:  # noqa: BLE001 - mai un 500 da questa route
+        return {"ok": False, "sym": sym, "reason": type(e).__name__, "ratios": {}}
+
+
 @app.get("/tick/{sym}/seasonality")
 def tick_seasonality(sym: str, years: int = 10):
     sym = sanitize_sym(sym) or str(sym)

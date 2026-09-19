@@ -30,8 +30,11 @@ echo "[restart] stop..."
 kill_ports
 wait_free
 
+PY="$PWD/.venv/Scripts/python.exe"
+[ -x "$PY" ] || PY=python3
+[ -x "$PY" ] || PY=python
 echo "[restart] start (detached) -> logs/services.log"
-nohup python run_local.py >>logs/services.log 2>&1 &
+nohup "$PY" run_local.py >>logs/services.log 2>&1 &
 disown
 
 # verifica

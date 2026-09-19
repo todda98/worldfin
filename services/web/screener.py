@@ -73,8 +73,8 @@ def screener_query(body=None, refresh=False):
             try:
                 p = LAKE / "fund" / f"{sym}.json"
                 if not p.exists() or time.time() - p.stat().st_mtime > 86400:
-                    from services.web.edgar import pull_edgar_fundamentals
-                    pull_edgar_fundamentals(sym)
+                    from services.ingestion.pullers.edgar import pull as _edgar_pull
+                    _edgar_pull([sym])
             except Exception:
                 pass
         closes, f = _closes(sym), (_fund(sym) or {})

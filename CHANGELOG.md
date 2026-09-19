@@ -1,5 +1,12 @@
 # WorldFin / Aperture Terminal — CHANGELOG
 
+## 2026-09-19 — v20260919-1: autostart watchdog + fix edgar (shadowing/CIK)
+- restart.sh: risoluzione python del venv prima di ogni fallback (fix crash boot "No module named dotenv" che lasciava i servizi down dopo riavvio)
+- Task Scheduler WorldFinWatchdogLoop (ogni 5 min) + autostart_watchdog.ps1: TCP-check porte 8001/8002/8003, rilancio automatico se down
+- _cik.json: correzione mapping AMD->24880 (puntava a entita defunta -> dati fermi al 2017)
+- edgar._obs_list: selezione concetto XBRL per period-end piu recente; tag legacy non ombreggia piu il concetto live. Fallback storico annuale derivato da trimestri quando manca tag FY
+- nota operativa: re-pull AMD in attesa (throttling SEC HTTPError su data.sec.gov); TSM/VRT senza dati (risoluzione CIK da sistemare)
+
 **Scopo.** Registro permanente delle modifiche al progetto, sessioni su sessione, sincronizzato in cloud (GitHub) con tutto il resto. È l'unico posto dove guardare "cosa è cambiato e quando".
 
 **REGOLA DI AGGIORNAMENTO (obbligatoria ogni sessione).**

@@ -1857,6 +1857,7 @@ window.goTo = function(name, sym, dispName){
     _instHeader(sym, dispName || sym);
     _instQuote(sym);
     _loadFV(sym);
+    _loadCompany(sym);
   }
 };
 
@@ -1967,6 +1968,95 @@ function _deepStats(sym){
     _statRow('52W High', isFinite(hi) ? '$' + hi.toFixed(2) : 'N/D');
     _statRow('52W Low', isFinite(lo) ? '$' + lo.toFixed(2) : 'N/D');
   }).catch(function(){});
+}
+// Dati per-ticker (2026-09-18): financial statement + ratios + overview EPS/MktCap
+// dai /tick/{sym}/financials|/ratios|/resolve — race-guarded come _loadFV; blanking dei
+// valori stale quando il ticker non ha dati. Mai numeri di un altro simbolo.
+function _fmtM(v){ if (v == null) return 'N/D'; var a = Math.abs(+v); if (a >= 1e9) return '$' + (+v/1e9).toFixed(2) + 'B'; if (a >= 1e6) return '$' + (+v/1e6).toFixed(1) + 'M'; return String(Math.round(+v)); }
+function _histMap(list){ var m = {}; (list||[]).forEach(function(e){ if (e && e.end != null && e.val != null) m[String(e.end).slice(0,4)] = +e.val; }); return m; }
+function _subMap(a, b){ var out = {}; Object.keys(a).forEach(function(y){ if (b[y] != null) out[y] = a[y] - b[y]; }); return out; }
+function _stmtFill(panelId, label, mapObj){
+  var p = document.getElementById(panelId); if (!p || !mapObj) return;
+  var row = null, rows = p.querySelectorAll('.fs-table tbody tr');
+  for (var i = 0; i < rows.length; i++){ var td = rows[i].querySelector('td'); if (td && (td.textContent||'').trim() === label){ row = rows[i]; break; } }
+  if (!row) return;
+  var ths = p.querySelectorAll('.fs-table thead th'), tds = row.querySelectorAll('td');
+  for (var c = 1; c <= 5 && c < tds.length; c++){
+    var y = String(ths[c] ? ths[c].textContent : '').trim(), v = mapObj[y];
+    if (v == null){ tds[c].textContent = 'N/D'; continue; }
+    tds[c].textContent = label === 'EPS Diluted' ? Number(v).toFixed(2) : _fmtM(v);
+  }
+}
+function _kpiFill(panelSel, label, text, cls){
+  var panel = document.querySelector('#page-instrument .inst-tab-panel' + panelSel); if (!panel) return;
+  var labs = panel.querySelectorAll('.kpi-label');
+  for (var i = 0; i < labs.length; i++){
+    if ((labs[i].textContent||'').trim() !== label) continue;
+    var vEl = labs[i].parentElement.querySelector('.kpi-v');
+    if (vEl){ vEl.textContent = text; vEl.style.color = cls ? 'var(--' + cls + ')' : ''; }
+    return;
+  }
+}
+function _ovFill(label, text, cls){
+  var panel = document.querySelector('#page-instrument .inst-tab-panel[data-panel="overview"]'); if (!panel) return;
+  var labs = panel.querySelectorAll('.kpi-label');
+  for (var i = 0; i < labs.length; i++){
+    if ((labs[i].textContent||'').trim() !== label) continue;
+    var vEl = labs[i].parentElement.querySelector('.kpi-v');
+    if (vEl){ vEl.textContent = text; vEl.style.color = cls ? 'var(--' + cls + ')' : ''; }
+    return;
+  }
+}
+function _loadCompany(sym){
+  fetch('/tick/' + encodeURIComponent(sym) + '/financials').then(function(r){ return r.json(); }).then(function(d){
+    if (window.__activeSym !== sym || !d) return;
+    var pe = document.getElementById('stmt-period');
+    if (!d.ok){
+      if (pe) pe.textContent = 'N/D';
+      ['Revenue','Net Income','EPS Diluted'].forEach(function(l){ _stmtFill('stmt-panel-income', l, {}); });
+      return;
+    }
+    if (pe) pe.textContent = String(d.pulled_at || '').slice(0, 10);
+    var h = d.history || {}, gm = {};
+    _stmtFill('stmt-panel-income', 'Revenue', _histMap(h.revenue_annual));
+    _stmtFill('stmt-panel-income', 'Net Income', _histMap(h.net_income_annual));
+    _stmtFill('stmt-panel-income', 'EPS Diluted', _histMap(h.eps_diluted_annual));
+    if (h.cogs_annual){ gm = _subMap(_histMap(h.revenue_annual), _histMap(h.cogs_annual)); _stmtFill('stmt-panel-income', 'Gross Profit', gm); }
+    if (h.op_income_annual) _stmtFill('stmt-panel-income', 'Operating Income', _histMap(h.op_income_annual));
+    var ttm = d.ttm || {};
+    _ovFill('EPS (TTM)', ttm.eps_diluted != null ? '$' + Number(ttm.eps_diluted).toFixed(2) : 'N/D');
+  }).catch(function(){});
+  fetch('/tick/' + encodeURIComponent(sym) + '/ratios').then(function(r){ return r.json(); }).then(function(d){
+    if (window.__activeSym !== sym || !d || !d.ok) return;
+    var rr = d.ratios || {};
+    function pct(k){ return rr[k] != null ? Number(rr[k]).toFixed(2) + '%' : 'N/D'; }
+    function num(k){ return rr[k] != null ? Number(rr[k]).toFixed(2) : 'N/D'; }
+    _kpiFill('[data-panel="ratios"]', 'Gross Margin', pct('gross_margin_pct'));
+    _kpiFill('[data-panel="ratios"]', 'Operating Margin', pct('op_margin_pct'));
+    _kpiFill('[data-panel="ratios"]', 'Net Margin', pct('net_margin_pct'));
+    _kpiFill('[data-panel="ratios"]', 'ROE', pct('roe_pct'));
+    _kpiFill('[data-panel="ratios"]', 'Debt / Equity', num('debt_to_equity'));
+    _kpiFill('[data-panel="ratios"]', 'Current Ratio', num('current_ratio'));
+    ['Interest Coverage','Altman Z','Asset Turnover','Inventory Turnover'].forEach(function(l){ _kpiFill('[data-panel="ratios"]', l, 'N/D'); });
+  }).catch(function(){});
+  fetch('/tick/' + encodeURIComponent(sym) + '/insider?range=90d').then(function(r){ return r.json(); }).then(function(d){
+    if (window.__activeSym !== sym || !d) return;
+    var s = d.summary || {};
+    if (s.net_usd != null) _kpiFill('[data-panel="insider"]', 'Net flow 90g', (s.net_usd >= 0 ? '+' : '-') + _fmtM(Math.abs(s.net_usd)), s.net_usd >= 0 ? 'pos' : 'neg');
+    else _kpiFill('[data-panel="insider"]', 'Net flow 90g', 'N/D');
+  }).catch(function(){});
+  fetch('/resolve/' + encodeURIComponent(sym)).then(function(r){ return r.json(); }).then(function(d){
+    if (window.__activeSym !== sym || !d) return;
+    var rows = d.rows || [];
+    if (!rows.length) { _ovFill('Market Cap', 'N/D'); return; }
+    var last = rows[rows.length - 1], lc = +last.close;
+    fetch('/tick/' + encodeURIComponent(sym) + '/financials').then(function(r2){ return r2.json(); }).then(function(d2){
+      if (window.__activeSym !== sym || !d2 || !d2.ok) return;
+      var sh = (d2.instant || {}).shares_outstanding;
+      _ovFill('Market Cap', (lc > 0 && sh != null) ? _fmtM(lc * sh) : 'N/D');
+    }).catch(function(){});
+  }).catch(function(){ _ovFill('Market Cap', 'N/D'); });
+  _ovFill('Dividend Yield', 'N/D');
 }
 function _instQuote(sym, attempt){
   attempt = attempt || 0;

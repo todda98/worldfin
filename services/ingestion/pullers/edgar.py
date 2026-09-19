@@ -114,29 +114,84 @@ def _first(facts, concepts):
     return None if best is None else {"end": best[0], "val": best[1], "fp": best[2]}
 
 
-def _ttm(facts, concepts):
-    frames = ((facts.get("frames") or {}).get("us-gaap")) or {}
+_QF = __import__("re").compile(r"CY(\d{4})Q([1-4])")
+_FYF = __import__("re").compile(r"^CY(\d{4})$")
+
+
+def _obs_list(facts, concepts):
+    """Per-period observations for the first candidate concept that yields data.
+
+    The companyfacts endpoint exposes raw per-filing observations under
+    facts.us-gaap.<concept>.units.<unit> (no pre-aggregated 'frames'), so periods are
+    reconstructed from each observation's calendar-scoped `frame` tag, falling back to
+    its fiscal-period (`fp`) field. Records sharing a period-end are deduped keeping the
+    framed (calendar-quarter) value; result is sorted by end desc."""
+    cands = []
     for cand in ([concepts] if isinstance(concepts, str) else list(concepts)):
-        qf = (frames.get(cand) or {}).get("quarterly") or {}
-        pts = sorted(((str(k), float(v)) for k, v in qf.items()
-                      if isinstance(v, (int, float)) and v == v), reverse=True)
-        if len(pts) >= 4:
-            return {"end": pts[0][0], "val": sum(p[1] for p in pts[:4])}
+        node = ((facts.get("facts") or {}).get("us-gaap") or {}).get(cand) or {}
+        recs = []
+        for lst in (node.get("units") or {}).values():
+            for o in lst or []:
+                v = o.get("val")
+                end = str(o.get("end", ""))
+                if not isinstance(v, (int, float)) or v != v or len(end) < 7:
+                    continue
+                frame = o.get("frame") or ""
+                mq = _QF.search(frame)
+                mf = _FYF.match(frame)
+                if mq:
+                    ptype, year, q = "Q", int(mq.group(1)), int(mq.group(2))
+                elif mf:
+                    ptype, year, q = "FY", int(mf.group(1)), None
+                else:
+                    fp = o.get("fp") or ""
+                    if fp in ("Q1", "Q2", "Q3"):
+                        ptype, year, q = "Q", int(end[:4]), int(fp[1])
+                    elif fp == "FY" or o.get("form") == "10-K":
+                        ptype, year, q = "FY", int(end[:4]), None
+                    else:
+                        continue
+                recs.append({"val": float(v), "end": end, "ptype": ptype,
+                             "year": year, "q": q, "framed": bool(frame)})
+        if not recs:
+            continue
+        best = {}
+        for r in recs:  # dedupe by (period-type, period-end); prefer the framed value
+            key = (r["ptype"], r["end"])
+            cur = best.get(key)
+            if cur is None or (not cur["framed"] and r["framed"]):
+                best[key] = r
+        cands.append([best[k] for k in sorted(best, key=lambda k: best[k]["end"], reverse=True)])
+    # legacy concept tags must not shadow the live ones; prefer most recent period-end
+    return max(cands, key=lambda l: (l[0]["end"], len(l))) if cands else []
+
+
+def _ttm(facts, concepts):
+    obs = _obs_list(facts, concepts)
+    quarters = [r for r in obs if r["ptype"] == "Q"]
+    if len(quarters) >= 2:
+        used = quarters[:4]
+        return {"end": used[0]["end"], "val": sum(r["val"] for r in used)}
+    fy = [r for r in obs if r["ptype"] == "FY"]
+    if fy:  # no quarterly scope available -> latest annual as a coarse proxy
+        return {"end": fy[0]["end"], "val": fy[0]["val"]}
     last = _first(facts, concepts)
-    if last and (last.get("fp") == "FY" or str(last.get("end", ""))[:7].isdigit()):
+    if last:
         return {"end": last["end"], "val": last["val"]}
     return None
 
 
 def _hist_annual(facts, concepts, n=6):
-    frames = ((facts.get("frames") or {}).get("us-gaap")) or {}
-    for cand in ([concepts] if isinstance(concepts, str) else list(concepts)):
-        af = (frames.get(cand) or {}).get("annual") or {}
-        pts = sorted(((str(k), float(v)) for k, v in af.items()
-                      if isinstance(v, (int, float)) and v == v), reverse=True)[:n]
-        if pts:
-            return [{"end": k, "val": v} for k, v in reversed(pts)]
-    return []
+    obs = [r for r in _obs_list(facts, concepts) if r["ptype"] == "FY"]
+    by_year = {}
+    for r in obs:  # latest filing per fiscal year (obs already sorted end desc)
+        by_year.setdefault(r["year"], r)
+    out = [{"end": p["end"], "val": p["val"]} for p in (by_year[y] for y in sorted(by_year))][-n:]
+    if not out:
+        s2 = {}
+        [s2.__setitem__(r2["year"], s2.get(r2["year"], 0.0) + r2["val"]) for r2 in _obs_list(facts, concepts) if r2["ptype"] == "Q" and r2.get("q")]
+        out = [{"end": "%d-12-31" % y, "val": round(v, 2), "derived": True} for y, v in sorted(s2.items())][-n:]
+    return out
 
 
 def _compute(facts, sym):
@@ -203,6 +258,8 @@ def _compute(facts, sym):
             "revenue_annual": _hist_annual(facts, _CONCEPTS["revenue"]),
             "net_income_annual": _hist_annual(facts, _CONCEPTS["net_income"]),
             "eps_diluted_annual": _hist_annual(facts, _CONCEPTS["eps_diluted"]),
+            "cogs_annual": _hist_annual(facts, _CONCEPTS["cogs"]),
+            "op_income_annual": _hist_annual(facts, _CONCEPTS["op_income"]),
         },
     }
 
