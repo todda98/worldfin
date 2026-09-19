@@ -1854,6 +1854,7 @@ window.goTo = function(name, sym, dispName){
   setTimeout(function(){ window.dispatchEvent(new Event('resize')); }, 40);
   if (name === 'instrument' && sym){
     window.__activeSym = sym;
+    _blankDynamic();
     _instHeader(sym, dispName || sym);
     _instQuote(sym);
     _loadFV(sym);
@@ -1916,6 +1917,9 @@ function _blankDynamic(){
   var pe = document.querySelector('#page-instrument .inst-price'); if (pe) pe.textContent = 'N/D';
   var ce = document.querySelector('#page-instrument .inst-change'); if (ce){ ce.textContent = '\u2014'; ce.className = 'inst-change'; }
   ['Apertura','Massimo oggi','Minimo oggi','Volume'].forEach(function(l){ _statRow(l, 'N/D'); });
+  // blanking totale: nessun valore del simbolo precedente sopravvive al cambio ticker
+  document.querySelectorAll('#page-instrument .kpi-v').forEach(function(v){ v.textContent = 'N/D'; v.style.color = ''; });
+  document.querySelectorAll('#page-instrument #fv-grid .fv-value').forEach(function(v){ v.textContent = 'N/D'; });
 }
 // Fair value per-ticker: ricalcolato dai dati locali (lake/fund) via /tick/{sym}/fairvalue.
 function _loadFV(sym){
