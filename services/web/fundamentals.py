@@ -75,10 +75,56 @@ def _num(x):
     return f
 
 
+_YQ_UA = {"User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                          "(KHTML, like Gecko) Chrome/120.0 Safari/537.36")}
+_yq_state = {"session": None, "crumb": None}
+
+
+def _yahoo_session():
+    """Lazily establish a Yahoo session (cookie + crumb). Never raises."""
+    import requests as _rq
+    if _yq_state["session"] is not None and _yq_state["crumb"]:
+        return _yq_state["session"], _yq_state["crumb"]
+    try:
+        s = _rq.Session()
+        s.headers.update(_YQ_UA)
+        try:
+            s.get("https://fc.yahoo.com", timeout=8)          # sets the A3 cookie (404 expected)
+        except Exception:
+            pass
+        crumb = s.get("https://query2.finance.yahoo.com/v1/test/getcrumb", timeout=8).text.strip()
+        _yq_state["session"], _yq_state["crumb"] = s, (crumb or None)
+    except Exception:
+        _yq_state["session"], _yq_state["crumb"] = None, None
+    return _yq_state["session"], _yq_state["crumb"]
+
+
 def _http_json(params):
-    """Single network seam for the v7 quote call (tests monkeypatch this)."""
-    resp = retry_get(_QUOTE_URL, params=params, timeout=8, retries=2)
-    return resp.json()
+    """Single network seam for the v7 quote call (tests monkeypatch this).
+
+    Yahoo gates /v7/finance/quote behind a cookie+crumb handshake; establish it lazily and
+    refresh once on an empty/401 response so transient crumb expiry self-heals."""
+    params = dict(params or {})
+    last_err = None
+    for _ in range(2):
+        sess, crumb = _yahoo_session()
+        if crumb:
+            params["crumb"] = crumb
+        try:
+            resp = (sess.get(_QUOTE_URL, params=params, timeout=8)
+                    if sess is not None else retry_get(_QUOTE_URL, params=params, timeout=8, retries=1))
+        except Exception as e:  # noqa: BLE001 - network shape drift
+            last_err = e
+            _yq_state["session"], _yq_state["crumb"] = None, None   # force re-handshake next attempt
+            continue
+        if resp.status_code == 401 or not getattr(resp, "content", b""):
+            _yq_state["session"], _yq_state["crumb"] = None, None
+            last_err = PullerError("yahoo_unauthorized")
+            continue
+        return resp.json()
+    if last_err is not None:
+        raise last_err
+    return retry_get(_QUOTE_URL, params=params, timeout=8, retries=1).json()
 
 
 def fetch_yahoo_metrics(sym, now=None):

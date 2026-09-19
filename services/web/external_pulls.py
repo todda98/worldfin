@@ -75,7 +75,7 @@ def insider_pull(sym, days=90):
         if form != "4":
             continue
         try:
-            dt = datetime.strptime(rec["filingDate"][i], "%Y-%m-%d")
+            dt = datetime.strptime(rec["filingDate"][i], "%Y-%m-%d").replace(tzinfo=timezone.utc)
         except Exception:
             continue
         if (now - dt).days <= days:
@@ -197,7 +197,7 @@ def political_pull(sym, days=90):
         mdate = re.search(r"Transaction Date[:\s]+(\d{1,2}/\d{1,2}/\d{4})", txt)
         dt = None
         try:
-            dt = datetime.strptime(mdate.group(1), "%m/%d/%Y") if mdate else None
+            dt = datetime.strptime(mdate.group(1), "%m/%d/%Y").replace(tzinfo=timezone.utc) if mdate else None
         except Exception:
             pass
         txns.append({"filing": name.rsplit("/", 1)[-1],

@@ -3,7 +3,9 @@ import datetime as dt, json, logging, os, time
 from services._util import PullerError, classify_http_error, retry_get, sanitize_sym
 
 logger = logging.getLogger("worldfin.edgar")
-_UA = {"User-Agent": "worldfin research@localhost"}
+# SEC rejects User-Agents without a contact email (HTTP 403); keep one so the
+# official ticker->CIK map stays reachable.
+_UA = {"User-Agent": "WorldFin Research worldfin@example.com"}
 _TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
 _FACTS_URL = "https://data.sec.gov/api/xbrl/companyfacts/CIK{}.json"
 _EFTS_URL = ("https://efts.sec.gov/LATEST/search-index?q=%22{sym}%22&forms=10-K")
@@ -62,11 +64,27 @@ def _tickers_map():
 def _efts_resolve(sym):
     try:
         d = retry_get(_EFTS_URL.format(sym=sym), headers=_UA, timeout=20, retries=1).json()
-        for h in (((d.get("hits") or {}).get("hits")) or [])[:5]:
+        symu = str(sym).upper()
+        hits = (((d.get("hits") or {}).get("hits")) or [])[:8]
+        paren = __import__("re").compile(r"\(([A-Z0-9.\-=^]+)\)")
+        # 1) exact exchange-ticker match: display names carry the ticker in parens
+        for h in hits:
             src = h.get("_source") or {}
-            ciks = src.get("ciks") or []
-            if ciks and any(sym.upper() in str(n).upper() for n in (src.get("display_names") or [])):
+            ciks = [c for c in (src.get("ciks") or []) if str(c).isdigit()]
+            tickers = set()
+            for nm in (src.get("display_names") or []):
+                for tok in paren.findall(str(nm)):
+                    tickers.add(tok.upper())
+            if ciks and symu in tickers:
                 return int(ciks[0])
+        # 2) word-boundary name match, only for symbols long enough to be unambiguous
+        if len(symu) >= 4:
+            pat = __import__("re").compile(r"(?<![A-Z0-9])" + __import__("re").escape(symu) + r"(?![A-Z0-9])")
+            for h in hits:
+                src = h.get("_source") or {}
+                ciks = [c for c in (src.get("ciks") or []) if str(c).isdigit()]
+                if ciks and any(pat.search(str(n)) for n in (src.get("display_names") or [])):
+                    return int(ciks[0])
         return None
     except Exception as e:
         logger.warning("efts resolve %s failed (%s)", sym, type(e).__name__)
@@ -118,6 +136,14 @@ _QF = __import__("re").compile(r"CY(\d{4})Q([1-4])")
 _FYF = __import__("re").compile(r"^CY(\d{4})$")
 
 
+def _shift_date(yyyymmdd, days):
+    try:
+        d = dt.datetime.strptime(str(yyyymmdd)[:10], "%Y-%m-%d") + dt.timedelta(days=days)
+        return d.strftime("%Y-%m-%d")
+    except Exception:
+        return "0000-00-00"
+
+
 def _obs_list(facts, concepts):
     """Per-period observations for the first candidate concept that yields data.
 
@@ -166,12 +192,19 @@ def _obs_list(facts, concepts):
     return max(cands, key=lambda l: (l[0]["end"], len(l))) if cands else []
 
 
-def _ttm(facts, concepts):
+def _ttm(facts, concepts, anchor_end=None):
     obs = _obs_list(facts, concepts)
     quarters = [r for r in obs if r["ptype"] == "Q"]
-    if len(quarters) >= 2:
-        used = quarters[:4]
-        return {"end": used[0]["end"], "val": sum(r["val"] for r in used)}
+    win = None
+    if anchor_end:
+        lo = _shift_date(anchor_end, -365)
+        cand = [r for r in quarters if lo <= r["end"] <= str(anchor_end)]
+        if len(cand) >= 2:
+            win = sorted(cand, key=lambda r: r["end"], reverse=True)[:4]
+    if win is None and len(quarters) >= 2:
+        win = quarters[:4]
+    if win:
+        return {"end": win[0]["end"], "val": sum(r["val"] for r in win)}
     fy = [r for r in obs if r["ptype"] == "FY"]
     if fy:  # no quarterly scope available -> latest annual as a coarse proxy
         return {"end": fy[0]["end"], "val": fy[0]["val"]}
@@ -195,8 +228,13 @@ def _hist_annual(facts, concepts, n=6):
 
 
 def _compute(facts, sym):
+    anchor = None
+    for c in (_CONCEPTS["revenue"], _CONCEPTS["net_income"], _CONCEPTS["cogs"], _CONCEPTS["op_income"]):
+        ends = [r["end"] for r in _obs_list(facts, c) if r["ptype"] == "Q"]
+        if ends:
+            anchor = max(ends) if anchor is None else max(anchor, ends[0])
     def t(c):
-        r = _ttm(facts, c)
+        r = _ttm(facts, c, anchor)
         return r["val"] if r else None
 
     rev_ttm, ni_ttm = t(_CONCEPTS["revenue"]), t(_CONCEPTS["net_income"])
