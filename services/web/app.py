@@ -796,6 +796,57 @@ def tick_news(sym: str, limit: int = 8):
                 "error": type(e).__name__}
 
 
+_RANGE_DAYS = {"1M": 21, "3M": 63, "6M": 126, "1Y": 252}
+_TIMEFRAME_DAYS = {"1M": 21, "3M": 63, "6M": 126}
+
+
+@app.get("/tick/{sym}/obos")
+def tick_obos(sym: str, range: str = "6M"):
+    sym = sanitize_sym(sym) or str(sym)
+    try:
+        from services.web.obos import obos
+        return obos(sym, range_key=range)
+    except Exception as e:  # noqa: BLE001 - neutral envelope fallback
+        return {"ok": False, "sym": sym, "latest": {}, "series": {},
+                "thresholds": obos_thresholds(), "error": type(e).__name__}
+
+
+def obos_thresholds():
+    from services.web.obos import THRESHOLDS
+    return {k: dict(v) for k, v in THRESHOLDS.items()}
+
+
+@app.get("/tick/{sym}/fair-value")
+def tick_fair_value(sym: str):
+    sym = sanitize_sym(sym) or str(sym)
+    try:
+        from services.web.fair_value import fair_value
+        return fair_value(sym)
+    except Exception as e:  # noqa: BLE001 - neutral envelope fallback
+        return {"ok": False, "sym": sym, "methods": [], "error": type(e).__name__}
+
+
+@app.get("/tick/{sym}/pattern")
+def tick_pattern(sym: str, timeframe: str = "3M"):
+    sym = sanitize_sym(sym) or str(sym)
+    try:
+        from services.web.pattern import pattern as _pattern_fn
+        return _pattern_fn(sym, timeframe=timeframe)
+    except Exception as e:  # noqa: BLE001 - neutral envelope fallback
+        return {"ok": False, "sym": sym, "matches": [], "error": type(e).__name__}
+
+
+@app.get("/calendar/earnings")
+def calendar_earnings(symbols: str = "", date_from: str = "", date_to: str = "",
+                      limit: int = 50):
+    try:
+        from services.web.calendar import earnings
+        return earnings(symbols, date_from=date_from or None, date_to=date_to or None,
+                        limit=limit)
+    except Exception as e:  # noqa: BLE001 - neutral envelope fallback
+        return {"ok": False, "items": [], "error": type(e).__name__}
+
+
 @app.get("/tick/{sym}/drivers")
 def tick_drivers(sym: str):
     sym = sanitize_sym(sym) or str(sym)
@@ -905,6 +956,12 @@ def ticker(sym: str, w: int = 0):
     try:
         init_rows = rows_all[-(w if w > 0 else 64):]
         tv = tv_widget_html(sym)
+        # Exclusive by construction: mapped symbols emit ONLY the official TV embed;
+        # unmapped emit ONLY the self-hosted region. Exactly one chart surface exists per
+        # symbol, so no client-side race or CDN timing can ever stack two charts.
+        _fb_div = ('<div data-chart style="border:1px solid var(--border);border-radius:8px;'
+                   'margin-bottom:14px"><div class="skel" style="height:460px">caricamento chart…</div></div>')
+        fallback_chart = "" if tv else _fb_div
         html = (_tpl("ticker.html")
                 .replace("__CSS__", _css_all())
                 .replace("__SYMJS__", _jsonq(sym))
@@ -916,17 +973,14 @@ def ticker(sym: str, w: int = 0):
                                 .replace("__FIN__", detail_sections.financials_html(sym))
                                 .replace("__OBOS__", _obos_html(sym))
                                 .replace("__FV__", _fv_html(sym))
+                                .replace("__FALLBACKCHART__", fallback_chart)
                                 .replace("__TVWIDGET__", tv)
-                                # Mapped symbols: the self-hosted fallback region is emitted hidden so the
-                                # page carries exactly ONE visible chart (the TV widget below it). It stays as a
-                                # client-side last resort, revealed only if the widget never confirms.
                                 # Version-bust the two chart-critical script fetches so a page refresh can never be
                                 # satisfied from an old cached copy (static assets otherwise carry only Last-Modified/ETag).
                                 .replace('"/static/app.js"', '"/static/app.js?v=%d"' % _vtoken("app.js"))
                                 .replace('"/static/lightweight-charts.standalone.production.js"',
                                         '"/static/lightweight-charts.standalone.production.js?v=%d"'
-                                        % _vtoken("lightweight-charts.standalone.production.js"))
-                                .replace("__FALLBACK_HIDE__", "display:none;" if tv else ""))
+                                        % _vtoken("lightweight-charts.standalone.production.js")))
     except Exception:
         html = ("<!doctype html><html><body style='background:#0b0e13;color:#c9d4e3;font-family:monospace'>"
                 f"worldfin {label} N/A</body></html>")

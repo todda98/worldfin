@@ -9,8 +9,9 @@ Only symbols with a *confident* TV symbol are mapped; everything else keeps
 the lightweight-charts fallback (data already in the lake).
 """
 from __future__ import annotations
+import json
 
-# Map of known lake symbols -> TradingView symbol
+#  Map of known lake symbols -> TradingView symbol
 TV_MAP = {
     # --- equity (same symbol works on TV) ---
     "AAPL": "AAPL", "MSFT": "MSFT", "NVDA": "NVDA", "AMZN": "AMZN",
@@ -36,25 +37,34 @@ def tv_symbol(sym: str) -> str | None:
     return TV_MAP.get(str(sym).upper())
 
 
-def tv_widget_html(sym: str, *, container: str = "tv-chart", height: int = 460) -> str:
-    """Return a self-contained TradingView advanced-chart widget block, or '' if unmapped.
+def tv_widget_html(sym: str, *, height: int = 800) -> str:
+    """Return the official TradingView advanced-chart embed markup, or '' if unmapped.
 
-    The advanced-chart widget loads its OWN data from TradingView (needs an
-    internet connection). The ticker page's JS attempts this widget first and
-    falls back to the self-hosted lightweight-charts when TradingView is not
-    reachable. If the symbol is not mapped, returns '' (fallback used directly).
+    Uses the vendor's sanctioned pattern: settings are embedded as JSON inside the
+    loading <script> tag (the loader parses its own script textContent), yielding a
+    single properly-configured widget for the correct symbol with no settings-parse
+    errors. No window.__TV__ hook is emitted, so client-side chart logic stays inert.
     """
     tv = tv_symbol(sym)
     if not tv:
         return ""
-    container_id = f"{container}-{_slug(sym)}"
+    settings = {
+        "symbol": tv,
+        "interval": "D",
+        "timezone": "Etc/UTC",
+        "theme": "dark",
+        "style": 1,
+        "locale": "en",
+        "withdateranges": True,
+    }
     return (
-        f'<div id="{container_id}" style="height:{height}px;width:100%"></div>'
-        f'<script type="text/javascript" src="https://s3.tradingview.com/external-embedding/'
-        f'embed-widget-advanced-chart.js" async></script>'
-        f'<script type="text/javascript">'
-        f'  window.__TV__ = {{ container: "{container_id}", symbol: "{tv}" }};'
-        f'</script>'
+        '<div class="tradingview-widget-container" '
+        f'style="height:{height}px;width:100%;margin-bottom:14px">'
+        f'<div class="tradingview-widget-container__widget" style="min-height:{height}px"></div>'
+        '<script type="text/javascript" src="https://s3.tradingview.com/external-embedding/'
+        'embed-widget-advanced-chart.js" async>'
+        + json.dumps(settings, separators=(",", ":"))
+        + "</script></div>"
     )
 
 

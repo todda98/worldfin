@@ -11,3 +11,7 @@ portfolio.json
 _launch.ps1
 nul
 logs/
+
+# scraping/cache artifacts
+.cache/
+*.err

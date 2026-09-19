@@ -61,7 +61,15 @@ def pull_symbol(p: PullSymbolIn):
             source = "yahoo" if cat in ("equity", "") else "mkt"
             res = yahoo.pull([sym], source=source)
         ok, status, rows = (res[0] if res else (None, None, 0))
+        fund_ok = False
+        if status == "ok" and cat in ("equity", ""):
+            try:
+                from .pullers import edgar
+                fr = edgar.pull([sym])
+                fund_ok = bool(fr) and fr[0][1] == "ok"
+            except Exception:
+                fund_ok = False
         return {"ok": status == "ok", "status": status, "rows": rows or 0,
-                "symbol": sym, "category": cat}
+                "symbol": sym, "category": cat, "fundamentals": fund_ok}
     except Exception as e:
         return {"ok": False, "error": f"{e.__class__.__name__}: {e}", "symbol": sym}

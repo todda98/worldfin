@@ -162,6 +162,46 @@ def fetch_yahoo_metrics(sym, now=None):
     return dict(payload)
 
 
+def read_fund(sym):
+    """Local SEC-EDGAR payload for sym (dict) or None. Never raises."""
+    try:
+        import json as _json
+        import os as _os
+        d = _os.environ.get("WORLDFIN_FUND")
+        if not d:
+            try:
+                from services.lake_db import LAKE as _LD
+                d = _os.path.join(_LD, "fund")
+            except Exception:
+                d = _os.path.join(_os.getcwd(), "lake", "fund")
+        with open(_os.path.join(d, sanitize_sym(sym) + ".json"), encoding="utf-8") as fh:
+            return _json.load(fh)
+    except Exception:
+        return None
+
+
+def _local_metrics(sym, stats=None):
+    """Metrics envelope from the local EDGAR payload (keyless source)."""
+    f = read_fund(sym)
+    if not isinstance(f, dict) or not f.get("ttm"):
+        return {"available": False, "reason": "no_edgar_payload"}
+    price = None
+    try:
+        price = float((stats or {}).get("last_close"))
+    except Exception:
+        pass
+    ttm = f.get("ttm") or {}
+    shares = (f.get("instant") or {}).get("shares_outstanding")
+    eps, rev = ttm.get("eps_diluted"), ttm.get("revenue")
+    mc = price * shares if (price and shares) else None
+    pe = price / eps if (price and eps) else None
+    return {"available": True, "source": "sec_edgar", "pulled_at": f.get("pulled_at"),
+            "name": f.get("name"), "cik": f.get("cik"),
+            "price": price, "eps": eps, "market_cap": mc, "pe_ratio": pe,
+            "ttm": ttm, "ratios": f.get("ratios") or {},
+            "instant": f.get("instant") or {}, "history": f.get("history") or {}}
+
+
 def fundamentals(sym):
     """Full fundamentals envelope for sym. Never raises."""
     sym = sanitize_sym(sym) or str(sym)
@@ -179,10 +219,7 @@ def fundamentals(sym):
         prof = profile_for(sym)
         out["profile"] = dict(prof) if prof else {"available": False,
                                                    "note": "no local description for this ticker"}
-        try:
-            out["metrics"] = fetch_yahoo_metrics(sym)
-        except Exception as e:  # noqa: BLE001 - belt and braces
-            out["metrics"] = {"available": False, "reason": type(e).__name__}
+        out["metrics"] = _local_metrics(sym, stats)
     else:
         out["profile"] = {"available": False,
                            "note": f"non-equity ({cat}): no corporate fundamentals by design"}
