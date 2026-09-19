@@ -63,5 +63,9 @@ def earnings(symbols, date_from=None, date_to=None, limit=50):
         items.sort(key=lambda r: (r["date"], r["symbol"]))
     except Exception as e:  # noqa: BLE001 - envelope must survive any drift
         return {"ok": False, "items": [], "error": type(e).__name__}
+    if not items:
+        return {"ok": True, "kind": "earnings", "items": [], "status": "empty",
+                "note": "no upcoming earnings dates resolved (yahoo best-effort)",
+                "stale": True, "computed_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     return {"ok": True, "kind": "earnings", "items": items,
             "stale": not bool(items), "computed_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}

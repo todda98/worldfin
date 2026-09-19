@@ -66,9 +66,20 @@ def _cci(c, n=20):
     return None if md == 0 else round((c[-1] - ma) / (0.015 * md), 1)
 
 
-def obos(sym):
+THRESHOLDS = {
+    "rsi14": {"overbought": 70, "oversold": 30},
+    "stoch_k": {"overbought": 80, "oversold": 20},
+    "stoch_d": {"overbought": 80, "oversold": 20},
+    "cci20": {"overbought": 150, "oversold": -150},
+    "williams_r": {"overbought": -80, "oversold": -20},
+}
+
+_RANGES = {"3M": 63, "6M": 126, "1Y": 252}
+
+
+def obos(sym, range_key=None):
     """Composite OBOS verdict for sym from local history. Never raises."""
-    c = _closes(sym)
+    c = _closes(sym, limit=_RANGES.get(range_key or "6M", 260))
     if len(c) < 35:
         return {"available": False, "reason": "insufficient_history", "verdict": None}
     k1, d1 = _stoch(c)
@@ -80,13 +91,13 @@ def obos(sym):
             continue
         total += 1
         if name == "williams_r":
-            if v <= -80:
+            if v <= THRESHOLDS["williams_r"]["overbought"]:
                 votes += 1
-            elif v >= -20:
+            elif v >= THRESHOLDS["williams_r"]["oversold"]:
                 votes -= 1
         else:
-            ob = {"rsi14": 70, "stoch_k": 80, "stoch_d": 80, "cci20": 150}[name]
-            os_ = {"rsi14": 30, "stoch_k": 20, "stoch_d": 20, "cci20": -150}[name]
+            ob = THRESHOLDS[name]["overbought"]
+            os_ = THRESHOLDS[name]["oversold"]
             if v >= ob:
                 votes += 1
             elif v <= os_:

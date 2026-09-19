@@ -14,11 +14,31 @@ _UA = {"User-Agent": "worldfin/1.0 (local research)", "Accept": "*/*"}
 
 
 def _get(url, timeout=15):
+    """HTTP seam -> bytes|None. Browser UA + bounded retries via the shared util."""
     try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers=_UA), timeout=timeout) as r:
-            return r.read()
+        from services._util import retry_get
+        r = retry_get(url, headers={"Accept": "*/*"}, timeout=timeout)
+        if getattr(r, "status_code", 200) >= 400:
+            return None
+        return r.content
     except Exception:
         return None
+
+
+def _xml_root(raw):
+    """Parse XML bytes tolerating stray leading PI/prolog noise; None on failure."""
+    try:
+        return ET.fromstring(raw)
+    except Exception:
+        pass
+    try:
+        s = raw.decode("utf-8", "replace")
+        m = re.search(r"<[A-Za-z_]", s)
+        if m and m.start() > 0:
+            return ET.fromstring(s[m.start():])
+    except Exception:
+        pass
+    return None
 
 
 def _cache_get(path, ttl):
@@ -89,9 +109,8 @@ def insider_pull(sym, days=90):
         if xmlb is None:
             errs.append(acc)
             continue
-        try:
-            root = ET.fromstring(xmlb)
-        except Exception:
+        root = _xml_root(xmlb)
+        if root is None:
             errs.append(acc)
             continue
         for t in root.iter("transaction"):

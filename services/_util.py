@@ -93,6 +93,10 @@ def classify_http_error(e) -> PullerError:
     return PullerError("parse", f"{e.__class__.__name__}: {e}")
 
 
+_BROWSER_UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+               "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36")
+
+
 def retry_get(url, *, retries=3, backoff=1.0, timeout=25, headers=None, params=None):
     """requests.get with bounded retries + exponential backoff on transient failures.
 
@@ -103,7 +107,10 @@ def retry_get(url, *, retries=3, backoff=1.0, timeout=25, headers=None, params=N
     for attempt in range(retries):
         try:
             import requests as _rq
-            return _rq.get(url, headers=headers, params=params, timeout=timeout)
+            h = dict(headers or {})
+            h.setdefault("User-Agent", _BROWSER_UA)
+            h.setdefault("Accept-Language", "en-US,en;q=0.9")
+            return _rq.get(url, headers=h, params=params, timeout=timeout)
         except Exception as e:  # noqa: BLE001 - classified below
             last = e
             if not _transient(e) or attempt == retries - 1:

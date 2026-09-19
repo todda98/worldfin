@@ -146,15 +146,32 @@ def obos_screen(rsi_min=None, rsi_max=None, limit=50):
     return {"ok": True, "rows": rows[:max(1, lim)], "meta": {}}
 
 
+_PROFILES = REPO / "services" / "web" / "company_profiles.json"
+
+
+def _profiles():
+    try:
+        return json.loads(_PROFILES.read_text()) or {}
+    except Exception:
+        return {}
+
+
+def _profile(sym):
+    p = _profiles().get(str(sym))
+    return p if isinstance(p, dict) else {}
+
+
 def rankings():
     groups = {}
-    for sym in universe():
+    profs = _profiles()
+    for sym in set(universe()) | set(profs):
         f = _fund(sym) or {}
+        prof = _profile(sym)
         closes = _closes(sym)
         price = round(closes[-1], 2) if closes else None
         chg = round((closes[-1]/closes[-2] - 1)*100, 2) if closes and len(closes) > 1 else None
-        for key in (f.get("sector"), f.get("industry")):
-            if not key:
+        for key in (prof.get("sector") or f.get("sector"), prof.get("industry") or f.get("industry")):
+            if not key or str(key).strip().lower() == "none":
                 continue
             groups.setdefault(str(key), []).append({"sym": sym, "price": price, "chg_pct_1d": chg})
     out = [{"name": k, "n_symbols": len(v), "symbols": v} for k, v in sorted(groups.items())]
