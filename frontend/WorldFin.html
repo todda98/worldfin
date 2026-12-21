@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="WorldFin" />
 <meta name="theme-color" content="#08090b" />
 <title>WorldFin — Institutional &amp; Quantitative Financial Analysis Terminal</title>
-<meta name="description" content="WorldFin (worldfin.space): terminale quantitativo pubblico per l'analisi finanziaria. Fair Value DCF multi-modello, Smart Money Concepts (SMC), stagionalità a 10 anni, solidità Altman/Piotroski, trade del Congresso USA e AI BYOK." />
+<meta name="description" content="WorldFin (worldfin.space): self-hosted quantitative financial terminal. Multi-model DCF Fair Value, Smart Money Concepts (SMC), 10-year seasonality, Altman Z / Piotroski F / Beneish M solidity, US Congress stock trades, UCITS FIRE Monte Carlo, and grounded BYOK AI." />
 <meta name="keywords" content="WorldFin, worldfin.space, quantitative finance, fair value DCF, Smart Money Concepts, stock seasonality, Altman Z-score, Piotroski F-score, Nancy Pelosi stock trades, macro yield curve" />
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
 <link rel="canonical" href="https://worldfin.space/" />
@@ -3587,8 +3587,8 @@
                   <div style="font-size:11px; color:var(--text-3);" data-i18n="settings_lang_sub">Interfaccia &amp; terminologia</div>
                 </div>
                 <div class="segmented" id="setting-lang-segmented" style="display:flex; flex-wrap:wrap; gap:3px; max-width:280px; justify-content:flex-end;">
-                  <button type="button" class="active" data-lang="IT" title="Italiano">🇮🇹 IT</button>
-                  <button type="button" data-lang="EN" title="English">🇬🇧 EN</button>
+                  <button type="button" class="active" data-lang="EN" title="English">🇬🇧 EN</button>
+                  <button type="button" data-lang="IT" title="Italiano">🇮🇹 IT</button>
                   <button type="button" data-lang="ES" title="Español">🇪🇸 ES</button>
                   <button type="button" data-lang="FR" title="Français">🇫🇷 FR</button>
                   <button type="button" data-lang="DE" title="Deutsch">🇩🇪 DE</button>
@@ -7128,9 +7128,10 @@ var I18N = {
 window.I18N = I18N;
 
 function applyLanguage(lang){
-  lang = (lang || localStorage.getItem('wf_lang') || 'IT').toUpperCase();
-  if (!I18N[lang]) lang = 'IT';
+  lang = (lang || localStorage.getItem('wf_lang') || 'EN').toUpperCase();
+  if (!I18N[lang]) lang = 'EN';
   window.__currentLang = lang;
+  document.documentElement.lang = lang.toLowerCase();
   var dict = I18N[lang];
 
   // 1. Elements with data-i18n
@@ -7280,7 +7281,7 @@ function applyLanguage(lang){
   var tvLocales = {
     'IT': 'it', 'EN': 'en', 'ES': 'es', 'FR': 'fr', 'DE': 'de_DE', 'ZH': 'zh_CN', 'JA': 'ja', 'PT': 'pt_BR'
   };
-  var tvLoc = tvLocales[lang] || 'it';
+  var tvLoc = tvLocales[lang] || 'en';
   if (window.__tvLocale !== tvLoc){
     window.__tvLocale = tvLoc;
     window.__lastTVChartSym = '';
@@ -7319,7 +7320,7 @@ function loadSettings(){
   var theme = localStorage.getItem('wf_theme') || 'dark';
   applyTheme(theme, false);
 
-  var lang = (localStorage.getItem('wf_lang') || 'IT').toUpperCase();
+  var lang = (localStorage.getItem('wf_lang') || 'EN').toUpperCase();
   var langBtns = document.querySelectorAll('#setting-lang-segmented button');
   langBtns.forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-lang') === lang); });
   applyLanguage(lang);
@@ -7365,7 +7366,7 @@ function saveSettings(){
   applyTheme(theme, true);
 
   var activeLangBtn = document.querySelector('#setting-lang-segmented button.active');
-  var lang = activeLangBtn ? activeLangBtn.getAttribute('data-lang') : 'IT';
+  var lang = activeLangBtn ? activeLangBtn.getAttribute('data-lang') : 'EN';
   localStorage.setItem('wf_lang', lang);
   applyLanguage(lang);
 
@@ -7411,9 +7412,9 @@ function saveSettings(){
 
   var toast = document.getElementById('settings-toast');
   if (toast){
-    var curD = I18N[lang] || I18N.IT;
+    var curD = I18N[lang] || I18N.EN;
     var msg = toast.querySelector('span');
-    if (msg) msg.textContent = curD.settings_toast_saved || 'Impostazioni salvate con successo! Le nuove preferenze sono attive.';
+    if (msg) msg.textContent = curD.settings_toast_saved || 'Settings saved successfully! Your new preferences are active.';
     toast.style.display = 'flex';
     clearTimeout(window.__settingsToastTimer);
     window.__settingsToastTimer = setTimeout(function(){ toast.style.display = 'none'; }, 3200);
@@ -7435,13 +7436,13 @@ function resetSettings(){
   window.__lastInstSym = '';
   window.__lastTVChartSym = '';
   loadSettings();
-  applyLanguage('IT');
+  applyLanguage('EN');
   if (typeof _instHeader === 'function') _instHeader('AMD', 'AMD');
   if (typeof _instQuote === 'function') _instQuote('AMD');
   if (typeof _renderTradingViewChart === 'function') _renderTradingViewChart('AMD');
   var toast = document.getElementById('settings-toast');
   if (toast){
-    toast.querySelector('span').textContent = (I18N.IT && I18N.IT.settings_toast_reset) || 'Impostazioni ripristinate ai valori predefiniti!';
+    toast.querySelector('span').textContent = (I18N.EN && I18N.EN.settings_toast_reset) || 'Settings reset to defaults!';
     toast.style.display = 'flex';
     setTimeout(function(){ toast.style.display = 'none'; }, 3000);
   }
@@ -9330,7 +9331,7 @@ function _renderTradingViewChart(sym){
   var sBadge = document.getElementById('tv-chart-symbol-badge');
   if (sBadge) sBadge.textContent = tvSym;
 
-  var curLocale = window.__tvLocale || 'it';
+  var curLocale = window.__tvLocale || 'en';
   if (window.__lastTVChartSym === tvSym && window.__lastTVChartLocale === curLocale && el.querySelector('iframe')){
     return;
   }
