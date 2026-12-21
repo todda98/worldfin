@@ -1,0 +1,64 @@
+# ---- secrets / credentials (NEVER commit) ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# ---- runtime / logs / local data lake ----
+logs/
+logs_*
+*.log
+._*
+lake/
+lake/**/*.parquet
+lake/**/*.json
+lake/**/*.zip
+lake/**/*.tmp
+lake/**/*.db
+lake/**/*.db-*
+*.sqlite
+*.sqlite3
+
+# ---- local binaries & personal host scripts ----
+bin/
+launchers/
+autostart.ps1
+autostart.vbs
+autostart_watchdog.ps1
+launch_watchdog_silent.vbs
+launch_web.ps1
+restart.sh
+start_tunnel.bat
+start_tunnel.ps1
+fix_tunnel.ps1
+google*.html
+frontend/google*.html
+SECURITY_AUDIT_REPORT.md
+services/watchdog_daemon.py
+services/momentum_daemon.py
+services/worldfin_momentum_engine.py
+services/etoro_executor.py
+services/momentum_bot.py
+services/connect_telegram.py
+services/sync_precision_data.py
+
+# ---- cache / build / IDE ----
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+.pytest_cache/
+node_modules/
+*.BAK.html
+*.bak
+
+# ---- local research / scratch files ----
+/_*.py
+/_*.js
+/_*.json
+_tfmeta/
+_timesfm_fc.json
+sweep*.py

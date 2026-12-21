@@ -1,0 +1,19 @@
+# Later phases. P0/P1 run without Docker via run_local.py.
+services:
+  ingestion:
+    build: {context: .., dockerfile: compose/Dockerfile}
+    command: uvicorn services.ingestion.app:app --host 0.0.0.0 --port 8001
+    environment: [PYTHONPATH=., WORLDFIN_LAKE=/lake]
+    volumes: [../lake:/lake]
+  analytics:
+    build: {context: .., dockerfile: compose/Dockerfile}
+    command: uvicorn services.analytics.app:app --host 0.0.0.0 --port 8002
+    environment: [PYTHONPATH=., WORLDFIN_LAKE=/lake]
+    volumes: [../lake:/lake]
+  web:
+    build: {context: .., dockerfile: compose/Dockerfile}
+    command: uvicorn services.web.app:app --host 0.0.0.0 --port 8003
+    environment: [PYTHONPATH=., WORLDFIN_LAKE=/lake, WORLDFIN_ANALYTICS=http://analytics:8002]
+    ports: ["8003:8003"]
+    volumes: [../lake:/lake]
+# timesfm + ollama (GPU) join in P2+ as separate services on the V100 host.

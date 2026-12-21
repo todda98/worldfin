@@ -1,0 +1,1164 @@
+{
+  "AAPL": {
+    "name": "Apple Inc.",
+    "sector": "Technology",
+    "description": "Consumer electronics, software and services company: iPhone hardware franchise plus a growing recurring-revenue services segment (App Store, iCloud, Apple Music, ads). Earnings driven by unit cycles in North America/China/Europe and services attach rates.",
+    "industry": "Consumer Electronics",
+    "market": "USA"
+  },
+  "MSFT": {
+    "name": "Microsoft Corp.",
+    "sector": "Technology",
+    "description": "Enterprise software and cloud: Windows, Office/Microsoft 365, Azure, GitHub/LinkedIn, gaming (Xbox). Recurring licensing + cloud consumption mix; hyperscaler capex cycle is a key swing factor.",
+    "industry": "Software - Infrastructure",
+    "market": "USA"
+  },
+  "GOOGL": {
+    "name": "Alphabet Inc. (Class A)",
+    "sector": "Communication Services",
+    "description": "Search/YouTube advertising franchise (Google), cloud (GCP) and other-bets portfolio. Revenue is ad-cycle sensitive with growing cloud offset; regulatory exposure on search/ad-tech is a standing overhang.",
+    "industry": "Internet Content & Information",
+    "market": "USA"
+  },
+  "AMZN": {
+    "name": "Amazon.com Inc.",
+    "sector": "Consumer Cyclical",
+    "description": "E-commerce marketplace + first-party retail, AWS (largest cloud provider), advertising and logistics. Operating leverage across the parcel cycle; AWS margins dominate consolidated profitability.",
+    "industry": "Internet Retail",
+    "market": "USA"
+  },
+  "NVDA": {
+    "name": "NVIDIA Corp.",
+    "sector": "Technology",
+    "description": "Data-center GPU franchise (datacenter compute + networking), plus gaming, automotive and edge AI silicon. Revenue tracks hyperscaler/enterprise AI capex cycles with high gross margins and supply-chain concentration risk.",
+    "industry": "Semiconductors",
+    "market": "USA"
+  },
+  "TSLA": {
+    "name": "Tesla Inc.",
+    "sector": "Consumer Cyclical",
+    "description": "Electric vehicles, energy storage/solar, FSD/robotaxi autonomy roadmap and Optimus. Highly idiosyncratic: deliveries/pricing cycles, margin pressure in autos, optionality on autonomy milestones.",
+    "industry": "Auto Manufacturers",
+    "market": "USA"
+  },
+  "META": {
+    "name": "Meta Platforms Inc.",
+    "sector": "Communication Services",
+    "description": "Facebook/Instagram/WhatsApp family of apps monetized via advertising; Reality Labs (VR) is a loss-making bet. Revenue tracks ad-spend cycles and user engagement; heavy AI capex program.",
+    "industry": "Internet Content & Information",
+    "market": "USA"
+  },
+  "JPM": {
+    "name": "JPMorgan Chase & Co.",
+    "sector": "Financials",
+    "description": "Largest US bank: consumer banking, corporate/investment banking, asset management (BlackRock-adjacent scale) and payments. Net interest income vs rates; fee cycles in IB/MB are the swing factor.",
+    "industry": "Banks - Diversified",
+    "market": "USA"
+  },
+  "XOM": {
+    "name": "Exxon Mobil Corp.",
+    "sector": "Energy",
+    "description": "Integrated upstream/downstream oil & gas with US shale (Permian) and Guyana growth; LNG expansion underway. Directly levered to crude/natural-gas price levels and refining cracks.",
+    "industry": "Oil & Gas Integrated",
+    "market": "USA"
+  },
+  "JNJ": {
+    "name": "Johnson & Johnson",
+    "sector": "Healthcare",
+    "description": "Pharmaceuticals (incl. immunology/oncology), medical technology and consumer health; defensive dividend profile with litigation overhang on legacy products.",
+    "industry": "Drug Manufacturers - General",
+    "market": "USA"
+  },
+  "WMT": {
+    "name": "Walmart Inc.",
+    "sector": "Consumer Defensive",
+    "description": "Largest US grocery/general-merchandise retailer plus Sam's Club; e-commerce and international (Mexico/India) growth. Defensive basket exposure to consumer inflation and trade costs.",
+    "industry": "Discount Stores",
+    "market": "USA"
+  },
+  "V": {
+    "name": "Visa Inc.",
+    "sector": "Financials",
+    "description": "Global payments network (cards + digital rails): interchange/fee revenue on transaction volume, low leverage to credit cycle but exposed to consumer spending volumes and card-network regulation.",
+    "industry": "Credit Services",
+    "market": "USA"
+  },
+  "PG": {
+    "name": "Procter & Gamble Co.",
+    "sector": "Consumer Defensive",
+    "description": "Branded household/personal-care portfolio (Pampers, Gillette, Tide). Defensive staples exposure; volume-driven with pricing power used to offset input costs.",
+    "industry": "Household & Personal Products",
+    "market": "USA"
+  },
+  "HD": {
+    "name": "The Home Depot Inc.",
+    "sector": "Consumer Cyclical",
+    "description": "Largest US building-products retailer: pro contractors + DIY homeownership cycle, housing turnover and construction activity are the demand drivers.",
+    "industry": "Home Improvement Retail",
+    "market": "USA"
+  },
+  "KO": {
+    "name": "The Coca-Cola Co.",
+    "sector": "Consumer Defensive",
+    "description": "Global non-alcoholic beverages franchise (bottling partners). Defensive staples exposure; FX mix and input costs are the main margin variables.",
+    "industry": "Beverages - Non-Alcoholic",
+    "market": "USA"
+  },
+  "DIS": {
+    "name": "The Walt Disney Co.",
+    "sector": "Communication Services",
+    "description": "Linear/cable TV, parks/experiences, sports (ESPN) and streaming (Disney+). Parks volumes are the margin anchor; streaming still path-to-profit.",
+    "industry": "Entertainment",
+    "market": "USA"
+  },
+  "AVGO": {
+    "name": "Broadcom Inc.",
+    "sector": "Technology",
+    "industry": "Semiconductors",
+    "market": "USA"
+  },
+  "ADBE": {
+    "name": "Adobe Inc.",
+    "sector": "Technology",
+    "industry": "Software - Infrastructure",
+    "market": "USA"
+  },
+  "AMD": {
+    "name": "Advanced Micro Devices",
+    "sector": "Technology",
+    "industry": "Semiconductors",
+    "market": "USA"
+  },
+  "QCOM": {
+    "name": "QUALCOMM Inc.",
+    "sector": "Technology",
+    "industry": "Semiconductors",
+    "market": "USA"
+  },
+  "INTC": {
+    "name": "Intel Corp.",
+    "sector": "Technology",
+    "industry": "Semiconductors",
+    "market": "USA"
+  },
+  "TSM": {
+    "name": "Taiwan Semiconductor",
+    "sector": "Technology",
+    "industry": "Semiconductors",
+    "market": "Asia"
+  },
+  "ASML": {
+    "name": "ASML Holding N.V.",
+    "sector": "Technology",
+    "industry": "Semiconductor Equipment",
+    "market": "Europe"
+  },
+  "ARM": {
+    "name": "Arm Holdings plc",
+    "sector": "Technology",
+    "industry": "Semiconductors",
+    "market": "Europe"
+  },
+  "PLTR": {
+    "name": "Palantir Technologies",
+    "sector": "Technology",
+    "industry": "Software - Infrastructure",
+    "market": "USA"
+  },
+  "SMCI": {
+    "name": "Super Micro Computer",
+    "sector": "Technology",
+    "industry": "Computer Hardware",
+    "market": "USA"
+  },
+  "CRM": {
+    "name": "Salesforce, Inc.",
+    "sector": "Technology",
+    "industry": "Software - Application",
+    "market": "USA"
+  },
+  "ORCL": {
+    "name": "Oracle Corp.",
+    "sector": "Technology",
+    "industry": "Software - Infrastructure",
+    "market": "USA"
+  },
+  "GOOG": {
+    "name": "Alphabet Inc. (Class C)",
+    "sector": "Communication Services",
+    "industry": "Internet Content & Information",
+    "market": "USA"
+  },
+  "NFLX": {
+    "name": "Netflix Inc.",
+    "sector": "Communication Services",
+    "industry": "Entertainment",
+    "market": "USA"
+  },
+  "T": {
+    "name": "AT&T Inc.",
+    "sector": "Communication Services",
+    "industry": "Telecom Services",
+    "market": "USA"
+  },
+  "TMUS": {
+    "name": "T-Mobile US, Inc.",
+    "sector": "Communication Services",
+    "industry": "Telecom Services",
+    "market": "USA"
+  },
+  "VZ": {
+    "name": "Verizon Communications",
+    "sector": "Communication Services",
+    "industry": "Telecom Services",
+    "market": "USA"
+  },
+  "MCD": {
+    "name": "McDonald's Corp.",
+    "sector": "Consumer Cyclical",
+    "industry": "Restaurants",
+    "market": "USA"
+  },
+  "NKE": {
+    "name": "NIKE Inc.",
+    "sector": "Consumer Cyclical",
+    "industry": "Footwear & Accessories",
+    "market": "USA"
+  },
+  "SBUX": {
+    "name": "Starbucks Corp.",
+    "sector": "Consumer Cyclical",
+    "industry": "Restaurants",
+    "market": "USA"
+  },
+  "F": {
+    "name": "Ford Motor Co.",
+    "sector": "Consumer Cyclical",
+    "industry": "Auto Manufacturers",
+    "market": "USA"
+  },
+  "UBER": {
+    "name": "Uber Technologies",
+    "sector": "Consumer Cyclical",
+    "industry": "Software - Application",
+    "market": "USA"
+  },
+  "BKNG": {
+    "name": "Booking Holdings",
+    "sector": "Consumer Cyclical",
+    "industry": "Travel Services",
+    "market": "USA"
+  },
+  "LLY": {
+    "name": "Eli Lilly and Co.",
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - General",
+    "market": "USA"
+  },
+  "UNH": {
+    "name": "UnitedHealth Group",
+    "sector": "Healthcare",
+    "industry": "Healthcare Plans",
+    "market": "USA"
+  },
+  "ABBV": {
+    "name": "AbbVie Inc.",
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - General",
+    "market": "USA"
+  },
+  "MRK": {
+    "name": "Merck & Co., Inc.",
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - General",
+    "market": "USA"
+  },
+  "PFE": {
+    "name": "Pfizer Inc.",
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - General",
+    "market": "USA"
+  },
+  "VRTX": {
+    "name": "Vertex Pharmaceuticals",
+    "sector": "Healthcare",
+    "industry": "Biotechnology",
+    "market": "USA"
+  },
+  "TMO": {
+    "name": "Thermo Fisher Scientific",
+    "sector": "Healthcare",
+    "industry": "Diagnostics & Research",
+    "market": "USA"
+  },
+  "MA": {
+    "name": "Mastercard Inc.",
+    "sector": "Financials",
+    "industry": "Credit Services",
+    "market": "USA"
+  },
+  "BAC": {
+    "name": "Bank of America Corp.",
+    "sector": "Financials",
+    "industry": "Banks - Diversified",
+    "market": "USA"
+  },
+  "WFC": {
+    "name": "Wells Fargo & Co.",
+    "sector": "Financials",
+    "industry": "Banks - Diversified",
+    "market": "USA"
+  },
+  "MS": {
+    "name": "Morgan Stanley",
+    "sector": "Financials",
+    "industry": "Capital Markets",
+    "market": "USA"
+  },
+  "GS": {
+    "name": "Goldman Sachs Group",
+    "sector": "Financials",
+    "industry": "Capital Markets",
+    "market": "USA"
+  },
+  "BLK": {
+    "name": "BlackRock, Inc.",
+    "sector": "Financials",
+    "industry": "Asset Management",
+    "market": "USA"
+  },
+  "PYPL": {
+    "name": "PayPal Holdings",
+    "sector": "Financials",
+    "industry": "Credit Services",
+    "market": "USA"
+  },
+  "COST": {
+    "name": "Costco Wholesale Corp.",
+    "sector": "Consumer Defensive",
+    "industry": "Discount Stores",
+    "market": "USA"
+  },
+  "PEP": {
+    "name": "PepsiCo, Inc.",
+    "sector": "Consumer Defensive",
+    "industry": "Beverages - Non-Alcoholic",
+    "market": "USA"
+  },
+  "PM": {
+    "name": "Philip Morris International",
+    "sector": "Consumer Defensive",
+    "industry": "Tobacco",
+    "market": "USA"
+  },
+  "CVX": {
+    "name": "Chevron Corp.",
+    "sector": "Energy",
+    "industry": "Oil & Gas Integrated",
+    "market": "USA"
+  },
+  "COP": {
+    "name": "ConocoPhillips",
+    "sector": "Energy",
+    "industry": "Oil & Gas E&P",
+    "market": "USA"
+  },
+  "SLB": {
+    "name": "SLB (Schlumberger)",
+    "sector": "Energy",
+    "industry": "Oil & Gas Equipment & Services",
+    "market": "USA"
+  },
+  "EOG": {
+    "name": "EOG Resources",
+    "sector": "Energy",
+    "industry": "Oil & Gas E&P",
+    "market": "USA"
+  },
+  "GE": {
+    "name": "GE Aerospace",
+    "sector": "Industrials",
+    "industry": "Aerospace & Defense",
+    "market": "USA"
+  },
+  "CAT": {
+    "name": "Caterpillar Inc.",
+    "sector": "Industrials",
+    "industry": "Farm & Heavy Construction Machinery",
+    "market": "USA"
+  },
+  "BA": {
+    "name": "The Boeing Co.",
+    "sector": "Industrials",
+    "industry": "Aerospace & Defense",
+    "market": "USA"
+  },
+  "UNP": {
+    "name": "Union Pacific Corp.",
+    "sector": "Industrials",
+    "industry": "Railroads",
+    "market": "USA"
+  },
+  "HON": {
+    "name": "Honeywell International",
+    "sector": "Industrials",
+    "industry": "Conglomerates",
+    "market": "USA"
+  },
+  "RTX": {
+    "name": "RTX Corp.",
+    "sector": "Industrials",
+    "industry": "Aerospace & Defense",
+    "market": "USA"
+  },
+  "LIN": {
+    "name": "Linde plc",
+    "sector": "Basic Materials",
+    "industry": "Specialty Chemicals",
+    "market": "Europe"
+  },
+  "APD": {
+    "name": "Air Products and Chemicals",
+    "sector": "Basic Materials",
+    "industry": "Specialty Chemicals",
+    "market": "USA"
+  },
+  "SHW": {
+    "name": "Sherwin-Williams Co.",
+    "sector": "Basic Materials",
+    "industry": "Specialty Chemicals",
+    "market": "USA"
+  },
+  "FCX": {
+    "name": "Freeport-McMoRan Inc.",
+    "sector": "Basic Materials",
+    "industry": "Copper",
+    "market": "USA"
+  },
+  "NEM": {
+    "name": "Newmont Corp.",
+    "sector": "Basic Materials",
+    "industry": "Gold",
+    "market": "USA"
+  },
+  "PLD": {
+    "name": "Prologis, Inc.",
+    "sector": "Real Estate",
+    "industry": "REIT - Industrial",
+    "market": "USA"
+  },
+  "AMT": {
+    "name": "American Tower Corp.",
+    "sector": "Real Estate",
+    "industry": "REIT - Specialty",
+    "market": "USA"
+  },
+  "EQIX": {
+    "name": "Equinix, Inc.",
+    "sector": "Real Estate",
+    "industry": "REIT - Specialty",
+    "market": "USA"
+  },
+  "CCI": {
+    "name": "Crown Castle Inc.",
+    "sector": "Real Estate",
+    "industry": "REIT - Specialty",
+    "market": "USA"
+  },
+  "SPG": {
+    "name": "Simon Property Group",
+    "sector": "Real Estate",
+    "industry": "REIT - Retail",
+    "market": "USA"
+  },
+  "NEE": {
+    "name": "NextEra Energy, Inc.",
+    "sector": "Utilities",
+    "industry": "Utilities - Regulated Electric",
+    "market": "USA"
+  },
+  "SO": {
+    "name": "The Southern Co.",
+    "sector": "Utilities",
+    "industry": "Utilities - Regulated Electric",
+    "market": "USA"
+  },
+  "DUK": {
+    "name": "Duke Energy Corp.",
+    "sector": "Utilities",
+    "industry": "Utilities - Regulated Electric",
+    "market": "USA"
+  },
+  "CEG": {
+    "name": "Constellation Energy",
+    "sector": "Utilities",
+    "industry": "Utilities - Renewable",
+    "market": "USA"
+  },
+  "SRE": {
+    "name": "Sempra",
+    "sector": "Utilities",
+    "industry": "Utilities - Diversified",
+    "market": "USA"
+  },
+  "VRT": {
+    "name": "Vertiv Holdings Co",
+    "sector": "Industrials",
+    "industry": "Electrical Equipment & Parts",
+    "market": "USA"
+  },
+  "TS": {
+    "name": "Tenaris S.A.",
+    "sector": "Energy",
+    "industry": "Oil & Gas Equipment & Services",
+    "market": "Europa"
+  },
+  "NOV": {
+    "name": "NOV Inc.",
+    "sector": "Energy",
+    "industry": "Oil & Gas Equipment & Services",
+    "market": "USA"
+  },
+  "CSCO": {
+    "name": "Cisco Systems",
+    "sector": "Technology",
+    "industry": "Communication Equipment",
+    "market": "USA"
+  },
+  "TXN": {
+    "name": "Texas Instruments",
+    "sector": "Technology",
+    "industry": "Semiconductors",
+    "market": "USA"
+  },
+  "AMAT": {
+    "name": "Applied Materials",
+    "sector": "Technology",
+    "industry": "Semiconductor Equipment",
+    "market": "USA"
+  },
+  "LRCX": {
+    "name": "Lam Research",
+    "sector": "Technology",
+    "industry": "Semiconductor Equipment",
+    "market": "USA"
+  },
+  "PANW": {
+    "name": "Palo Alto Networks",
+    "sector": "Technology",
+    "industry": "Software - Infrastructure",
+    "market": "USA"
+  },
+  "SNPS": {
+    "name": "Synopsys Inc.",
+    "sector": "Technology",
+    "industry": "Software - Infrastructure",
+    "market": "USA"
+  },
+  "CDNS": {
+    "name": "Cadence Design Systems",
+    "sector": "Technology",
+    "industry": "Software - Application",
+    "market": "USA"
+  },
+  "CRWD": {
+    "name": "CrowdStrike Holdings",
+    "sector": "Technology",
+    "industry": "Software - Infrastructure",
+    "market": "USA"
+  },
+  "NOW": {
+    "name": "ServiceNow Inc.",
+    "sector": "Technology",
+    "industry": "Software - Application",
+    "market": "USA"
+  },
+  "IBM": {
+    "name": "International Business Machines",
+    "sector": "Technology",
+    "industry": "Information Technology Services",
+    "market": "USA"
+  },
+  "ADSK": {
+    "name": "Autodesk Inc.",
+    "sector": "Technology",
+    "industry": "Software - Application",
+    "market": "USA"
+  },
+  "FTNT": {
+    "name": "Fortinet Inc.",
+    "sector": "Technology",
+    "industry": "Software - Infrastructure",
+    "market": "USA"
+  },
+  "ANET": {
+    "name": "Arista Networks",
+    "sector": "Technology",
+    "industry": "Computer Hardware",
+    "market": "USA"
+  },
+  "MU": {
+    "name": "Micron Technology",
+    "sector": "Technology",
+    "industry": "Semiconductors",
+    "market": "USA"
+  },
+  "KLAC": {
+    "name": "KLA Corporation",
+    "sector": "Technology",
+    "industry": "Semiconductor Equipment",
+    "market": "USA"
+  },
+  "SAP": {
+    "name": "SAP SE",
+    "sector": "Technology",
+    "industry": "Software - Application",
+    "market": "Europa"
+  },
+  "CMCSA": {
+    "name": "Comcast Corp.",
+    "sector": "Communication Services",
+    "industry": "Telecom Services",
+    "market": "USA"
+  },
+  "WBD": {
+    "name": "Warner Bros. Discovery",
+    "sector": "Communication Services",
+    "industry": "Entertainment",
+    "market": "USA"
+  },
+  "SPOT": {
+    "name": "Spotify Technology",
+    "sector": "Communication Services",
+    "industry": "Internet Content & Information",
+    "market": "Europa"
+  },
+  "EA": {
+    "name": "Electronic Arts",
+    "sector": "Communication Services",
+    "industry": "Electronic Gaming & Multimedia",
+    "market": "USA"
+  },
+  "TTWO": {
+    "name": "Take-Two Interactive",
+    "sector": "Communication Services",
+    "industry": "Electronic Gaming & Multimedia",
+    "market": "USA"
+  },
+  "OMC": {
+    "name": "Omnicom Group",
+    "sector": "Communication Services",
+    "industry": "Advertising Agencies",
+    "market": "USA"
+  },
+  "PINS": {
+    "name": "Pinterest Inc.",
+    "sector": "Communication Services",
+    "industry": "Internet Content & Information",
+    "market": "USA"
+  },
+  "NTES": {
+    "name": "NetEase Inc.",
+    "sector": "Communication Services",
+    "industry": "Electronic Gaming & Multimedia",
+    "market": "Asia"
+  },
+  "ABNB": {
+    "name": "Airbnb Inc.",
+    "sector": "Consumer Cyclical",
+    "industry": "Travel Services",
+    "market": "USA"
+  },
+  "LOW": {
+    "name": "Lowe's Companies",
+    "sector": "Consumer Cyclical",
+    "industry": "Home Improvement Retail",
+    "market": "USA"
+  },
+  "TJX": {
+    "name": "TJX Companies",
+    "sector": "Consumer Cyclical",
+    "industry": "Apparel Retail",
+    "market": "USA"
+  },
+  "LULU": {
+    "name": "Lululemon Athletica",
+    "sector": "Consumer Cyclical",
+    "industry": "Apparel Retail",
+    "market": "USA"
+  },
+  "MAR": {
+    "name": "Marriott International",
+    "sector": "Consumer Cyclical",
+    "industry": "Lodging",
+    "market": "USA"
+  },
+  "HLT": {
+    "name": "Hilton Worldwide",
+    "sector": "Consumer Cyclical",
+    "industry": "Lodging",
+    "market": "USA"
+  },
+  "RACE": {
+    "name": "Ferrari N.V.",
+    "sector": "Consumer Cyclical",
+    "industry": "Auto Manufacturers",
+    "market": "Europa"
+  },
+  "GM": {
+    "name": "General Motors",
+    "sector": "Consumer Cyclical",
+    "industry": "Auto Manufacturers",
+    "market": "USA"
+  },
+  "ROST": {
+    "name": "Ross Stores",
+    "sector": "Consumer Cyclical",
+    "industry": "Apparel Retail",
+    "market": "USA"
+  },
+  "ORLY": {
+    "name": "O'Reilly Automotive",
+    "sector": "Consumer Cyclical",
+    "industry": "Specialty Retail",
+    "market": "USA"
+  },
+  "MDLZ": {
+    "name": "Mondelez International",
+    "sector": "Consumer Defensive",
+    "industry": "Confectioners",
+    "market": "USA"
+  },
+  "CL": {
+    "name": "Colgate-Palmolive",
+    "sector": "Consumer Defensive",
+    "industry": "Household & Personal Products",
+    "market": "USA"
+  },
+  "KMB": {
+    "name": "Kimberly-Clark",
+    "sector": "Consumer Defensive",
+    "industry": "Household & Personal Products",
+    "market": "USA"
+  },
+  "MNST": {
+    "name": "Monster Beverage",
+    "sector": "Consumer Defensive",
+    "industry": "Beverages - Non-Alcoholic",
+    "market": "USA"
+  },
+  "GIS": {
+    "name": "General Mills",
+    "sector": "Consumer Defensive",
+    "industry": "Packaged Foods",
+    "market": "USA"
+  },
+  "STZ": {
+    "name": "Constellation Brands",
+    "sector": "Consumer Defensive",
+    "industry": "Beverages - Wineries & Distilleries",
+    "market": "USA"
+  },
+  "K": {
+    "name": "Kellanova",
+    "sector": "Consumer Defensive",
+    "industry": "Packaged Foods",
+    "market": "USA"
+  },
+  "NESN": {
+    "name": "Nestle S.A.",
+    "sector": "Consumer Defensive",
+    "industry": "Packaged Foods",
+    "market": "Europa"
+  },
+  "AXP": {
+    "name": "American Express",
+    "sector": "Financials",
+    "industry": "Credit Services",
+    "market": "USA"
+  },
+  "SPGI": {
+    "name": "S&P Global Inc.",
+    "sector": "Financials",
+    "industry": "Financial Data & Stock Exchanges",
+    "market": "USA"
+  },
+  "C": {
+    "name": "Citigroup Inc.",
+    "sector": "Financials",
+    "industry": "Banks - Diversified",
+    "market": "USA"
+  },
+  "PNC": {
+    "name": "PNC Financial Services",
+    "sector": "Financials",
+    "industry": "Banks - Regional",
+    "market": "USA"
+  },
+  "USB": {
+    "name": "U.S. Bancorp",
+    "sector": "Financials",
+    "industry": "Banks - Regional",
+    "market": "USA"
+  },
+  "ICE": {
+    "name": "Intercontinental Exchange",
+    "sector": "Financials",
+    "industry": "Financial Data & Stock Exchanges",
+    "market": "USA"
+  },
+  "CME": {
+    "name": "CME Group Inc.",
+    "sector": "Financials",
+    "industry": "Financial Data & Stock Exchanges",
+    "market": "USA"
+  },
+  "CB": {
+    "name": "Chubb Limited",
+    "sector": "Financials",
+    "industry": "Insurance - Property & Casualty",
+    "market": "USA"
+  },
+  "PGR": {
+    "name": "Progressive Corp.",
+    "sector": "Financials",
+    "industry": "Insurance - Property & Casualty",
+    "market": "USA"
+  },
+  "MET": {
+    "name": "MetLife Inc.",
+    "sector": "Financials",
+    "industry": "Insurance - Life",
+    "market": "USA"
+  },
+  "AFL": {
+    "name": "Aflac Inc.",
+    "sector": "Financials",
+    "industry": "Insurance - Life",
+    "market": "USA"
+  },
+  "UBS": {
+    "name": "UBS Group AG",
+    "sector": "Financials",
+    "industry": "Banks - Diversified",
+    "market": "Europa"
+  },
+  "ISRG": {
+    "name": "Intuitive Surgical",
+    "sector": "Healthcare",
+    "industry": "Medical Instruments & Supplies",
+    "market": "USA"
+  },
+  "DHR": {
+    "name": "Danaher Corp.",
+    "sector": "Healthcare",
+    "industry": "Diagnostics & Research",
+    "market": "USA"
+  },
+  "SYK": {
+    "name": "Stryker Corp.",
+    "sector": "Healthcare",
+    "industry": "Medical Devices",
+    "market": "USA"
+  },
+  "BMY": {
+    "name": "Bristol-Myers Squibb",
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - General",
+    "market": "USA"
+  },
+  "GILD": {
+    "name": "Gilead Sciences",
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - General",
+    "market": "USA"
+  },
+  "MDT": {
+    "name": "Medtronic plc",
+    "sector": "Healthcare",
+    "industry": "Medical Devices",
+    "market": "USA"
+  },
+  "AMGN": {
+    "name": "Amgen Inc.",
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - General",
+    "market": "USA"
+  },
+  "CI": {
+    "name": "The Cigna Group",
+    "sector": "Healthcare",
+    "industry": "Healthcare Plans",
+    "market": "USA"
+  },
+  "ELV": {
+    "name": "Elevance Health",
+    "sector": "Healthcare",
+    "industry": "Healthcare Plans",
+    "market": "USA"
+  },
+  "REGN": {
+    "name": "Regeneron Pharmaceuticals",
+    "sector": "Healthcare",
+    "industry": "Biotechnology",
+    "market": "USA"
+  },
+  "NVO": {
+    "name": "Novo Nordisk",
+    "sector": "Healthcare",
+    "industry": "Biotechnology",
+    "market": "Europa"
+  },
+  "UPS": {
+    "name": "United Parcel Service",
+    "sector": "Industrials",
+    "industry": "Integrated Freight & Logistics",
+    "market": "USA"
+  },
+  "DE": {
+    "name": "Deere & Company",
+    "sector": "Industrials",
+    "industry": "Farm & Heavy Construction Machinery",
+    "market": "USA"
+  },
+  "LMT": {
+    "name": "Lockheed Martin",
+    "sector": "Industrials",
+    "industry": "Aerospace & Defense",
+    "market": "USA"
+  },
+  "ETN": {
+    "name": "Eaton Corporation",
+    "sector": "Industrials",
+    "industry": "Specialty Industrial Machinery",
+    "market": "USA"
+  },
+  "WM": {
+    "name": "Waste Management",
+    "sector": "Industrials",
+    "industry": "Waste Management",
+    "market": "USA"
+  },
+  "FDX": {
+    "name": "FedEx Corp.",
+    "sector": "Industrials",
+    "industry": "Integrated Freight & Logistics",
+    "market": "USA"
+  },
+  "EMR": {
+    "name": "Emerson Electric",
+    "sector": "Industrials",
+    "industry": "Specialty Industrial Machinery",
+    "market": "USA"
+  },
+  "GD": {
+    "name": "General Dynamics",
+    "sector": "Industrials",
+    "industry": "Aerospace & Defense",
+    "market": "USA"
+  },
+  "CSX": {
+    "name": "CSX Corp.",
+    "sector": "Industrials",
+    "industry": "Railroads",
+    "market": "USA"
+  },
+  "NSC": {
+    "name": "Norfolk Southern",
+    "sector": "Industrials",
+    "industry": "Railroads",
+    "market": "USA"
+  },
+  "OXY": {
+    "name": "Occidental Petroleum",
+    "sector": "Energy",
+    "industry": "Oil & Gas E&P",
+    "market": "USA"
+  },
+  "MPC": {
+    "name": "Marathon Petroleum",
+    "sector": "Energy",
+    "industry": "Oil & Gas Refining & Marketing",
+    "market": "USA"
+  },
+  "VLO": {
+    "name": "Valero Energy",
+    "sector": "Energy",
+    "industry": "Oil & Gas Refining & Marketing",
+    "market": "USA"
+  },
+  "PSX": {
+    "name": "Phillips 66",
+    "sector": "Energy",
+    "industry": "Oil & Gas Refining & Marketing",
+    "market": "USA"
+  },
+  "HES": {
+    "name": "Hess Corporation",
+    "sector": "Energy",
+    "industry": "Oil & Gas E&P",
+    "market": "USA"
+  },
+  "KMI": {
+    "name": "Kinder Morgan",
+    "sector": "Energy",
+    "industry": "Oil & Gas Midstream",
+    "market": "USA"
+  },
+  "WMB": {
+    "name": "Williams Companies",
+    "sector": "Energy",
+    "industry": "Oil & Gas Midstream",
+    "market": "USA"
+  },
+  "SHEL": {
+    "name": "Shell plc",
+    "sector": "Energy",
+    "industry": "Oil & Gas Integrated",
+    "market": "Europa"
+  },
+  "BP": {
+    "name": "BP p.l.c.",
+    "sector": "Energy",
+    "industry": "Oil & Gas Integrated",
+    "market": "Europa"
+  },
+  "ECL": {
+    "name": "Ecolab Inc.",
+    "sector": "Basic Materials",
+    "industry": "Specialty Chemicals",
+    "market": "USA"
+  },
+  "DOW": {
+    "name": "Dow Inc.",
+    "sector": "Basic Materials",
+    "industry": "Chemicals",
+    "market": "USA"
+  },
+  "CTVA": {
+    "name": "Corteva Inc.",
+    "sector": "Basic Materials",
+    "industry": "Agricultural Inputs",
+    "market": "USA"
+  },
+  "NUE": {
+    "name": "Nucor Corporation",
+    "sector": "Basic Materials",
+    "industry": "Steel",
+    "market": "USA"
+  },
+  "ALB": {
+    "name": "Albemarle Corp.",
+    "sector": "Basic Materials",
+    "industry": "Specialty Chemicals",
+    "market": "USA"
+  },
+  "VMC": {
+    "name": "Vulcan Materials",
+    "sector": "Basic Materials",
+    "industry": "Building Materials",
+    "market": "USA"
+  },
+  "RIO": {
+    "name": "Rio Tinto plc",
+    "sector": "Basic Materials",
+    "industry": "Other Industrial Metals & Mining",
+    "market": "Europa"
+  },
+  "BHP": {
+    "name": "BHP Group",
+    "sector": "Basic Materials",
+    "industry": "Other Industrial Metals & Mining",
+    "market": "Asia"
+  },
+  "AEP": {
+    "name": "American Electric Power",
+    "sector": "Utilities",
+    "industry": "Utilities - Regulated Electric",
+    "market": "USA"
+  },
+  "EXC": {
+    "name": "Exelon Corporation",
+    "sector": "Utilities",
+    "industry": "Utilities - Regulated Electric",
+    "market": "USA"
+  },
+  "XEL": {
+    "name": "Xcel Energy Inc.",
+    "sector": "Utilities",
+    "industry": "Utilities - Regulated Electric",
+    "market": "USA"
+  },
+  "ED": {
+    "name": "Consolidated Edison",
+    "sector": "Utilities",
+    "industry": "Utilities - Regulated Electric",
+    "market": "USA"
+  },
+  "WEC": {
+    "name": "WEC Energy Group",
+    "sector": "Utilities",
+    "industry": "Utilities - Regulated Electric",
+    "market": "USA"
+  },
+  "ES": {
+    "name": "Eversource Energy",
+    "sector": "Utilities",
+    "industry": "Utilities - Regulated Electric",
+    "market": "USA"
+  },
+  "D": {
+    "name": "Dominion Energy",
+    "sector": "Utilities",
+    "industry": "Utilities - Regulated Electric",
+    "market": "USA"
+  },
+  "O": {
+    "name": "Realty Income Corp.",
+    "sector": "Real Estate",
+    "industry": "REIT - Retail",
+    "market": "USA"
+  },
+  "PSA": {
+    "name": "Public Storage",
+    "sector": "Real Estate",
+    "industry": "REIT - Industrial",
+    "market": "USA"
+  },
+  "DLR": {
+    "name": "Digital Realty Trust",
+    "sector": "Real Estate",
+    "industry": "REIT - Specialty",
+    "market": "USA"
+  },
+  "WELL": {
+    "name": "Welltower Inc.",
+    "sector": "Real Estate",
+    "industry": "REIT - Healthcare Facilities",
+    "market": "USA"
+  },
+  "AVB": {
+    "name": "AvalonBay Communities",
+    "sector": "Real Estate",
+    "industry": "REIT - Residential",
+    "market": "USA"
+  },
+  "EQR": {
+    "name": "Equity Residential",
+    "sector": "Real Estate",
+    "industry": "REIT - Residential",
+    "market": "USA"
+  },
+  "VTR": {
+    "name": "Ventas Inc.",
+    "sector": "Real Estate",
+    "industry": "REIT - Healthcare Facilities",
+    "market": "USA"
+  },
+  "SBAC": {
+    "name": "SBA Communications",
+    "sector": "Real Estate",
+    "industry": "REIT - Specialty",
+    "market": "USA"
+  }
+}
