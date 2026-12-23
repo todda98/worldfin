@@ -4696,12 +4696,28 @@ window.switchDashStrategy = function(portId){
 window.openMomentumChartModal = function(url, sym, roe, pnl) {
   var m = document.getElementById('modal-momentum-chart');
   var img = document.getElementById('modal-chart-img');
+  var fb = document.getElementById('modal-chart-fallback');
+  var openBtn = document.getElementById('modal-chart-open-btn');
   var tit = document.getElementById('modal-chart-title');
-  if (m && img) {
+  if (!m || !img) return;
+  if (tit) tit.innerHTML = 'Trade: <b style="color:var(--accent);">' + String(sym || '') + '</b> (ROE: ' + String(roe || '') + ' | PnL: ' + String(pnl || '') + ')';
+  if (openBtn) openBtn.onclick = function(){ m.style.display = 'none'; if (typeof openInstrument === 'function') openInstrument(sym); };
+  if (fb) fb.style.display = 'none';
+  img.style.display = 'none';
+  img.onerror = function() {
+    img.style.display = 'none';
+    if (fb) fb.style.display = 'flex';
+  };
+  img.onload = function() {
+    if (fb) fb.style.display = 'none';
+    img.style.display = 'block';
+  };
+  if (url) {
     img.src = url;
-    if (tit) tit.innerHTML = 'Operazione: <b style="color:var(--accent);">' + sym + '</b> (ROE: ' + roe + ' | PnL: ' + pnl + ')';
-    m.style.display = 'flex';
+  } else {
+    if (fb) fb.style.display = 'flex';
   }
+  m.style.display = 'flex';
 };
 
 window.switchDashAlgoTab = function(tabKey){
@@ -15438,8 +15454,12 @@ window.closePrivacyModal = function(){
       </div>
       <button class="btn sm ghost" onclick="document.getElementById('modal-momentum-chart').style.display='none';" style="font-size:18px; color:var(--text-2); cursor:pointer;">&times;</button>
     </div>
-    <div style="padding:16px; display:flex; justify-content:center; align-items:center; overflow:auto; background:#0b0f19;">
-      <img id="modal-chart-img" src="" alt="Grafico Trade" style="max-width:100%; max-height:72vh; border-radius:8px; border:1px solid rgba(255,255,255,0.1);" />
+    <div style="padding:16px; display:flex; flex-direction:column; justify-content:center; align-items:center; overflow:auto; background:#0b0f19; min-height:200px;">
+      <img id="modal-chart-img" src="" alt="Trade chart" style="max-width:100%; max-height:72vh; border-radius:8px; border:1px solid rgba(255,255,255,0.1); display:none;" />
+      <div id="modal-chart-fallback" style="display:none; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:28px 20px; text-align:center; color:var(--text-3);">
+        <div style="font-size:13px; color:var(--text-2); font-weight:600;">Chart snapshot not available for this historical trade.</div>
+        <button type="button" class="btn primary sm" id="modal-chart-open-btn">Open Live Instrument Chart &rarr;</button>
+      </div>
     </div>
   </div>
 </div>
