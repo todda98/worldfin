@@ -2778,12 +2778,27 @@ def api_portfolio_list():
 
 
 @app.get("/api/portfolio/{portfolio_id}")
-def api_portfolio_detail(portfolio_id: str):
+def api_portfolio_detail(portfolio_id: str, request: Request, authorization: Optional[str] = Header(None)):
     try:
         from services.web.paper_portfolio import get_portfolio_detail
         p = get_portfolio_detail(portfolio_id)
         if not p:
             return {"ok": False, "error": "Portafoglio non trovato"}
+        # Hide proprietary entry rationale/rules from public/non-admin responses
+        if not _is_admin_request(request, authorization):
+            p = dict(p)
+            for list_key in ("positions", "orders", "trades"):
+                items = p.get(list_key)
+                if isinstance(items, list):
+                    cleaned = []
+                    for it in items:
+                        if isinstance(it, dict):
+                            c = dict(it)
+                            c.pop("entry_rationale", None)
+                            cleaned.append(c)
+                        else:
+                            cleaned.append(it)
+                    p[list_key] = cleaned
         return {"ok": True, "portfolio": p}
     except Exception as e:
         return {"ok": False, "error": str(e)}

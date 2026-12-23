@@ -4935,36 +4935,9 @@ window.loadDashAlgoPortfolio = function(portId){
             var stopLoss = pos.stop_loss ? ('$' + Number(pos.stop_loss).toFixed(2)) : '—';
             var takeProfit = pos.take_profit ? ('$' + Number(pos.take_profit).toFixed(2)) : '—';
 
-            var rawRat = pos.entry_rationale ? String(pos.entry_rationale) : '';
-            // Compact summary chips + expandable full reason (keeps table clean & English-ready)
             function _fmtMoney(v){ return '$' + Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-            function _cleanRat(s){
-              return s
-                .replace(/Perché aperto:\s*/gi, 'Entry: ')
-                .replace(/media\s+(\d+)gg/gi, '$1d avg')
-                .replace(/(\d+(?:\.\d+)?h)\s+fa\b/gi, '$1 ago')
-                .replace(/Filtro Bear superato/gi, 'Bear filter passed')
-                .replace(/volume istituzionale/gi, 'inst. volume')
-                .replace(/\bLeva\b/gi, 'Lev');
-            }
-            var escRat = _cleanRat(rawRat).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-            var chips = [];
-            var mGap = rawRat.match(/Catalyst Gap\s*\(([^)]+)\)/i);
-            if (mGap) chips.push('Gap ' + mGap[1].split(' ')[0]);
-            var mSc = rawRat.match(/Score\s+([\d.]+)/i);
-            if (mSc) chips.push('Score ' + mSc[1]);
-            var mLev = rawRat.match(/(?:Leva|Lev)\s+([\d.]+x)/i);
-            if (mLev) chips.push(mLev[1]);
-            var chipText = chips.length ? chips.join(' · ') : '';
-            var rationaleBlock = escRat
-              ? '<div style="margin-top:4px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
-                  (chipText ? '<span style="font-size:10.5px; color:var(--text-3); font-family:var(--mono);">' + chipText + '</span>' : '') +
-                  '<button type="button" class="btn sm ghost" style="padding:1px 6px; font-size:10px; color:var(--accent); border:1px solid var(--border); border-radius:999px;" onclick="event.stopPropagation(); var el=this.parentElement.nextElementSibling; if(el){ var o=el.style.display===\'block\'; el.style.display=o?\'none\':\'block\'; this.textContent=o?\'Why \u25be\':\'Hide \u25b4\'; }">Why &#9662;</button>' +
-                '</div>' +
-                '<div style="display:none; margin-top:6px; padding:7px 9px; border-radius:7px; background:var(--surface-2); border:1px solid var(--border); font-size:10.5px; font-weight:400; color:var(--text-2); white-space:normal; max-width:340px; line-height:1.45;">' + escRat + '</div>'
-              : '';
             return '<tr style="border-bottom:1px solid var(--border); font-size:12px; cursor:pointer;" onclick="openInstrument(\'' + sym + '\')">' +
-              '<td style="padding:11px 10px; font-weight:700; vertical-align:middle;"><span class="badge" style="background:var(--surface-3); color:var(--text); font-family:var(--mono); padding:3px 8px; border:1px solid var(--border-strong);">' + sym + '</span>' + rationaleBlock + '</td>' +
+              '<td style="padding:11px 10px; font-weight:700; vertical-align:middle;"><span class="badge" style="background:var(--surface-3); color:var(--text); font-family:var(--mono); padding:3px 8px; border:1px solid var(--border-strong);">' + sym + '</span></td>' +
               '<td style="padding:11px 10px; font-family:var(--mono); white-space:nowrap;">' + shares.toFixed(2) + '</td>' +
               '<td style="padding:11px 10px; font-family:var(--mono); white-space:nowrap;">' + _fmtMoney(entry) + '</td>' +
               '<td style="padding:11px 10px; font-family:var(--mono); font-weight:600; white-space:nowrap;">' + _fmtMoney(cur) + '</td>' +
@@ -12429,7 +12402,6 @@ function renderAIPortfolioPositions(positions) {
           '<div style="max-width:260px;">' +
             '<div style="font-weight:700; color:var(--text); cursor:pointer;" onclick="setSym(\'' + esc(sym) + '\'); goTo(\'instrument\');">' + esc(sym) + '</div>' +
             '<div style="font-size:11px; color:var(--text-3);">' + (shares.toFixed(2)) + ' shs</div>' +
-            (pos.entry_rationale ? '<div style="margin-top:3px;"><button type="button" class="btn sm ghost" style="padding:1px 6px; font-size:10px; color:var(--accent); border:1px solid var(--border); border-radius:999px;" onclick="var el=this.nextElementSibling; if(el){ var o=el.style.display===\'block\'; el.style.display=o?\'none\':\'block\'; this.textContent=o?\'Why \u25be\':\'Hide \u25b4\'; }">Why &#9662;</button><div style="display:none; margin-top:5px; padding:6px 8px; border-radius:6px; background:var(--surface-2); border:1px solid var(--border); font-size:10.5px; color:var(--text-2); line-height:1.4; white-space:normal;">' + esc(String(pos.entry_rationale).replace(/Perché aperto:\s*/gi, 'Entry: ').replace(/media\s+(\d+)gg/gi, '$1d avg').replace(/Filtro Bear superato/gi, 'Bear filter passed')) + '</div></div>' : '') +
           '</div>' +
         '</div>' +
       '</td>' +
