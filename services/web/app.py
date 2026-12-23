@@ -983,19 +983,22 @@ def tick_about(sym: str):
             "sources": [],
         }
 
-        # 1. Local profile fallback (always instant)
+        # 1. Local profile & SEC EDGAR name fallback (always instant, works even if yfinance is 429)
         try:
-            from services.web.fundamentals import profile_for
+            from services.web.fundamentals import profile_for, read_fund
             lp = profile_for(sym)
             if isinstance(lp, dict):
                 out["name"] = lp.get("name") or out["name"]
                 out["sector"] = lp.get("sector") or out["sector"]
                 out["description"] = lp.get("description") or out["description"]
                 out["sources"].append("local_profile")
+            fd = read_fund(sym)
+            if isinstance(fd, dict) and fd.get("name"):
+                out["name"] = out["name"] or str(fd["name"]).strip()
         except Exception:
             pass
 
-        # 2. Live yfinance company metadata
+        # 2. Live yfinance company metadata (optional enrichment)
         try:
             import yfinance as _yf
             info = _yf.Ticker(sym).info or {}
@@ -1025,13 +1028,17 @@ def tick_about(sym: str):
         except Exception:
             pass
 
-        # 3. Wikipedia REST summary (extract founding year + official Wikipedia link)
-        query_name = (out["name"] or sym).strip()
-        # Trim common legal suffixes for cleaner Wikipedia page lookup
-        wiki_title = _re.sub(r",?\s*\b(Inc\.?|Corp\.?|Corporation|Ltd\.?|PLC|N\.V\.?|S\.A\.?|Co\.?|Class [A-Z])\b\.?$", "", query_name, flags=_re.IGNORECASE).strip()
-        for cand in [wiki_title, query_name]:
-            if not cand:
-                continue
+        # 3. Wikipedia REST summary (strictly using real company name — never bare ticker letters like 'F')
+        wiki_candidates = []
+        if out["name"]:
+            full_name = out["name"].strip()
+            wiki_candidates.append(full_name)
+            # Normalize "Ford Motor Co." -> "Ford Motor Company"
+            if full_name.endswith(" Co."):
+                wiki_candidates.append(full_name[:-4] + " Company")
+            if full_name.endswith(" Corp."):
+                wiki_candidates.append(full_name[:-6] + " Corporation")
+        for cand in wiki_candidates:
             try:
                 url = "https://en.wikipedia.org/api/rest_v1/page/summary/" + _up.quote(cand.replace(" ", "_"))
                 req = _ur.Request(url, headers={"User-Agent": "WorldFin/1.0 (https://worldfin.space)"})
