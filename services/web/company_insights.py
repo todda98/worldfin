@@ -749,15 +749,90 @@ def get_performance_attribution(sym: str, lang: str = "it") -> Dict[str, Any]:
         else:
             fin_clause_it += "."
 
+    # Compute real data-backed positive boosts & negative drags (zero fabricated prose)
+    boosts_en, boosts_it = [], []
+    drags_en, drags_it = [], []
+    try:
+        f_hist = fd.get("history") or {} if "fd" in locals() and isinstance(fd, dict) else {}
+        rev_ann = [float(x["val"]) for x in (f_hist.get("revenue_annual") or []) if isinstance(x.get("val"), (int, float))]
+        ni_ann = [float(x["val"]) for x in (f_hist.get("net_income_annual") or []) if isinstance(x.get("val"), (int, float))]
+        if len(rev_ann) >= 2 and rev_ann[-2] > 0:
+            rev_yoy = (rev_ann[-1] / rev_ann[-2] - 1.0) * 100.0
+            if rev_yoy >= 10:
+                boosts_en.append(f"strong revenue expansion (+{rev_yoy:.1f}% YoY)")
+                boosts_it.append(f"forte crescita dei ricavi (+{rev_yoy:.1f}% YoY)")
+            elif rev_yoy < 0:
+                drags_en.append(f"contracting revenue ({rev_yoy:.1f}% YoY)")
+                drags_it.append(f"contrazione dei ricavi ({rev_yoy:.1f}% YoY)")
+        if len(ni_ann) >= 2 and ni_ann[-2] > 0:
+            ni_yoy = (ni_ann[-1] / ni_ann[-2] - 1.0) * 100.0
+            if ni_yoy >= 12:
+                boosts_en.append(f"net income acceleration (+{ni_yoy:.1f}% YoY)")
+                boosts_it.append(f"accelerazione dell'utile netto (+{ni_yoy:.1f}% YoY)")
+            elif ni_yoy < -5:
+                drags_en.append(f"declining earnings ({ni_yoy:.1f}% YoY)")
+                drags_it.append(f"calo degli utili ({ni_yoy:.1f}% YoY)")
+    except Exception:
+        pass
+
+    if gm_pct is not None and float(gm_pct) >= 50:
+        boosts_en.append(f"high pricing power ({float(gm_pct):.1f}% gross margin)")
+        boosts_it.append(f"forte pricing power (margine lordo {float(gm_pct):.1f}%)")
+    if om_pct is not None and float(om_pct) < 10:
+        drags_en.append(f"thin operating margin ({float(om_pct):.1f}%)")
+        drags_it.append(f"margine operativo contenuto ({float(om_pct):.1f}%)")
+    if perf_1m >= 3.0 and perf_ytd < 0:
+        boosts_en.append(f"short-term rebound momentum (+{perf_1m:.1f}% over 1M)")
+        boosts_it.append(f"segnali di rimbalzo nel breve (+{perf_1m:.1f}% a 1 mese)")
+    if perf_ytd <= -10.0:
+        drags_en.append(f"persistent YTD drawdown ({perf_ytd:+.1f}%) weighing on sentiment")
+        drags_it.append(f"drawdown persistente da inizio anno ({perf_ytd:+.1f}%) che pesa sul sentiment")
+    try:
+        eps_val = (fd.get("ttm") or {}).get("eps_diluted") if "fd" in locals() and isinstance(fd, dict) else None
+        if eps_val and float(eps_val) > 0 and p_curr and float(p_curr) > 0:
+            pe_now = float(p_curr) / float(eps_val)
+            if pe_now >= 35:
+                drags_en.append(f"rich valuation multiple (P/E ~{pe_now:.1f}x) sensitive to rate moves")
+                drags_it.append(f"multiplo elevato (P/E ~{pe_now:.1f}x) sensibile ai tassi")
+            elif pe_now <= 18:
+                boosts_en.append(f"supportive valuation (P/E ~{pe_now:.1f}x)")
+                boosts_it.append(f"valutazione contenuta (P/E ~{pe_now:.1f}x)")
+    except Exception:
+        pass
+    try:
+        import os as _os
+        import pandas as _pd
+        from services.lake_db import LAKE as _LD
+        p_dgs = _os.path.join(_LD, "fred_DGS10.parquet")
+        if _os.path.exists(p_dgs):
+            df10 = _pd.read_parquet(p_dgs)
+            c10 = [c for c in df10.columns if c.lower() != "date"]
+            if c10:
+                y10 = float(_pd.to_numeric(df10[c10[0]], errors="coerce").dropna().iloc[-1])
+                if y10 >= 4.5:
+                    drags_en.append(f"elevated 10Y Treasury yield ({y10:.2f}%) pressuring growth multiples")
+                    drags_it.append(f"rendimento Treasury 10Y elevato ({y10:.2f}%) che frena i multipli growth")
+    except Exception:
+        pass
+
+    driver_clause_en = ""
+    driver_clause_it = ""
+    if boosts_en:
+        driver_clause_en += " Key boosts: " + "; ".join(boosts_en[:3]) + "."
+        driver_clause_it += " Fattori a favore (boost): " + "; ".join(boosts_it[:3]) + "."
+    if drags_en:
+        driver_clause_en += " Main drags: " + "; ".join(drags_en[:3]) + "."
+        driver_clause_it += " Fattori di freno: " + "; ".join(drags_it[:3]) + "."
+
     if is_it:
         explanation = (
             f"L'andamento di {company_name} ({sym}) mostra una performance di {perf_1m:+.1f}% a 1 mese e {perf_ytd:+.1f}% YTD "
-            f"(1 anno: {perf_1y:+.1f}%). Il segmento principale è '{top_seg}' ({top_share}% del fatturato).{fin_clause_it}"
+            f"(1 anno: {perf_1y:+.1f}%). Il segmento principale è '{top_seg}' ({top_share}% del fatturato).{fin_clause_it}{driver_clause_it}"
         )
     else:
         explanation = (
             f"{company_name} ({sym}) has returned {perf_1m:+.1f}% over 1 month and {perf_ytd:+.1f}% YTD "
-            f"(1Y: {perf_1y:+.1f}%). Its primary segment is '{top_seg}' ({top_share}% of revenue).{fin_clause_en}"
+            f"(1Y: {perf_1y:+.1f}%). Its primary segment is '{top_seg}' ({top_share}% of revenue).{fin_clause_en}{driver_clause_en}"
         )
 
     # Format components list with enriched metadata
