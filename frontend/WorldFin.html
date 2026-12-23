@@ -4720,6 +4720,24 @@ window.openMomentumChartModal = function(url, sym, roe, pnl) {
       .then(function(d){
         var rows = (d && d.rows) ? d.rows : [];
         if (!rows.length || typeof ApexCharts === 'undefined') {
+          // Fallback: embed TradingView chart directly inside the modal so ANY ticker (e.g. SNOW) works!
+          if (typeof TradingView !== 'undefined' && TradingView.widget) {
+            liveEl.innerHTML = '<div id="modal-chart-tv-inner" style="width:100%;height:380px;"></div>';
+            var isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+            new TradingView.widget({
+              autosize: true,
+              symbol: sym,
+              interval: 'D',
+              timezone: 'Etc/UTC',
+              theme: isDark ? 'dark' : 'light',
+              style: '1',
+              locale: 'en',
+              hide_side_toolbar: true,
+              allow_symbol_change: false,
+              container_id: 'modal-chart-tv-inner'
+            });
+            return;
+          }
           liveEl.innerHTML = '<div style="padding:36px;text-align:center;color:var(--text-3);font-size:12.5px;">No historical price bars available for ' + sym + '.</div>';
           return;
         }
