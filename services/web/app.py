@@ -950,6 +950,122 @@ def tick_quote(sym: str):
     return out
 
 
+@app.get("/tick/{sym}/about")
+def tick_about(sym: str):
+    """Wikipedia-style company profile (description, website, headquarters, founded, employees).
+
+    Pulls real data from yfinance + local company_profiles.json fallback + Wikipedia REST summary.
+    Cached 24h in memory; never raises, never invents missing fields.
+    """
+    sym = sanitize_sym(sym).upper()
+    if not sym:
+        return {"ok": False, "sym": "", "error": "invalid_symbol"}
+
+    def _compute():
+        import re as _re
+        import urllib.parse as _up
+        import urllib.request as _ur
+        import json as _json
+
+        out = {
+            "ok": True,
+            "sym": sym,
+            "name": None,
+            "description": None,
+            "website": None,
+            "address": None,
+            "sector": None,
+            "industry": None,
+            "founded": None,
+            "employees": None,
+            "ceo": None,
+            "wikipedia_url": None,
+            "sources": [],
+        }
+
+        # 1. Local profile fallback (always instant)
+        try:
+            from services.web.fundamentals import profile_for
+            lp = profile_for(sym)
+            if isinstance(lp, dict):
+                out["name"] = lp.get("name") or out["name"]
+                out["sector"] = lp.get("sector") or out["sector"]
+                out["description"] = lp.get("description") or out["description"]
+                out["sources"].append("local_profile")
+        except Exception:
+            pass
+
+        # 2. Live yfinance company metadata
+        try:
+            import yfinance as _yf
+            info = _yf.Ticker(sym).info or {}
+            if isinstance(info, dict):
+                out["name"] = info.get("longName") or info.get("shortName") or out["name"]
+                if info.get("longBusinessSummary"):
+                    out["description"] = str(info["longBusinessSummary"]).strip()
+                    out["sources"].append("yahoo_finance")
+                if info.get("website"):
+                    ws = str(info["website"]).strip()
+                    if ws.startswith(("http://", "https://")):
+                        out["website"] = ws
+                addr_parts = [info.get("address1"), info.get("city"), info.get("state"), info.get("zip"), info.get("country")]
+                addr_str = ", ".join(str(p).strip() for p in addr_parts if p)
+                if addr_str:
+                    out["address"] = addr_str
+                out["sector"] = info.get("sector") or out["sector"]
+                out["industry"] = info.get("industry") or out["industry"]
+                if info.get("fullTimeEmployees"):
+                    out["employees"] = int(info["fullTimeEmployees"])
+                officers = info.get("companyOfficers") or []
+                for off in officers:
+                    title = str((off or {}).get("title") or "").lower()
+                    if "chief executive" in title or title == "ceo" or "ceo" in title.split():
+                        out["ceo"] = (off or {}).get("name")
+                        break
+        except Exception:
+            pass
+
+        # 3. Wikipedia REST summary (extract founding year + official Wikipedia link)
+        query_name = (out["name"] or sym).strip()
+        # Trim common legal suffixes for cleaner Wikipedia page lookup
+        wiki_title = _re.sub(r",?\s*\b(Inc\.?|Corp\.?|Corporation|Ltd\.?|PLC|N\.V\.?|S\.A\.?|Co\.?|Class [A-Z])\b\.?$", "", query_name, flags=_re.IGNORECASE).strip()
+        for cand in [wiki_title, query_name]:
+            if not cand:
+                continue
+            try:
+                url = "https://en.wikipedia.org/api/rest_v1/page/summary/" + _up.quote(cand.replace(" ", "_"))
+                req = _ur.Request(url, headers={"User-Agent": "WorldFin/1.0 (https://worldfin.space)"})
+                with _ur.urlopen(req, timeout=4.0) as resp:
+                    if resp.status == 200:
+                        wd = _json.loads(resp.read().decode("utf-8"))
+                        if wd.get("type") != "disambiguation":
+                            page_url = ((wd.get("content_urls") or {}).get("desktop") or {}).get("page")
+                            if page_url:
+                                out["wikipedia_url"] = page_url
+                            extract = str(wd.get("extract") or "").strip()
+                            if extract and not out["description"]:
+                                out["description"] = extract
+                            if "wikipedia" not in out["sources"] and (page_url or extract):
+                                out["sources"].append("wikipedia")
+                            break
+            except Exception:
+                continue
+
+        # 4. Extract founding year strictly from real description/extract text
+        txt = str(out["description"] or "")
+        m_yr = _re.search(r"\b(?:founded|incorporated|established)\s+(?:in\s+)?(?:[A-Za-z]+\s+\d{1,2},?\s+)?(1[89]\d{2}|20[0-2]\d)\b", txt, _re.IGNORECASE)
+        if m_yr:
+            out["founded"] = m_yr.group(1)
+
+        out["sources"] = list(dict.fromkeys(out["sources"]))
+        return out
+
+    try:
+        return _ttl_cached(f"about:{sym}", 86400.0, _compute)
+    except Exception as e:
+        return {"ok": False, "sym": sym, "error": type(e).__name__}
+
+
 @app.get("/tick/{sym}/fundamentals")
 def tick_fundamentals(sym: str):
     sym = sanitize_sym(sym) or str(sym)

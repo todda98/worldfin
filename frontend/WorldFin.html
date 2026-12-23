@@ -1314,6 +1314,18 @@
           </div>
         </div>
 
+        <!-- Collapsible Wikipedia-style Company About Panel -->
+        <div id="inst-about-wrap" style="margin:-6px 0 12px 0;">
+          <button type="button" id="inst-about-toggle" onclick="window.toggleInstAbout()" style="display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--border);color:var(--text-2);font-size:11.5px;font-weight:600;cursor:pointer;transition:border-color .15s,color .15s;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            <span id="inst-about-label">About Company</span>
+            <span id="inst-about-chev" style="font-size:10px;opacity:.75;">&#9662;</span>
+          </button>
+          <div id="inst-about-panel" class="card" style="display:none;margin-top:8px;padding:16px 18px;">
+            <div id="inst-about-body" style="font-size:12.5px;color:var(--text-2);line-height:1.6;">Loading company profile...</div>
+          </div>
+        </div>
+
         <div class="inst-tabs" id="inst-tabs" role="tablist" aria-label="Instrument sections">
           <div class="inst-tab active" role="tab" tabindex="0" aria-selected="true" data-tab="overview">Overview</div>
           <div class="inst-tab" role="tab" tabindex="0" aria-selected="false" data-tab="seasonality">Seasonality</div>
@@ -12876,6 +12888,85 @@ window.renderInstrumentBullBearDebate = function(data) {
 };
 
 window.renderBullBearDebate = window.renderInstrumentBullBearDebate;
+
+// Collapsible Wikipedia-style About Company panel (lazy-loaded on click)
+window.__aboutCache = window.__aboutCache || {};
+window.__aboutLastSym = '';
+window.toggleInstAbout = function() {
+  var panel = document.getElementById('inst-about-panel');
+  var chev = document.getElementById('inst-about-chev');
+  var body = document.getElementById('inst-about-body');
+  if (!panel || !body) return;
+
+  var sym = (window.__activeSym || (typeof _getActiveSym === 'function' ? _getActiveSym() : '') || '').toUpperCase().trim();
+  if (!sym) return;
+
+  var isOpen = panel.style.display === 'block';
+  if (isOpen && window.__aboutLastSym === sym) {
+    panel.style.display = 'none';
+    if (chev) chev.innerHTML = '&#9662;';
+    return;
+  }
+
+  panel.style.display = 'block';
+  if (chev) chev.innerHTML = '&#9652;';
+  window.__aboutLastSym = sym;
+
+  var lbl = document.getElementById('inst-about-label');
+  if (lbl) lbl.textContent = 'About ' + sym;
+
+  function _escA(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function _renderAbout(d) {
+    if (!d || !d.ok) {
+      body.innerHTML = '<span style="color:var(--text-3);">Company profile not available for ' + _escA(sym) + '.</span>';
+      return;
+    }
+    var facts = [];
+    if (d.sector || d.industry) facts.push(['Sector / Industry', _escA([d.sector, d.industry].filter(Boolean).join(' · '))]);
+    if (d.founded) facts.push(['Founded', _escA(d.founded)]);
+    if (d.ceo) facts.push(['CEO', _escA(d.ceo)]);
+    if (d.employees) facts.push(['Employees', Number(d.employees).toLocaleString()]);
+    if (d.address) facts.push(['Headquarters', _escA(d.address)]);
+
+    var factsHtml = facts.length
+      ? '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">' +
+          facts.map(function(f){
+            return '<div><div style="font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--text-4);">' + f[0] + '</div>' +
+                   '<div style="font-size:12px;color:var(--text);margin-top:2px;">' + f[1] + '</div></div>';
+          }).join('') +
+        '</div>'
+      : '';
+
+    var links = [];
+    if (d.website) links.push('<a class="wf360-chip" href="' + _escA(d.website) + '" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">Official Website &#8599;</a>');
+    if (d.wikipedia_url) links.push('<a class="wf360-chip" href="' + _escA(d.wikipedia_url) + '" target="_blank" rel="noopener noreferrer">Wikipedia &#8599;</a>');
+    var linksHtml = links.length ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">' + links.join('') + '</div>' : '';
+
+    var desc = d.description ? _escA(d.description) : 'No company summary available from public sources.';
+    body.innerHTML =
+      '<div style="display:grid;grid-template-columns:1fr;gap:4px;">' +
+        (d.name ? '<div style="font-size:14px;font-weight:750;color:var(--text);">' + _escA(d.name) + ' <span style="font-size:11.5px;font-weight:500;color:var(--text-3);font-family:var(--mono);">' + _escA(sym) + '</span></div>' : '') +
+        '<p style="margin:0;color:var(--text-2);font-size:12.5px;line-height:1.6;">' + desc + '</p>' +
+        factsHtml +
+        linksHtml +
+      '</div>';
+  }
+
+  if (window.__aboutCache[sym]) {
+    _renderAbout(window.__aboutCache[sym]);
+    return;
+  }
+  body.innerHTML = '<span style="color:var(--text-3);">Loading company profile for ' + _escA(sym) + '...</span>';
+  fetch('/tick/' + encodeURIComponent(sym) + '/about')
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if (d && d.ok) window.__aboutCache[sym] = d;
+      if (window.__aboutLastSym === sym) _renderAbout(d);
+    })
+    .catch(function(){
+      if (window.__aboutLastSym === sym) body.innerHTML = '<span style="color:var(--text-3);">Unable to load company profile.</span>';
+    });
+};
 
 
 // =============================================================================
