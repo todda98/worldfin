@@ -471,3 +471,57 @@ html, body {
   background: rgba(20, 28, 48, 0.95) !important;
   border-bottom: 1px solid rgba(148, 163, 184, 0.16) !important;
 }
+
+/* ---------------- WorldFin 360° Arena (Compact Progressive Disclosure) ---------------- */
+.wf360-compact {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 20px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.wf360-score { font-family: var(--mono); font-size: 30px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+.wf360-meter {
+  position: relative; height: 8px; border-radius: 99px;
+  background: linear-gradient(90deg, #f43f5e 0%, #f59e0b 48%, #10b981 100%);
+}
+.wf360-knob {
+  position: absolute; top: 50%; transform: translate(-50%, -50%);
+  width: 14px; height: 14px; border-radius: 50%; background: #fff;
+  border: 2px solid #0b1220; box-shadow: 0 0 10px rgba(255,255,255,0.7);
+}
+.wf360-details { display: none; flex-direction: column; gap: 14px; margin-top: 14px; }
+.wf360-details.open { display: flex; }
+.wf360-pillars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.wf360-pcard {
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+  padding: 11px 13px; display: flex; flex-direction: column; gap: 5px;
+}
+.wf360-pbar { height: 4px; border-radius: 99px; background: rgba(148,163,184,0.16); overflow: hidden; margin-top: 2px; }
+.wf360-pbar > i { display: block; height: 100%; border-radius: 99px; }
+.wf360-wbar { display: flex; height: 6px; border-radius: 99px; overflow: hidden; background: rgba(148,163,184,0.16); }
+.wf360-side {
+  border-radius: 14px; padding: 15px 16px; border: 1px solid var(--border);
+  transition: opacity 0.15s ease, border-color 0.15s ease;
+}
+.wf360-side.minor { opacity: 0.76; }
+.wf360-side.minor:hover { opacity: 1; }
+.wf360-side.winner-bull { box-shadow: 0 0 0 1px rgba(16,185,129,0.3), 0 12px 28px -18px rgba(16,185,129,0.45); }
+.wf360-side.winner-bear { box-shadow: 0 0 0 1px rgba(251,113,133,0.3), 0 12px 28px -18px rgba(251,113,133,0.45); }
+.wf360-help {
+  display: inline-grid; place-items: center; width: 15px; height: 15px;
+  border-radius: 50%; border: 1px solid var(--border-strong); font-size: 9.5px;
+  color: var(--text-3); cursor: help; margin-left: 4px;
+}
+.wf360-chip {
+  font-size: 10.5px; color: var(--text-2); background: var(--surface-2);
+  border: 1px solid var(--border); padding: 4px 10px; border-radius: 999px;
+  text-decoration: none;
+}
+@media (max-width: 900px) {
+  .wf360-compact { grid-template-columns: 1fr; gap: 12px; }
+  .wf360-pillars { grid-template-columns: repeat(2, 1fr); }
+}

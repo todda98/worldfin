@@ -180,16 +180,64 @@ def _peer_ev_sales(uni):
 
 
 def _annual_fcf(d):
-    """Latest annual FCF (cfo - capex) from history; None if unavailable."""
+    """Latest annual FCF (cfo - abs(capex)) where BOTH cfo and capex exist for the same year.
+
+    Never treats missing CapEx as 0.0 (which would silently pass Operating Cash Flow as FCF).
+    Returns None if no matching year exists.
+    """
     hist = d.get("history") or {}
-    cfo = {(str(h.get("end"))[:4]): h.get("val")
+    cfo = {(str(h.get("end"))[:4]): float(h.get("val"))
            for h in (hist.get("cfo_annual") or []) if isinstance(h.get("val"), (int, float))}
-    capx = {(str(h.get("end"))[:4]): h.get("val")
+    capx = {(str(h.get("end"))[:4]): abs(float(h.get("val")))
             for h in (hist.get("capex_annual") or []) if isinstance(h.get("val"), (int, float))}
-    if not cfo:
+    if not cfo or not capx:
         return None
-    years = sorted(cfo)
-    return cfo[years[-1]] - (capx.get(years[-1]) or 0.0)
+    common = sorted(set(cfo) & set(capx))
+    if not common:
+        return None
+    yr = common[-1]
+    latest_cfo_yr = sorted(cfo)[-1]
+    # Reject severely stale CapEx matches (> 2 years behind latest CFO)
+    try:
+        if int(latest_cfo_yr) - int(yr) > 2:
+            return None
+    except Exception:
+        pass
+    return cfo[yr] - capx[yr]
+
+
+_BETA_CACHE = {}
+
+
+def _estimate_beta(sym):
+    """Estimate trailing ~1Y beta vs SPY from local lake daily returns, clipped to [0.5, 2.2]."""
+    sym = str(sym).upper().strip()
+    if sym in _BETA_CACHE:
+        return _BETA_CACHE[sym]
+    default_beta = 1.10
+    try:
+        import pandas as pd
+        from services.lake_db import read_prices
+        ds = read_prices(sym, limit=260)
+        dm = read_prices("SPY", limit=260)
+        if ds is None or dm is None or len(ds) < 60 or len(dm) < 60:
+            return default_beta
+        rs = pd.Series(pd.to_numeric(ds["close"], errors="coerce").values,
+                       index=pd.to_datetime(ds["date"])).pct_change().dropna()
+        rm = pd.Series(pd.to_numeric(dm["close"], errors="coerce").values,
+                       index=pd.to_datetime(dm["date"])).pct_change().dropna()
+        j = pd.concat([rs, rm], axis=1, join="inner").dropna()
+        if len(j) < 60:
+            return default_beta
+        var_m = float(j.iloc[:, 1].var())
+        if var_m <= 1e-10:
+            return default_beta
+        beta = float(j.iloc[:, 0].cov(j.iloc[:, 1]) / var_m)
+        beta = round(max(0.5, min(2.2, beta)), 2)
+        _BETA_CACHE[sym] = beta
+        return beta
+    except Exception:
+        return default_beta
 
 
 def _persist_shares(sym, shares):
@@ -271,7 +319,11 @@ def fair_value(sym):
     rev = ttm.get("revenue")
     fcf = _annual_fcf(d)
     if fcf is None:
-        fcf = ttm.get("fcf")
+        raw_fcf = ttm.get("fcf")
+        # Sanity check: reject ttm.fcf if it exceeds latest annual CFO (bad upstream sum)
+        cfo_vals = [float(h["val"]) for h in (hist.get("cfo_annual") or []) if isinstance(h.get("val"), (int, float))]
+        if raw_fcf is not None and (not cfo_vals or float(raw_fcf) <= cfo_vals[-1] * 1.05):
+            fcf = float(raw_fcf)
     debt = float(inst.get("debt_total") or 0.0)
     cash = float(inst.get("cash") or 0.0)
     equity = float(inst.get("equity") or 0.0)
@@ -327,13 +379,13 @@ def fair_value(sym):
         g_dcf = max(min(growth_pct, 25.0), -5.0) / 100.0
         rf = _risk_free_rate()
         erp = 0.050
-        beta = float(ttm.get("beta") or 1.10)
+        beta = float(ttm.get("beta") or _estimate_beta(sym))
         cost_of_equity = rf + beta * erp
         cost_of_debt = (rf + 0.015) * (1.0 - 0.21)
         mkt_cap = shares * price
         tot_cap = max(mkt_cap + debt, 1e6)
         wacc = (mkt_cap / tot_cap) * cost_of_equity + (debt / tot_cap) * cost_of_debt
-        wacc = max(min(wacc, 0.14), 0.065)
+        wacc = max(min(wacc, 0.16), 0.065)
         g_tv = 0.025
 
         pv_cf = 0.0
@@ -362,9 +414,9 @@ def fair_value(sym):
     else:
         skipped["dcf"] = "non_positive_or_missing_fcf"
 
-    # 2. Peter Lynch (EPS * Growth Rate with PEG = 1) — only when EPS > 0 and growth > 0
+    # 2. Peter Lynch (EPS * Growth Rate with PEG = 1) — capped at 30% (Lynch's own ceiling)
     if eps_val is not None and eps_val > 0 and growth_pct > 0:
-        lynch_g = max(min(max(cagr_eps or 0, cagr_ni or 0, yoy_ni or 0, growth_pct), 60.0), 5.0)
+        lynch_g = max(min(max(cagr_eps or 0, cagr_ni or 0, yoy_ni or 0, growth_pct), 30.0), 5.0)
         lynch_val = round(eps_val * lynch_g, 2)
         methods.append({
             "method": "lynch", "label": "Peter Lynch", "value": lynch_val,
@@ -403,7 +455,7 @@ def fair_value(sym):
     if rev_val is not None and rev_val > 0:
         ni_val = float(ttm.get("net_income") or 0.0)
         net_margin = max(ni_val / rev_val, 0.0) if ni_val else 0.0
-        target_evs = max(min(net_margin * 35.0, 18.0), min(evs_mult, 2.5))
+        target_evs = max(min(net_margin * 28.0, 12.0), min(evs_mult, 2.5))
         y_evr = ratios.get("ev_to_sales")
         if isinstance(y_evr, (int, float)) and 0.5 <= float(y_evr) <= 25.0:
             target_evs = float(y_evr)
@@ -431,7 +483,15 @@ def fair_value(sym):
             "skipped_methods": skipped,
         }
 
-    avg_fv = round(sum(val_methods) / len(val_methods), 2)
+    val_sorted = sorted(val_methods)
+    n_m = len(val_sorted)
+    median_fv = (
+        val_sorted[n_m // 2]
+        if n_m % 2 == 1
+        else (val_sorted[n_m // 2 - 1] + val_sorted[n_m // 2]) / 2.0
+    )
+    avg_fv = round(median_fv, 2)
+    mean_fv = round(sum(val_methods) / n_m, 2)
     delta = round((price / avg_fv - 1) * 100, 1)
     verdict = "SOVRAVALUTATO" if delta > 15 else ("SOTTOVALUTATO" if delta < -15 else "IN LINEA")
 
@@ -441,6 +501,8 @@ def fair_value(sym):
         "sym": sym,
         "price": price,
         "fair_value": avg_fv,
+        "fair_value_mean": mean_fv,
+        "fair_value_method": "median",
         "fair_value_min": min(val_methods),
         "fair_value_max": max(val_methods),
         "band_low": min(val_methods),

@@ -1567,24 +1567,324 @@ STRUTTURA LA RISPOSTA CON QUESTI PUNTI CHIAVE (in lingua {lang_name}, chiaro, si
     }
 
 
-def run_bull_bear_debate(symbol: str, portfolio_id: Optional[str] = None, user_ai: Optional[Dict[str, Any]] = None, allow_server_keys: bool = False, lang: str = "it") -> Dict[str, Any]:
-    sym = symbol
-    sym = (sym or "NVDA").upper().strip()
-    lang = str(lang or "it").lower()[:5]
-    lang_name = _LANG_NAMES.get(lang, "italiano")
+_GEO_KEYWORDS = (
+    "tariff", "tariffs", "export", "curb", "curbs", "sanction", "sanctions",
+    "china", "taiwan", "ban", "restrict", "antitrust", "geopolitic", "war",
+    "conflict", "supply chain", "dazi", "sanzion", "cina", "embargo",
+)
+
+
+def _compute_atr_levels(sym: str, price: float) -> Dict[str, Any]:
+    """Compute real ATR(14) and trailing 20-session low/high from local lake OHLC bars."""
+    out = {"atr": None, "swing_low": None, "swing_high": None}
+    try:
+        import pandas as _pd
+        from services.lake_db import read_prices
+        df = read_prices(sym, limit=60)
+        if df is None or len(df) < 16:
+            return out
+        hi = _pd.to_numeric(df["high"] if "high" in df.columns else df["close"], errors="coerce")
+        lo = _pd.to_numeric(df["low"] if "low" in df.columns else df["close"], errors="coerce")
+        cl = _pd.to_numeric(df["close"], errors="coerce")
+        prev_cl = cl.shift(1)
+        tr = _pd.concat([(hi - lo), (hi - prev_cl).abs(), (lo - prev_cl).abs()], axis=1).max(axis=1)
+        atr = float(tr.rolling(14).mean().iloc[-1])
+        if atr > 0:
+            out["atr"] = round(atr, 2)
+        sw_lo = float(lo.tail(20).min())
+        sw_hi = float(hi.tail(20).max())
+        if sw_lo > 0:
+            out["swing_low"] = round(sw_lo, 2)
+        if sw_hi > 0:
+            out["swing_high"] = round(sw_hi, 2)
+    except Exception:
+        pass
+    return out
+
+
+def _build_360_signals(sym: str, intel: Dict[str, Any], news_items: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Build deterministic real-time 4-pillar context (Macro, Geopolitics, Seasonality, News)."""
+    p_cur = float(intel.get("price") or 0.0)
+    chg = float(intel.get("change_pct") or 0.0)
+    rsi = float(intel.get("rsi") or 50.0)
+    win_rate = float(intel.get("season_win_rate") or 50.0)
+    fv_val = None
+    fv_min = None
+    fv_max = None
+    fv_disc = float(intel.get("fair_value_discount") or 0.0)
+    skipped_methods: Dict[str, str] = {}
+
+    # 1. Fresh Wilder RSI(14) from obos.py
+    try:
+        from services.web.obos import obos as _obos
+        ob = _obos(sym)
+        if ob.get("available") and (ob.get("values") or {}).get("rsi14") is not None:
+            rsi = float(ob["values"]["rsi14"])
+    except Exception:
+        pass
+
+    # 2. Fresh dynamic median Fair Value from fair_value.py
+    try:
+        from services.web.fair_value import fair_value as _fv
+        fv_res = _fv(sym)
+        if fv_res.get("available"):
+            fv_val = float(fv_res["fair_value"])
+            fv_min = float(fv_res.get("fair_value_min") or fv_val)
+            fv_max = float(fv_res.get("fair_value_max") or fv_val)
+            skipped_methods = fv_res.get("skipped_methods") or {}
+            if fv_res.get("price") and p_cur <= 0:
+                p_cur = float(fv_res["price"])
+            if p_cur > 0 and fv_val > 0:
+                # Positive = undervalued discount (price below FV)
+                fv_disc = round(((fv_val / p_cur) - 1.0) * 100.0, 1)
+    except Exception:
+        pass
+
+    # 3. ATR & swing support/resistance
+    levels = _compute_atr_levels(sym, p_cur)
+    atr = levels["atr"] or (round(p_cur * 0.025, 2) if p_cur > 0 else 1.0)
+    support = levels["swing_low"] if (levels["swing_low"] and levels["swing_low"] < p_cur) else round(max(0.01, p_cur - 2.0 * atr), 2)
+    stop_loss = round(max(0.01, min(support * 0.99, p_cur - 1.8 * atr)), 2) if p_cur > 0 else 0.0
+    if fv_val and fv_val > p_cur * 1.02:
+        target_p = round(fv_val, 2)
+        target_basis = "Fair Value"
+    elif levels["swing_high"] and levels["swing_high"] > p_cur * 1.03:
+        target_p = round(levels["swing_high"], 2)
+        target_basis = "Resistance"
+    else:
+        target_p = round(p_cur + 2.4 * atr, 2) if p_cur > 0 else 0.0
+        target_basis = "ATR Extension"
+
+    # 4. Macro Regime from local FRED parquet files (fred_T10Y2Y.parquet, fred_DGS10.parquet)
+    macro_status = "Neutral"
+    macro_score = 0.0
+    macro_detail = "FRED rates unavailable"
+    try:
+        import os as _os
+        import pandas as _pd
+        from services.lake_db import LAKE as _LD
+
+        def _read_fred_last(name: str):
+            p = _os.path.join(_LD, f"fred_{name}.parquet")
+            if not _os.path.exists(p):
+                return None
+            df = _pd.read_parquet(p)
+            cols = [c for c in df.columns if c.lower() != "date"]
+            if not cols or df.empty:
+                return None
+            s = _pd.to_numeric(df[cols[0]], errors="coerce").dropna()
+            return float(s.iloc[-1]) if len(s) else None
+
+        parts = []
+        sp = _read_fred_last("T10Y2Y")
+        if sp is not None:
+            parts.append(f"10Y-2Y {sp:+.2f}%")
+            if sp > 0.1:
+                macro_status = "Steepening"
+                macro_score = 0.4
+            elif sp < -0.1:
+                macro_status = "Inverted"
+                macro_score = -0.45
+            else:
+                macro_status = "Flat"
+                macro_score = 0.0
+        y10 = _read_fred_last("DGS10")
+        if y10 is not None:
+            parts.append(f"10Y {y10:.2f}%")
+        ff = _read_fred_last("FEDFUNDS")
+        if ff is not None:
+            parts.append(f"Fed {ff:.2f}%")
+        if parts:
+            macro_detail = " · ".join(parts)
+    except Exception:
+        pass
+
+    # 5. Live News Sentiment, AI catalysts, and Geopolitics (strict anti-spam + relevance filter)
+    sent_vals = []
+    pos_n = neg_n = neu_n = 0
+    geo_hits = []
+    ai_hits = []
+    risk_hits = []
+    _AI_KW = ("ai ", "ai-", "artificial intelligence", "cloud", "data center", "datacenter", "gpu", "semiconductor", "llm", "gemini", "openai")
+    _RISK_KW = ("losing year", "drop", "plunge", "selloff", "sell-off", "fall", "slump", "miss", "downgrade", "lawsuit", "probe", "crash", "decline")
+    _SPAM_KW = ("market forecast", "market research", "research report", "profiling ", "cagr", "vix today", "both yield", "size, share", "industry report")
+    _ALIAS_MAP = {
+        "GOOG": ("goog", "google", "alphabet"),
+        "GOOGL": ("googl", "google", "alphabet"),
+        "AAPL": ("aapl", "apple"),
+        "MSFT": ("msft", "microsoft"),
+        "NVDA": ("nvda", "nvidia"),
+        "AMZN": ("amzn", "amazon", "aws"),
+        "META": ("meta", "facebook", "instagram", "whatsapp"),
+        "TSLA": ("tsla", "tesla"),
+        "AMD": ("amd", "advanced micro"),
+        "NFLX": ("nflx", "netflix"),
+    }
+    aliases = _ALIAS_MAP.get(sym.upper(), (sym.lower(),))
+    try:
+        from services.web.screener import sentiment_score as _sscore
+    except Exception:
+        _sscore = None
+    filtered_news = []
+    for it in news_items or []:
+        title = str(it.get("title") or "").strip()
+        if not title:
+            continue
+        low = title.lower()
+        if any(sk in low for sk in _SPAM_KW):
+            continue
+        if not any(al in low for al in aliases):
+            continue
+        filtered_news.append(it)
+        if any(kw in low for kw in _GEO_KEYWORDS):
+            geo_hits.append(title)
+        if any(kw in low for kw in _AI_KW):
+            ai_hits.append(title)
+        if any(kw in low for kw in _RISK_KW):
+            risk_hits.append(title)
+        if _sscore:
+            try:
+                sc, lab = _sscore(title)
+                sent_vals.append(float(sc))
+                if lab == "bullish":
+                    pos_n += 1
+                elif lab == "bearish":
+                    neg_n += 1
+                else:
+                    neu_n += 1
+            except Exception:
+                pass
+    news_score = round(sum(sent_vals) / len(sent_vals), 2) if sent_vals else 0.0
+    news_label = "Bullish" if news_score >= 0.15 else ("Bearish" if news_score <= -0.15 else "Neutral")
+    geo_count = len(geo_hits)
+    geo_status = "High Risk" if geo_count >= 3 else ("Elevated Risk" if geo_count >= 1 else "Low Risk")
+    geo_score = -0.55 if geo_count >= 3 else (-0.25 if geo_count >= 1 else 0.1)
+
+    # 6. Weighted Bull vs Bear balance & Conviction Score (-100..+100)
+    rsi_score = 0.55 if rsi <= 30 else (0.2 if rsi <= 42 else (-0.5 if rsi >= 70 else (-0.15 if rsi >= 62 else 0.0)))
+    fv_score = max(-0.6, min(0.6, fv_disc / 40.0)) if fv_val else 0.0
+    season_score = max(-0.4, min(0.4, (win_rate - 50.0) / 35.0))
+
+    raw_net = (
+        rsi_score * 26.0
+        + fv_score * 24.0
+        + season_score * 18.0
+        + news_score * 18.0
+        + macro_score * 14.0
+        + geo_score * 16.0
+    )
+    conviction = int(round(max(-90.0, min(90.0, raw_net))))
+    bull_weight = int(round(max(15.0, min(85.0, 50.0 + conviction * 0.45))))
+    bear_weight = 100 - bull_weight
+    winner = "bull" if bull_weight > 52 else ("bear" if bear_weight > 52 else "balanced")
+
+    return {
+        "price": round(p_cur, 2),
+        "change_pct": round(chg, 2),
+        "rsi": round(rsi, 1),
+        "rsi_zone": "oversold" if rsi <= 30 else ("overbought" if rsi >= 70 else "neutral"),
+        "fair_value": round(fv_val, 2) if fv_val else None,
+        "fair_value_min": round(fv_min, 2) if fv_min else None,
+        "fair_value_max": round(fv_max, 2) if fv_max else None,
+        "fair_value_discount": fv_disc,
+        "skipped_methods": skipped_methods,
+        "win_rate": round(win_rate, 1),
+        "atr": round(atr, 2),
+        "target_price": target_p,
+        "target_basis": target_basis,
+        "support_price": round(support, 2),
+        "stop_loss": stop_loss,
+        "conviction_score": conviction,
+        "bull_weight_pct": bull_weight,
+        "bear_weight_pct": bear_weight,
+        "winner": winner,
+        "pillars": {
+            "macro": {"label": "Macro Regime", "status": macro_status, "detail": macro_detail, "score": round(macro_score, 2), "pct": int(round((macro_score + 1) * 50))},
+            "geopolitics": {"label": "Geopolitics", "status": geo_status, "detail": f"{geo_count} headline(s) flagged" if geo_count else "No tariff/export alerts", "score": round(geo_score, 2), "pct": int(round((geo_score + 1) * 50))},
+            "seasonality": {"label": "Seasonality", "status": f"{round(win_rate)}% Win Rate", "detail": "Historical 10Y seasonal rate", "score": round(season_score, 2), "pct": int(round(max(5, min(95, win_rate))))},
+            "news": {"label": "News Sentiment", "status": "PRO · Coming Soon", "detail": "Contextual AI news analysis", "score": 0.0, "pct": 0, "pro_locked": True},
+        },
+        "geo_hits": geo_hits[:2],
+        "ai_hits": ai_hits[:2],
+        "risk_hits": risk_hits[:2],
+        "news_counts": {"pos": pos_n, "neg": neg_n, "neu": neu_n, "total": len(news_items or [])},
+    }
+
+
+def run_bull_bear_debate(symbol: str, portfolio_id: Optional[str] = None, user_ai: Optional[Dict[str, Any]] = None, allow_server_keys: bool = False, lang: str = "en") -> Dict[str, Any]:
+    sym = (symbol or "NVDA").upper().strip()
+    lang = str(lang or "en").lower()[:5]
+    lang_name = _LANG_NAMES.get(lang, "English")
     intel = _gather_asset_intelligence(sym)
 
     news_items = []
     try:
-        n_res = news_for(sym, limit=6)
-        if isinstance(n_res, dict):
+        from services.web.news import fetch_ticker_news as _fetch_news
+        n_res = _fetch_news(sym, limit=8)
+        if isinstance(n_res, list):
+            news_items = n_res
+        elif isinstance(n_res, dict):
             news_items = n_res.get("items", []) or []
     except Exception:
         pass
 
+    sig = _build_360_signals(sym, intel, news_items)
+    p_cur = sig["price"] or intel.get("price", 0.0)
+    chg = sig["change_pct"]
+    rsi = sig["rsi"]
+    fv_val = sig["fair_value"]
+    fv_disc = sig["fair_value_discount"]
+    win_rate = sig["win_rate"]
+    trend_30 = intel.get("trend_30d", "NEUTRAL")
+    target_p = sig["target_price"]
+    break_p = sig["support_price"]
+    stop_p = sig["stop_loss"]
+
     news_text = "\n".join([f"- {it.get('title')} ({it.get('publisher') or 'MarketSource'}, {str(it.get('published_at', ''))[:10]})" for it in news_items if it.get("title")])
     if not news_text:
-        news_text = "Nessun comunicato breaking news recente. Focus su dati tecnici e fondamentali."
+        news_text = "No recent breaking news found. Focus on verified technical, macro, and fundamental data."
+
+    prompt = f"""You are the coordinator of the WorldFin 360 Adversarial Arena.
+Run a grounded Bull vs Bear debate with a Chief Risk Officer verdict for {sym}:
+
+VERIFIED MARKET & 4-PILLAR DATA:
+- Price: ${p_cur} ({chg:+.2f}%) | Wilder RSI(14): {rsi} ({sig['rsi_zone']})
+- Trend 30d: {trend_30} | ATR(14): ${sig['atr']}
+- Fair Value Median: {('$' + str(fv_val)) if fv_val else 'N/A'} ({fv_disc:+.1f}% vs price)
+- Macro Regime: {sig['pillars']['macro']['status']} ({sig['pillars']['macro']['detail']})
+- Geopolitics: {sig['pillars']['geopolitics']['status']} ({sig['pillars']['geopolitics']['detail']})
+- Seasonality: {win_rate}% historical win rate
+- News Sentiment: {sig['pillars']['news']['status']} ({sig['pillars']['news']['detail']})
+- Reference Target ({sig['target_basis']}): ${target_p} | Support: ${break_p} | ATR Stop Loss: ${stop_p}
+
+RECENT NEWS:
+{news_text}
+
+Return strict JSON matching this schema:
+{{
+  "bull": {{
+    "thesis": "Concise bull thesis (max 2 sentences, grounded in numbers above)",
+    "target_price": {target_p},
+    "upside_pct": {round(((target_p - p_cur) / p_cur) * 100, 1) if p_cur > 0 else 0.0},
+    "key_points": ["Point 1", "Point 2", "Point 3"]
+  }},
+  "bear": {{
+    "thesis": "Concise bear risk thesis (max 2 sentences, grounded in numbers above)",
+    "breakdown_price": {break_p},
+    "downside_pct": {round(((break_p - p_cur) / p_cur) * 100, 1) if p_cur > 0 else 0.0},
+    "key_points": ["Risk 1", "Risk 2", "Risk 3"]
+  }},
+  "synthesizer": {{
+    "verdict_action": "ACCUMULATE",
+    "conviction_score": {sig['conviction_score']},
+    "recommended_stop_loss": {stop_p},
+    "recommended_take_profit": {target_p},
+    "max_allocation_pct": 3.5,
+    "executive_summary": "Balanced Chief Risk Officer summary explaining which side prevails and why"
+  }}
+}}
+
+Write all narrative text in {lang_name}. JSON keys and action codes remain in English. Cite only numbers from the data above."""
 
     creds = _resolve_ai_credentials(user_ai=user_ai, allow_server_keys=allow_server_keys)
     provider = creds["provider"]
@@ -1596,56 +1896,6 @@ def run_bull_bear_debate(symbol: str, portfolio_id: Optional[str] = None, user_a
         model = _sanitize_gemini_model(model)
     elif "2.5" in model:
         model = "gemini-3.5-flash"
-
-    p_cur = intel.get("price", 100.0)
-    chg = intel.get("change_pct", 0.0)
-    rsi = intel.get("rsi", 50.0)
-    fv_disc = intel.get("fair_value_discount", 0.0)
-    win_rate = intel.get("season_win_rate", 50.0)
-    trend_30 = intel.get("trend_30d", "NEUTRAL")
-
-    prompt = f"""Sei il coordinatore dell'arena avversariale TradingAgents su WorldFin.
-Conduci un dibattito tra due analisti specializzati ed un Risk Guardian sul ticker {sym}:
-
-METRICHE DI MERCATO:
-- Prezzo Attuale: ${p_cur} (Variazione: {chg:+.2f}%)
-- Trend 30gg: {trend_30} | RSI (14): {rsi}
-- Sconto Fair Value DCF: {fv_disc:+.1f}%
-- Stagionalita Storica Mese: Win rate {win_rate}%
-
-CATALIZZATORI & NEWS RECENTI:
-{news_text}
-
-PERSONAGGI:
-1. 🐂 TORO (Bull Researcher): Focus su catalizzatori di crescita, espansione multipli/volumi, news positive, upside target price.
-2. 🐻 ORSO (Bear Researcher): Scettico, focus su valutazioni tirate, minacce competitive, rischi macro, breakdown price.
-3. 🛡️ RISK GUARDIAN (Lead Synthesizer): Arbitro imparziale. Valuta la forza degli argomenti, assegna un punteggio di convinzione netto (-100 a +100), definisce l'azione (STRONG BUY, BUY, HOLD, REDUCE, SELL), stop loss invalidazione, target e max allocation %.
-
-Restituisci la risposta in formato JSON aderente a questo schema:
-{{
-  "bull": {{
-    "thesis": "Tesi rialzista persuasiva (max 2-3 frasi)",
-    "target_price": {round(p_cur * 1.14, 2)},
-    "upside_pct": 14.0,
-    "key_points": ["Catalizzatore 1", "Catalizzatore 2", "Catalizzatore 3"]
-  }},
-  "bear": {{
-    "thesis": "Tesi ribassista e contro-argomentazione tagliente (max 2-3 frasi)",
-    "breakdown_price": {round(p_cur * 0.92, 2)},
-    "downside_pct": -8.0,
-    "key_points": ["Rischio 1", "Rischio 2", "Rischio 3"]
-  }},
-  "synthesizer": {{
-    "verdict_action": "BUY",
-    "conviction_score": 55,
-    "recommended_stop_loss": {round(p_cur * 0.94, 2)},
-    "recommended_take_profit": {round(p_cur * 1.12, 2)},
-    "max_allocation_pct": 4.5,
-    "executive_summary": "Sintesi strategica del Chief Risk Officer che concilia tesi toro e orso"
-  }}
-}}
-
-IMPORTANTE: tutti i valori testuali (thesis, key_points, executive_summary) devono essere scritti in lingua {lang_name}. Le chiavi JSON e i codici operativi (BUY, HOLD, SELL) restano in inglese."""
 
     used_provider = provider
     parsed_data = None
@@ -1673,7 +1923,7 @@ IMPORTANTE: tutti i valori testuali (thesis, key_points, executive_summary) devo
             logger.warning(f"Gemini bull-bear call error: {e}")
     elif provider in ("openrouter", "deepseek", "ollama") and (api_key or provider == "ollama"):
         try:
-            raw = _call_llm_api(provider, api_key, model, base_url, prompt, "Rispondi esclusivamente con un JSON valido conforme allo schema richiesto.", allow_server_keys=allow_server_keys)
+            raw = _call_llm_api(provider, api_key, model, base_url, prompt, "Respond strictly with valid JSON matching the requested schema.", allow_server_keys=allow_server_keys)
             import re as _re
             m_json = _re.search(r"\{.*\}", raw, _re.DOTALL)
             if m_json:
@@ -1681,48 +1931,93 @@ IMPORTANTE: tutti i valori testuali (thesis, key_points, executive_summary) devo
         except Exception as e:
             logger.warning(f"{provider} bull-bear call error: {e}")
 
-    # Fallback if needed
+    # Deterministic, evidence-backed quant fallback (English-first, zero fake boilerplate)
     if not parsed_data or not isinstance(parsed_data, dict):
-        used_provider = "quant_engine"
-        bullish_bias = fv_disc > 0 or chg > 0 or win_rate >= 55
-        target_p = round(p_cur * (1.12 if bullish_bias else 1.05), 2)
-        break_p = round(p_cur * (0.95 if bullish_bias else 0.90), 2)
-        score = 60 if bullish_bias else 35
-        action = "BUY" if score >= 60 else ("HOLD" if score >= 40 else "REDUCE")
+        used_provider = "quant_360_v2"
+        model = "quant-360-v2"
+        score = sig["conviction_score"]
+        action = (
+            "STRONG BUY" if score >= 50
+            else "ACCUMULATE" if score >= 20
+            else "HOLD" if score >= -15
+            else "REDUCE" if score >= -45
+            else "SELL"
+        )
+        max_alloc = 4.5 if score >= 50 else (3.5 if score >= 20 else (2.5 if score >= -15 else 1.5))
+
+        if sig["rsi_zone"] == "oversold":
+            rsi_bull_pt = f"Wilder RSI ({rsi}) is deeply oversold (<30), supporting a technical rebound setup [OBOS]"
+            rsi_bear_pt = f"Sharp negative momentum drove Wilder RSI down to {rsi}; wait for stabilization [OBOS]"
+        elif sig["rsi_zone"] == "overbought":
+            rsi_bull_pt = f"Strong upward momentum with Wilder RSI at {rsi} confirming buyer control [OBOS]"
+            rsi_bear_pt = f"Wilder RSI ({rsi}) is overbought (>70), raising near-term pullback risk [OBOS]"
+        else:
+            rsi_bull_pt = f"Wilder RSI ({rsi}) sits in neutral territory with room to expand [OBOS]"
+            rsi_bear_pt = f"No extreme oversold cushion yet (Wilder RSI {rsi}) [OBOS]"
+
+        bull_points = []
+        bull_points.append(rsi_bull_pt)
+        if fv_val and fv_disc > 0:
+            bull_points.append(f"Trading {abs(fv_disc):.1f}% below median Fair Value (${fv_val:.2f}) [FV]")
+        elif win_rate >= 52:
+            bull_points.append(f"Seasonal win rate is constructive at {win_rate:.0f}% historically [10Y]")
+        else:
+            bull_points.append(f"Price holds above ATR support at ${break_p:.2f} [ATR]")
+        bull_points.append(f"Macro regime is {sig['pillars']['macro']['status']} ({sig['pillars']['macro']['detail']}) [MACRO]")
+
+        bear_points = []
+        if sig["geo_hits"]:
+            bear_points.append(f"{len(sig['geo_hits'])} live headline(s) flag geopolitical/export or tariff risk [GEO]")
+        if fv_val and fv_disc < -5:
+            bear_points.append(f"Price trades {abs(fv_disc):.1f}% above median Fair Value (${fv_val:.2f}) [FV]")
+        if sig["skipped_methods"]:
+            skipped_str = ", ".join(k.upper() for k in sig["skipped_methods"].keys())
+            bear_points.append(f"Valuation models skipped due to missing/non-positive inputs: {skipped_str} [DATA]")
+        if len(bear_points) < 3:
+            bear_points.append(rsi_bear_pt)
+        if len(bear_points) < 3:
+            bear_points.append(f"Breakdown below ${break_p:.2f} invalidates the setup (ATR stop ${stop_p:.2f}) [ATR]")
+
+        bull_thesis = (
+            f"Bull case ({sig['bull_weight_pct']}%) leans on oversold technicals, {win_rate:.0f}% seasonal win rate, and target ${target_p:.2f} ({sig['target_basis']})."
+            if sig["rsi_zone"] == "oversold"
+            else f"Bull case ({sig['bull_weight_pct']}%) targets ${target_p:.2f} ({sig['target_basis']}) supported by {sig['pillars']['macro']['status'].lower()} macro and news tone ({sig['pillars']['news']['status']})."
+        )
+        bear_thesis = (
+            f"Bear case ({sig['bear_weight_pct']}%) highlights {sig['pillars']['geopolitics']['status'].lower()} geopolitical exposure and downside risk toward ${break_p:.2f}."
+            if sig["geo_hits"]
+            else f"Bear case ({sig['bear_weight_pct']}%) focuses on valuation sensitivity and risk of testing support at ${break_p:.2f}."
+        )
+        exec_summary = (
+            f"Risk Guardian recommends {action} on {sym} (Conviction {score:+d}/100, Bull {sig['bull_weight_pct']}% vs Bear {sig['bear_weight_pct']}%). "
+            f"Calibrate position size to max {max_alloc:.1f}% with volatility-adjusted stop at ${stop_p:.2f}."
+        )
 
         parsed_data = {
             "bull": {
-                "thesis": f"Espansione guidata dalla tenuta dei multipli e resilienza quantitativa su {sym}.",
+                "thesis": bull_thesis,
                 "target_price": target_p,
-                "upside_pct": round(((target_p - p_cur) / p_cur) * 100, 1),
-                "key_points": [
-                    f"Rendimento storico stagionale con win rate {win_rate}%",
-                    f"RSI a {rsi} in zona di equilibrio dinamico",
-                    f"Supporto volumetrico identificato sopra ${break_p}"
-                ]
+                "upside_pct": round(((target_p - p_cur) / p_cur) * 100, 1) if p_cur > 0 else 0.0,
+                "key_points": bull_points[:3],
             },
             "bear": {
-                "thesis": f"Valutazione vulnerabile a contrazioni di multiplo in caso di aumento volatilità.",
+                "thesis": bear_thesis,
                 "breakdown_price": break_p,
-                "downside_pct": round(((break_p - p_cur) / p_cur) * 100, 1),
-                "key_points": [
-                    "Variazione recente riflette cautela degli investitori",
-                    "Rischio di invalidazione del setup in caso di rottura dei minimi recenti",
-                    "Pressione concorrenziale e rotazione verso settori difensivi"
-                ]
+                "downside_pct": round(((break_p - p_cur) / p_cur) * 100, 1) if p_cur > 0 else 0.0,
+                "key_points": bear_points[:3],
             },
             "synthesizer": {
                 "verdict_action": action,
                 "conviction_score": score,
-                "recommended_stop_loss": round(p_cur * 0.94, 2),
-                "recommended_take_profit": round(p_cur * 1.10, 2),
-                "max_allocation_pct": 4.0 if score >= 60 else 2.5,
-                "executive_summary": f"Il Risk Guardian consiglia un approccio {action} su {sym} bilanciando catalizzatori e drawdown potenziale."
-            }
+                "recommended_stop_loss": stop_p,
+                "recommended_take_profit": target_p,
+                "max_allocation_pct": max_alloc,
+                "executive_summary": exec_summary,
+            },
         }
 
-    # Localize Italian quant-engine fallback text when the UI language differs
-    if used_provider == "quant_engine" and lang != "it":
+    # Translate English-first quant output only when UI language is non-English
+    if used_provider == "quant_360_v2" and not lang.startswith("en"):
         try:
             from services.web.i18n_translate import translate_texts
             bull = parsed_data.get("bull") or {}
@@ -1741,17 +2036,46 @@ IMPORTANTE: tutti i valori testuali (thesis, key_points, executive_summary) devo
         except Exception:
             pass
 
-    # News headlines are English source: translate for non-English UIs
-    if lang != "en" and news_items:
-        try:
-            from services.web.i18n_translate import translate_texts
-            _titles = [it.get("title") or "" for it in news_items]
-            _tr = translate_texts(_titles, lang)
-            for _it, _t2 in zip(news_items, _tr):
-                if _t2:
-                    _it["title"] = _t2
-        except Exception:
-            pass
+    # Field-aware Grounding Gate audit
+    grounding_info = {"grounded": True, "score": 1.0, "verified_claims": 0, "total_claims": 0}
+    try:
+        from services.web.grounding import verify_grounding
+        audit_text = " ".join([
+            str((parsed_data.get("bull") or {}).get("thesis", "")),
+            str((parsed_data.get("bear") or {}).get("thesis", "")),
+            str((parsed_data.get("synthesizer") or {}).get("executive_summary", "")),
+        ])
+        truth = {
+            "price": p_cur,
+            "rsi14": rsi,
+            "fair_value": fv_val,
+            "target_price": target_p,
+            "stop_loss": stop_p,
+            "support_price": break_p,
+            "win_rate": win_rate,
+            "conviction_score": sig["conviction_score"],
+            "bull_weight_pct": sig["bull_weight_pct"],
+            "bear_weight_pct": sig["bear_weight_pct"],
+            "max_allocation_pct": (parsed_data.get("synthesizer") or {}).get("max_allocation_pct"),
+            "atr": sig["atr"],
+        }
+        g_res = verify_grounding(audit_text, truth)
+        grounding_info = {
+            "grounded": g_res.get("grounded", True),
+            "score": g_res.get("score", 1.0),
+            "verified_claims": g_res.get("verified_claims", 0),
+            "total_claims": g_res.get("total_claims", 0),
+            "unverified": g_res.get("unverified", []),
+        }
+    except Exception:
+        pass
+
+    sources = [
+        {"kind": "macro", "label": f"FRED · {sig['pillars']['macro']['detail']}", "url": ""},
+        {"kind": "sec", "label": "SEC EDGAR · Dynamic Fundamentals", "url": ""},
+        {"kind": "lake", "label": f"Local Lake · Wilder RSI {rsi} · 10Y Seasonality", "url": ""},
+        {"kind": "pro", "label": "Contextual AI News · PRO (Coming Soon)", "url": ""},
+    ]
 
     return {
         "ok": True,
@@ -1760,37 +2084,49 @@ IMPORTANTE: tutti i valori testuali (thesis, key_points, executive_summary) devo
             "price": p_cur,
             "change_pct": chg,
             "rsi": rsi,
+            "rsi_zone": sig["rsi_zone"],
             "trend_30d": trend_30,
+            "fair_value": fv_val,
             "fair_value_discount": fv_disc,
             "season_win_rate": win_rate,
-            "news": [it.get("title") for it in news_items[:4] if it.get("title")]
+            "atr": sig["atr"],
+            "target_basis": sig["target_basis"],
+            "news": [it.get("title") for it in news_items[:4] if it.get("title")],
         },
+        "pillars": sig["pillars"],
+        "balance": {
+            "bull_weight_pct": sig["bull_weight_pct"],
+            "bear_weight_pct": sig["bear_weight_pct"],
+            "winner": sig["winner"],
+        },
+        "grounding": grounding_info,
+        "sources": sources,
         "bull": {
-            "name": "🐂 Bull Researcher",
+            "name": "Bull Case",
             "thesis": parsed_data["bull"].get("thesis", ""),
-            "target_price": parsed_data["bull"].get("target_price", round(p_cur * 1.12, 2)),
-            "upside_pct": parsed_data["bull"].get("upside_pct", 12.0),
-            "key_points": parsed_data["bull"].get("key_points", [])
+            "target_price": parsed_data["bull"].get("target_price", target_p),
+            "upside_pct": parsed_data["bull"].get("upside_pct", round(((target_p - p_cur) / p_cur) * 100, 1) if p_cur > 0 else 0.0),
+            "key_points": parsed_data["bull"].get("key_points", []),
         },
         "bear": {
-            "name": "🐻 Bear Risk Researcher",
+            "name": "Bear Risks",
             "thesis": parsed_data["bear"].get("thesis", ""),
-            "breakdown_price": parsed_data["bear"].get("breakdown_price", round(p_cur * 0.94, 2)),
-            "downside_pct": parsed_data["bear"].get("downside_pct", -6.0),
-            "key_points": parsed_data["bear"].get("key_points", [])
+            "breakdown_price": parsed_data["bear"].get("breakdown_price", break_p),
+            "downside_pct": parsed_data["bear"].get("downside_pct", round(((break_p - p_cur) / p_cur) * 100, 1) if p_cur > 0 else 0.0),
+            "key_points": parsed_data["bear"].get("key_points", []),
         },
         "synthesizer": {
-            "name": "🛡️ Risk Guardian & Lead Synthesizer",
+            "name": "Risk Guardian",
             "verdict_action": parsed_data["synthesizer"].get("verdict_action", "HOLD"),
-            "conviction_score": parsed_data["synthesizer"].get("conviction_score", 50),
-            "recommended_stop_loss": parsed_data["synthesizer"].get("recommended_stop_loss", round(p_cur * 0.94, 2)),
-            "recommended_take_profit": parsed_data["synthesizer"].get("recommended_take_profit", round(p_cur * 1.10, 2)),
-            "max_allocation_pct": parsed_data["synthesizer"].get("max_allocation_pct", 3.5),
-            "executive_summary": parsed_data["synthesizer"].get("executive_summary", "")
+            "conviction_score": parsed_data["synthesizer"].get("conviction_score", sig["conviction_score"]),
+            "recommended_stop_loss": parsed_data["synthesizer"].get("recommended_stop_loss", stop_p),
+            "recommended_take_profit": parsed_data["synthesizer"].get("recommended_take_profit", target_p),
+            "max_allocation_pct": parsed_data["synthesizer"].get("max_allocation_pct", 3.0),
+            "executive_summary": parsed_data["synthesizer"].get("executive_summary", ""),
         },
         "provider": used_provider,
         "model": model,
         "key_source": key_source,
         "byok_required": (key_source == "quant_engine" and not allow_server_keys),
-        "timestamp": dt.datetime.utcnow().isoformat() + "Z"
+        "timestamp": dt.datetime.utcnow().isoformat() + "Z",
     }

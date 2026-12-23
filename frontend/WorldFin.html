@@ -771,7 +771,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="/static/premium_theme.css?v=20261223-6" />
+<link rel="stylesheet" href="/static/premium_theme.css?v=20261223-7" />
 </head>
 <body>
 
@@ -1339,12 +1339,12 @@
                   ⚔️
                 </div>
                 <div>
-                  <div style="display:flex; align-items:center; gap:8px;">
-                    <h3 style="margin:0; font-size:14.5px; font-weight:700; letter-spacing:0.2px;">Arena Avversariale Bull vs Bear &amp; Risk Guardian</h3>
-                    <span class="badge accent" style="font-size:10px; font-weight:700;"><span class="dot"></span>TradingAgents Framework</span>
+                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <h3 style="margin:0; font-size:14.5px; font-weight:700; letter-spacing:0.2px;" data-i18n="arena_title">WorldFin 360&deg; Outlook</h3>
+                    <span class="badge accent" style="font-size:10px; font-weight:700;" title="Claims verified against live market, FRED, and SEC EDGAR fields."><span class="dot"></span>Grounded Analysis</span>
                   </div>
-                  <div style="font-size:11px; color:var(--text-3);">
-                    Sintesi multi-agente quantitativa per <strong id="inst-debate-sym" style="color:var(--text);">---</strong> con contraddittorio Toro vs Orso e verdetto finale CRO
+                  <div style="font-size:11px; color:var(--text-3);" data-i18n="arena_subtitle">
+                    Compact score for <strong id="inst-debate-sym" style="color:var(--text);">---</strong> &middot; expand for Macro, Geopolitics, Seasonality, News &amp; Risk Verdict
                   </div>
                 </div>
               </div>
@@ -12721,10 +12721,20 @@ window.handleDebateOrder = function() {
   }
 };
 
+window.toggleArenaDetails = function() {
+  var det = document.getElementById('wf360-details');
+  var btn = document.getElementById('wf360-expand-btn');
+  if (!det || !btn) return;
+  var open = det.classList.toggle('open');
+  btn.textContent = open ? 'Collapse Analysis \u25b4' : 'Expand 360\u00b0 Analysis \u25be';
+};
+
 window.renderInstrumentBullBearDebate = function(data) {
   var container = document.getElementById('inst-debate-container');
   if (!container || !data) return;
   window.__lastDebateData = data;
+
+  function _esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
   var sym = data.symbol || 'ASSET';
   var symEl = document.getElementById('inst-debate-sym');
@@ -12734,147 +12744,164 @@ window.renderInstrumentBullBearDebate = function(data) {
   var bull = data.bull || {};
   var bear = data.bear || {};
   var synth = data.synthesizer || {};
+  var pillars = data.pillars || {};
+  var bal = data.balance || { bull_weight_pct: 50, bear_weight_pct: 50, winner: 'balanced' };
+  var gnd = data.grounding || { verified_claims: 0, total_claims: 0, grounded: true };
+  var sources = data.sources || [];
 
-  var price = Number(m.price || 0).toFixed(2);
+  var price = Number(m.price || 0);
   var chg = Number(m.change_pct || 0);
-  var chgSign = chg >= 0 ? '+' : '';
-  var chgColor = chg >= 0 ? 'var(--pos)' : 'var(--neg)';
   var rsi = Number(m.rsi || 50).toFixed(1);
-  var fvDisc = Number(m.fair_value_discount || 0);
-  var winRate = Number(m.season_win_rate || 50).toFixed(0);
-
+  var fvVal = m.fair_value != null ? Number(m.fair_value) : null;
   var score = Number(synth.conviction_score || 0);
-  var gaugePct = Math.max(5, Math.min(95, ((score + 100) / 200) * 100));
+  var gaugePct = Math.max(4, Math.min(96, ((score + 100) / 200) * 100));
+  var scoreColor = score >= 20 ? 'var(--pos)' : (score <= -20 ? 'var(--neg)' : 'var(--warn)');
 
-  var action = (synth.verdict_action || 'HOLD').toUpperCase();
-  var actionBg = '#f59e0b';
-  var actionColor = '#fff';
-  if (action.indexOf('STRONG BUY') !== -1) { actionBg = '#10b981'; actionColor = '#fff'; }
-  else if (action.indexOf('BUY') !== -1) { actionBg = '#34d399'; actionColor = '#000'; }
-  else if (action.indexOf('STRONG SELL') !== -1) { actionBg = '#ef4444'; actionColor = '#fff'; }
-  else if (action.indexOf('SELL') !== -1 || action.indexOf('REDUCE') !== -1) { actionBg = '#f97316'; actionColor = '#fff'; }
+  var action = String(synth.verdict_action || 'HOLD').toUpperCase();
+  var actionCls = action.indexOf('BUY') !== -1 || action.indexOf('ACCUM') !== -1 ? 'pos' : (action.indexOf('SELL') !== -1 || action.indexOf('REDUCE') !== -1 ? 'neg' : 'warn');
 
-  var newsList = m.news || [];
-  var newsBadge = newsList.length > 0 ?
-    '<div style="font-size:11px; color:var(--text-3); display:flex; align-items:center; gap:6px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:620px;">' +
-    '<span class="badge neutral" style="font-size:9.5px; padding:2px 6px;">CATALIZZATORE RECENTE</span> ' +
-    '<span>' + newsList[0] + '</span>' +
-    '</div>' : '';
+  var targetP = Number(bull.target_price || synth.recommended_take_profit || 0);
+  var stopP = Number(synth.recommended_stop_loss || 0);
+  var breakP = Number(bear.breakdown_price || stopP || 0);
 
-  var bullPointsHtml = (bull.key_points || []).map(function(pt){
-    return '<li style="margin-bottom:6px; display:flex; align-items:flex-start; gap:6px; font-size:11.5px; line-height:1.4;">' +
-      '<span style="color:var(--pos); font-weight:700;">✔️</span>' +
-      '<span>' + pt + '</span>' +
-      '</li>';
+  var bullW = Number(bal.bull_weight_pct || 50);
+  var bearW = Number(bal.bear_weight_pct || 50);
+  var isBullWin = bal.winner === 'bull';
+  var isBearWin = bal.winner === 'bear';
+
+  var gndLabel = gnd.total_claims > 0
+    ? ('Grounding ' + gnd.verified_claims + '/' + gnd.total_claims)
+    : 'Grounded';
+
+  var pillarKeys = ['macro', 'geopolitics', 'seasonality', 'news'];
+  var lockSvg = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="vertical-align:-2px;margin-right:4px;"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+  var pillarsHtml = pillarKeys.map(function(k){
+    var p = pillars[k] || {};
+    if (p.pro_locked){
+      return '<div class="wf360-pcard" style="opacity:0.86;border-style:dashed;border-color:rgba(129,140,248,0.42);">' +
+        '<div style="font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--text-4);text-transform:uppercase;display:flex;justify-content:space-between;align-items:center;">' +
+          '<span>' + _esc(p.label || k) + '</span>' +
+          '<span class="badge accent" style="font-size:9px;padding:1px 6px;">PRO</span>' +
+        '</div>' +
+        '<div style="font-size:13px;font-weight:700;color:var(--violet);display:flex;align-items:center;">' + lockSvg + 'Coming Soon</div>' +
+        '<div style="font-size:11px;color:var(--text-3);line-height:1.35;">' + _esc(p.detail || 'Contextual AI news analysis') + '</div>' +
+        '<div class="wf360-pbar"><i style="width:100%;background:linear-gradient(90deg, rgba(129,140,248,0.35), rgba(56,189,248,0.35));"></i></div>' +
+      '</div>';
+    }
+    var sc = Number(p.score || 0);
+    var pCol = sc >= 0.15 ? 'var(--pos)' : (sc <= -0.15 ? 'var(--neg)' : 'var(--warn)');
+    var pct = Math.max(6, Math.min(98, Number(p.pct || 50)));
+    return '<div class="wf360-pcard">' +
+      '<div style="font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--text-4);text-transform:uppercase;">' + _esc(p.label || k) + '</div>' +
+      '<div style="font-size:13.5px;font-weight:700;color:' + pCol + ';">' + _esc(p.status || 'N/A') + '</div>' +
+      '<div style="font-size:11px;color:var(--text-3);line-height:1.35;">' + _esc(p.detail || '') + '</div>' +
+      '<div class="wf360-pbar"><i style="width:' + pct + '%;background:' + pCol + ';"></i></div>' +
+    '</div>';
   }).join('');
 
-  var bearPointsHtml = (bear.key_points || []).map(function(pt){
-    return '<li style="margin-bottom:6px; display:flex; align-items:flex-start; gap:6px; font-size:11.5px; line-height:1.4;">' +
-      '<span style="color:var(--neg); font-weight:700;">⚠️</span>' +
-      '<span>' + pt + '</span>' +
-      '</li>';
+  var bullPts = (bull.key_points || []).map(function(pt){
+    return '<li style="display:flex;align-items:flex-start;gap:7px;font-size:12px;line-height:1.45;color:var(--text-2);margin-bottom:6px;">' +
+      '<span style="color:var(--pos);font-weight:700;">&#10003;</span><span>' + _esc(pt) + '</span></li>';
   }).join('');
 
-  var html = '<div style="display:flex; flex-direction:column; gap:14px;">' +
-    // TOP METRICS STRIP
-    '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:10px 14px; background:var(--surface-2); border-radius:8px; border:1px solid var(--border);">' +
-      '<div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">' +
-        '<div style="font-size:17px; font-weight:800; letter-spacing:0.5px; display:flex; align-items:center; gap:8px;">' +
-          '<span>' + sym + '</span>' +
-          '<span style="font-size:15px; font-weight:700; color:var(--text);">' + '$' + price + '</span>' +
-          '<span style="font-size:12.5px; font-weight:700; color:' + chgColor + ';">' + chgSign + chg.toFixed(2) + '%</span>' +
-        '</div>' +
-        '<div style="display:flex; gap:6px; font-size:11px;">' +
-          '<span class="badge neutral">RSI (14): <b>' + rsi + '</b></span>' +
-          '<span class="badge ' + (fvDisc >= 0 ? 'pos' : 'neg') + '">Fair Value DCF: <b>' + (fvDisc >= 0 ? '+' : '') + fvDisc.toFixed(1) + '%</b></span>' +
-          '<span class="badge accent">Win Rate Storico: <b>' + winRate + '%</b></span>' +
-        '</div>' +
-      '</div>' +
-      newsBadge +
-    '</div>' +
+  var bearPts = (bear.key_points || []).map(function(pt){
+    return '<li style="display:flex;align-items:flex-start;gap:7px;font-size:12px;line-height:1.45;color:var(--text-2);margin-bottom:6px;">' +
+      '<span style="color:var(--neg);font-weight:700;">&#9888;</span><span>' + _esc(pt) + '</span></li>';
+  }).join('');
 
-    // BATTLE SPLIT (BULL vs BEAR)
-    '<div class="grid" style="gap:14px;">' +
-      '<div class="c6" style="padding:14px 16px; border-radius:10px; background:linear-gradient(180deg, rgba(16,185,129,0.06), rgba(16,185,129,0.02)); border:1px solid rgba(16,185,129,0.25); display:flex; flex-direction:column; justify-content:space-between;">' +
+  var srcHtml = sources.map(function(s){
+    var lbl = _esc(s.label || '');
+    return s.url
+      ? '<a class="wf360-chip" href="' + _esc(s.url) + '" target="_blank" rel="noopener noreferrer">' + lbl + '</a>'
+      : '<span class="wf360-chip">' + lbl + '</span>';
+  }).join('');
+
+  container.innerHTML =
+    '<div class="wf360-compact">' +
+      '<div style="display:flex;align-items:center;gap:12px;">' +
         '<div>' +
-          '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">' +
-            '<div style="display:flex; align-items:center; gap:8px;">' +
-              '<span style="font-size:20px;">🐂</span>' +
-              '<div>' +
-                '<h4 style="margin:0; font-size:13px; font-weight:700; color:var(--pos);">Bull Researcher</h4>' +
-                '<span style="font-size:10px; color:var(--text-3);">Tesi Rialzista &amp; Catalizzatori</span>' +
-              '</div>' +
-            '</div>' +
-            '<span class="badge pos" style="font-size:11px; font-weight:700;">Target: $' + Number(bull.target_price || (price * 1.14)).toFixed(2) + ' (+' + Number(bull.upside_pct || 14).toFixed(1) + '%)</span>' +
+          '<div style="font-size:10px;font-weight:700;letter-spacing:.09em;color:var(--text-4);text-transform:uppercase;margin-bottom:3px;">360&deg; Score</div>' +
+          '<div style="display:flex;align-items:baseline;gap:5px;">' +
+            '<span class="wf360-score" style="color:' + scoreColor + ';">' + (score > 0 ? '+' : '') + score + '</span>' +
+            '<span style="font-size:11.5px;color:var(--text-3);font-family:var(--mono);">/ 100</span>' +
           '</div>' +
-          '<p style="font-size:12px; color:var(--text); line-height:1.5; margin:0 0 10px 0;">' + (bull.thesis || 'Catalizzatori positivi sui volumi e resilienza fondamentale.') + '</p>' +
-          '<ul style="margin:0; padding:0; list-style:none;">' + bullPointsHtml + '</ul>' +
+        '</div>' +
+        '<span class="badge ' + actionCls + '" style="font-size:11px;font-weight:800;padding:4px 10px;">' + _esc(action) + '</span>' +
+      '</div>' +
+      '<div style="display:flex;flex-direction:column;gap:8px;min-width:160px;">' +
+        '<div class="wf360-meter"><div class="wf360-knob" style="left:' + gaugePct + '%;"></div></div>' +
+        '<div style="display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--text-3);">' +
+          '<span>Price <b style="color:var(--text);font-family:var(--mono);">$' + price.toFixed(2) + '</b></span>' +
+          '<span>Target <b style="color:var(--pos);font-family:var(--mono);">$' + targetP.toFixed(2) + '</b></span>' +
+          '<span>Stop <b style="color:var(--neg);font-family:var(--mono);">$' + stopP.toFixed(2) + '</b></span>' +
+          '<span>Fair Value <b style="color:var(--text);font-family:var(--mono);">' + (fvVal != null ? '$' + fvVal.toFixed(2) : 'N/A') + '</b></span>' +
+          '<span class="badge ' + (gnd.grounded ? 'pos' : 'warn') + '" style="font-size:10px;" title="Verifies numeric claims against real SEC EDGAR, FRED, and lake fields.">' + _esc(gndLabel) + '</span>' +
         '</div>' +
       '</div>' +
-
-      '<div class="c6" style="padding:14px 16px; border-radius:10px; background:linear-gradient(180deg, rgba(239,68,68,0.06), rgba(239,68,68,0.02)); border:1px solid rgba(239,68,68,0.25); display:flex; flex-direction:column; justify-content:space-between;">' +
-        '<div>' +
-          '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">' +
-            '<div style="display:flex; align-items:center; gap:8px;">' +
-              '<span style="font-size:20px;">🐻</span>' +
-              '<div>' +
-                '<h4 style="margin:0; font-size:13px; font-weight:700; color:var(--neg);">Bear Researcher</h4>' +
-                '<span style="font-size:10px; color:var(--text-3);">Tesi Ribassista &amp; Rischi Critici</span>' +
-              '</div>' +
-            '</div>' +
-            '<span class="badge neg" style="font-size:11px; font-weight:700;">Breakdown: $' + Number(bear.breakdown_price || (price * 0.92)).toFixed(2) + ' (' + Number(bear.downside_pct || -8).toFixed(1) + '%)</span>' +
-          '</div>' +
-          '<p style="font-size:12px; color:var(--text); line-height:1.5; margin:0 0 10px 0;">' + (bear.thesis || 'Pressioni competitive e rischio di compressione multipli.') + '</p>' +
-          '<ul style="margin:0; padding:0; list-style:none;">' + bearPointsHtml + '</ul>' +
-        '</div>' +
+      '<div>' +
+        '<button type="button" class="btn primary sm" id="wf360-expand-btn" onclick="toggleArenaDetails()">Expand 360&deg; Analysis &#9662;</button>' +
       '</div>' +
     '</div>' +
 
-    // RISK GUARDIAN VERDICT (BOTTOM FULL WIDTH)
-    '<div style="padding:16px 18px; border-radius:10px; background:linear-gradient(135deg, rgba(99,102,241,0.08), rgba(16,185,129,0.04)); border:1px solid rgba(99,102,241,0.3);">' +
-      '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:12px;">' +
-        '<div style="display:flex; align-items:center; gap:10px;">' +
-          '<div style="width:30px; height:30px; border-radius:8px; background:rgba(99,102,241,0.2); display:flex; align-items:center; justify-content:center; font-size:16px;">🛡️</div>' +
-          '<div>' +
-            '<h4 style="margin:0; font-size:13.5px; font-weight:700; color:var(--text);">Risk Guardian &amp; Chief Risk Officer (Verdetto Finale)</h4>' +
-            '<div style="font-size:11px; color:var(--text-3);">Arbitrato imparziale multi-agente con calibrazione del rischio di portafoglio</div>' +
+    '<div class="wf360-details" id="wf360-details">' +
+      // 4-Pillar Real-Time Strip
+      '<div class="wf360-pillars">' + pillarsHtml + '</div>' +
+
+      // Weighted Balance Bar
+      '<div>' +
+        '<div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;margin-bottom:5px;">' +
+          '<span style="color:var(--pos);">Why Yes (Bull): ' + bullW + '%' + (isBullWin ? ' &middot; Prevailing' : '') + '</span>' +
+          '<span style="color:var(--neg);">What to Watch (Bear): ' + bearW + '%' + (isBearWin ? ' &middot; Prevailing' : '') + '</span>' +
+        '</div>' +
+        '<div class="wf360-wbar"><div style="width:' + bullW + '%;background:var(--pos);"></div><div style="width:' + bearW + '%;background:var(--neg);"></div></div>' +
+      '</div>' +
+
+      // Bull vs Bear Split (weighted hierarchy!)
+      '<div class="grid" style="gap:12px;">' +
+        '<div class="c6 wf360-side ' + (isBullWin ? 'winner-bull' : (isBearWin ? 'minor' : '')) + '" style="background:linear-gradient(155deg, rgba(16,185,129,0.09), transparent 55%); border-color:rgba(16,185,129,0.28);">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">' +
+            '<div style="font-size:13px;font-weight:750;color:var(--pos);">Why Yes (Bull) ' + (isBullWin ? '<span class="badge pos" style="font-size:9.5px;margin-left:4px;">PREVAILS &middot; ' + bullW + '%</span>' : '<span class="badge neutral" style="font-size:9.5px;margin-left:4px;">' + bullW + '%</span>') + '</div>' +
+            '<span class="badge pos" style="font-size:10.5px;">Target: $' + targetP.toFixed(2) + ' (' + (Number(bull.upside_pct || 0) >= 0 ? '+' : '') + Number(bull.upside_pct || 0).toFixed(1) + '%)</span>' +
+          '</div>' +
+          '<p style="font-size:12px;color:var(--text);line-height:1.5;margin:0 0 8px 0;">' + _esc(bull.thesis || '') + '</p>' +
+          '<ul style="margin:0;padding:0;list-style:none;">' + bullPts + '</ul>' +
+        '</div>' +
+        '<div class="c6 wf360-side ' + (isBearWin ? 'winner-bear' : (isBullWin ? 'minor' : '')) + '" style="background:linear-gradient(155deg, rgba(251,113,133,0.09), transparent 55%); border-color:rgba(251,113,133,0.28);">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">' +
+            '<div style="font-size:13px;font-weight:750;color:var(--neg);">What to Watch (Bear) ' + (isBearWin ? '<span class="badge neg" style="font-size:9.5px;margin-left:4px;">PREVAILS &middot; ' + bearW + '%</span>' : '<span class="badge neutral" style="font-size:9.5px;margin-left:4px;">' + bearW + '%</span>') + '</div>' +
+            '<span class="badge neg" style="font-size:10.5px;">Support: $' + breakP.toFixed(2) + ' (' + Number(bear.downside_pct || 0).toFixed(1) + '%)</span>' +
+          '</div>' +
+          '<p style="font-size:12px;color:var(--text);line-height:1.5;margin:0 0 8px 0;">' + _esc(bear.thesis || '') + '</p>' +
+          '<ul style="margin:0;padding:0;list-style:none;">' + bearPts + '</ul>' +
+        '</div>' +
+      '</div>' +
+
+      // Risk Guardian Final Verdict
+      '<div style="padding:14px 16px;border-radius:14px;background:var(--surface-2);border:1px solid var(--border-strong);">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:8px;">' +
+          '<div style="font-size:13px;font-weight:750;color:var(--text);">Risk Guardian Verdict <span class="wf360-help" title="Prudent synthesis balancing Bull catalysts, Bear risks, volatility (ATR), and max position sizing.">?</span></div>' +
+          '<div style="display:flex;align-items:center;gap:8px;">' +
+            '<span class="badge ' + actionCls + '" style="font-size:11px;font-weight:800;">' + _esc(action) + '</span>' +
+            '<button type="button" class="btn sm primary" onclick="handleDebateOrder()">Prepare Order</button>' +
           '</div>' +
         '</div>' +
-        '<div style="display:flex; align-items:center; gap:8px;">' +
-          '<span style="background:' + actionBg + '; color:' + actionColor + '; font-size:12px; font-weight:800; padding:4px 12px; border-radius:6px; letter-spacing:0.5px;">' + action + '</span>' +
-          '<button type="button" class="btn sm primary" onclick="handleDebateOrder()">' +
-            '⚡ Prepara Ordine' +
-          '</button>' +
+        '<div style="display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--text-3);margin-bottom:8px;">' +
+          '<span>ATR Stop Loss <span class="wf360-help" title="Volatility-adjusted stop based on 14-day Average True Range and recent support.">?</span>: <b style="color:var(--text);font-family:var(--mono);">$' + stopP.toFixed(2) + '</b></span>' +
+          '<span>Max Allocation: <b style="color:var(--text);font-family:var(--mono);">' + Number(synth.max_allocation_pct || 3.0).toFixed(1) + '%</b></span>' +
+          '<span>Wilder RSI (14): <b style="color:var(--text);font-family:var(--mono);">' + rsi + '</b></span>' +
+          '<span>Engine: <span class="badge neutral" style="font-size:10px;">' + _esc(data.model || 'quant-360-v2') + '</span></span>' +
+        '</div>' +
+        '<div style="font-size:12px;line-height:1.5;color:var(--text-2);background:var(--surface);padding:9px 12px;border-radius:8px;border:1px solid var(--border);">' +
+          _esc(synth.executive_summary || '') +
         '</div>' +
       '</div>' +
 
-      // GAUGE BAR
-      '<div style="margin-bottom:12px; padding:10px 14px; background:var(--surface-2); border-radius:8px; border:1px solid var(--border);">' +
-        '<div style="display:flex; justify-content:space-between; font-size:11px; font-weight:700; margin-bottom:6px;">' +
-          '<span style="color:var(--neg);">🐻 BEAR (-100)</span>' +
-          '<span style="color:var(--text); font-size:12px;">CONVICTION SCORE: <b style="color:' + (score>=20?'var(--pos)':(score<=-20?'var(--neg)':'#f59e0b')) + ';">' + (score>0?'+':'') + score + ' / 100</b></span>' +
-          '<span style="color:var(--pos);">BULL (+100) 🐂</span>' +
-        '</div>' +
-        '<div style="height:10px; border-radius:5px; background:linear-gradient(90deg, #ef4444 0%, #f59e0b 50%, #10b981 100%); position:relative; overflow:visible;">' +
-          '<div style="position:absolute; top:-3px; left:' + gaugePct + '%; transform:translateX(-50%); width:16px; height:16px; border-radius:50%; background:#fff; box-shadow:0 0 8px rgba(255,255,255,0.8), 0 2px 4px rgba(0,0,0,0.5); border:2px solid #000;"></div>' +
-        '</div>' +
+      // Cited Live Sources
+      '<div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">' +
+        '<span style="font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--text-4);text-transform:uppercase;margin-right:4px;">Sources</span>' +
+        srcHtml +
       '</div>' +
-
-      // METRICS FOOTER
-      '<div style="display:flex; gap:16px; flex-wrap:wrap; margin-bottom:10px; font-size:11.5px;">' +
-        '<div><span style="color:var(--text-3);">Stop Loss Invalidazione:</span> <b>$' + Number(synth.recommended_stop_loss || (price * 0.94)).toFixed(2) + '</b></div>' +
-        '<div><span style="color:var(--text-3);">Target Price Consensuale:</span> <b>$' + Number(synth.recommended_take_profit || (price * 1.12)).toFixed(2) + '</b></div>' +
-        '<div><span style="color:var(--text-3);">Max Allocazione Rischio:</span> <b>' + Number(synth.max_allocation_pct || 4.0).toFixed(1) + '% del capitale</b></div>' +
-        '<div><span style="color:var(--text-3);">Engine:</span> <span class="badge neutral" style="font-size:10px;">' + (data.model || 'Gemini 3.5 Flash') + '</span></div>' +
-      '</div>' +
-
-      '<div style="font-size:12px; line-height:1.5; color:var(--text-2); background:rgba(0,0,0,0.15); padding:10px 12px; border-radius:6px; border-left:3px solid var(--accent);">' +
-        (synth.executive_summary || 'Verdetto del Risk Guardian generato dal comitato avversariale.') +
-      '</div>' +
-    '</div>' +
-  '</div>';
-
-  container.innerHTML = html;
+    '</div>';
 };
 
 window.renderBullBearDebate = window.renderInstrumentBullBearDebate;

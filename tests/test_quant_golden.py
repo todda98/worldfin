@@ -168,3 +168,29 @@ def test_grounding_field_aware_rejects_unrelated_match():
     assert good["grounded"] is True
     assert good["score"] == 1.0
     assert all(c["match_type"] == "field_exact" for c in good["claims_detail"])
+
+
+def test_bull_bear_360_real_signals_and_oversold_accuracy(monkeypatch):
+    from services.web import ai_advisor as aa
+
+    monkeypatch.setattr(aa, "_gather_asset_intelligence", lambda sym: {
+        "price": 150.0, "change_pct": -2.5, "rsi": 18.0, "fair_value_discount": 10.0, "season_win_rate": 65.0, "trend_30d": "DOWN"
+    })
+    import services.web.news as news_mod
+
+    monkeypatch.setattr(news_mod, "fetch_ticker_news", lambda sym, limit=8: [
+        {"title": "Nvidia faces new chip export curbs and China tariff risk", "publisher": "Reuters"},
+        {"title": "Nvidia data center demand beats expectations", "publisher": "Bloomberg"},
+    ])
+    monkeypatch.setattr(aa, "_compute_atr_levels", lambda sym, price: {"atr": 5.0, "swing_low": 140.0, "swing_high": 170.0})
+
+    res = aa.run_bull_bear_debate("NVDA", lang="en")
+    assert res["ok"] is True
+    assert res["provider"] == "quant_360_v2"
+    assert {"macro", "geopolitics", "seasonality", "news"} <= set(res["pillars"].keys())
+    assert res["balance"]["bull_weight_pct"] + res["balance"]["bear_weight_pct"] == 100
+    assert res["pillars"]["geopolitics"]["status"] in ("Elevated Risk", "High Risk")
+    bull_text = " ".join(res["bull"]["key_points"]) + " " + res["bull"]["thesis"]
+    assert "dynamic equilibrium" not in bull_text.lower()
+    assert res["grounding"]["total_claims"] >= 1
+    assert res["synthesizer"]["recommended_stop_loss"] < 150.0
