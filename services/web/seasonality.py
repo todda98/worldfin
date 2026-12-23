@@ -163,6 +163,8 @@ def compute_seasonality(closes_monthly: List[Dict[str, Any]], years: int = 10) -
     # Overall win rate across all months in window
     window_rets = [r for (y, _, r) in rets if y in window]
     overall_wr = round(100.0 * sum(1 for r in window_rets if r > 0) / len(window_rets), 1) if window_rets else None
+    total_cells = len(window_years) * len(_MONTHS)
+    missing_cells = total_cells - sum(len(heatmap.get(y, {})) for y in window_years)
 
     return {
         "ok": bool(rets),
@@ -178,4 +180,9 @@ def compute_seasonality(closes_monthly: List[Dict[str, Any]], years: int = 10) -
         "worst_month": worst_month,
         "current": current,
         "win_rate": overall_wr,
+        "meta": {
+            "last_sync_ymd": current.get("ymd"),
+            "missing_cells": missing_cells,
+            "total_cells": total_cells,
+        },
     }

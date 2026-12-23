@@ -146,8 +146,8 @@ def fetch_yahoo_metrics(sym, now=None):
         payload = {
             "available": bool(q0),
             "market_cap": _num(q0.get("marketCap")),
-            "pe_ratio": _num(q0.get("peRatio")),
-            "eps": _num(q0.get("eps")),
+            "pe_ratio": _num(q0.get("trailingPE") if q0.get("trailingPE") is not None else q0.get("peRatio")),
+            "eps": _num(q0.get("epsTrailingTwelveMonths") if q0.get("epsTrailingTwelveMonths") is not None else q0.get("eps")),
             "price_to_book": _num(q0.get("priceToBook")),
             "high_52w_yahoo": _num(q0.get("fiftyTwoWeekHigh")),
             "low_52w_yahoo": _num(q0.get("fiftyTwoWeekLow")),
@@ -193,8 +193,8 @@ def _local_metrics(sym, stats=None):
     ttm = f.get("ttm") or {}
     shares = (f.get("instant") or {}).get("shares_outstanding")
     eps, rev = ttm.get("eps_diluted"), ttm.get("revenue")
-    mc = price * shares if (price and shares) else None
-    pe = price / eps if (price and eps) else None
+    mc = price * shares if (price and shares and shares > 0) else None
+    pe = round(price / eps, 2) if (price and eps and eps > 0) else None
     return {"available": True, "source": "sec_edgar", "pulled_at": f.get("pulled_at"),
             "name": f.get("name"), "cik": f.get("cik"),
             "price": price, "eps": eps, "market_cap": mc, "pe_ratio": pe,

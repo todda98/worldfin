@@ -11,6 +11,7 @@ try:
     )
 except Exception:
     pass
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, Header
 from typing import Optional
 from fastapi.staticfiles import StaticFiles
@@ -20,33 +21,13 @@ from services.web.tv import tv_widget_html
 from services._util import sanitize_sym
 ANALYTICS = os.environ.get("WORLDFIN_ANALYTICS", "http://127.0.0.1:8002")
 LAKE = os.environ.get("WORLDFIN_LAKE", "lake")
-app = FastAPI(title="web-gateway")
-
-_STATIC_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "static"))
-if os.path.isdir(_STATIC_DIR):
-    app.mount("/static", StaticFiles(directory=_STATIC_DIR), name="static")
-
-from services.web.auth_waitlist import router as auth_router
-app.include_router(auth_router)
-
-from services.web.fire_routes import router as fire_router
-app.include_router(fire_router)
 
 
-@app.on_event("startup")
-def _start_political_sync_daemon():
-    try:
-        from services.web.political_trades import start_political_sync_scheduler
-        start_political_sync_scheduler()
-    except Exception:
-        pass
-
-
-@app.on_event("startup")
-def _verify_no_route_collisions():
+@asynccontextmanager
+async def _lifespan(app_instance: FastAPI):
     from collections import Counter
     routes = []
-    for r in app.routes:
+    for r in app_instance.routes:
         path = getattr(r, "path", None)
         if not path:
             continue
@@ -57,6 +38,25 @@ def _verify_no_route_collisions():
     counts = Counter(routes)
     dups = {k: v for k, v in counts.items() if v > 1}
     assert not dups, f"[CRITICAL STARTUP ERROR] Duplicate FastAPI routes detected: {dups}"
+    try:
+        from services.web.political_trades import start_political_sync_scheduler
+        start_political_sync_scheduler()
+    except Exception:
+        pass
+    yield
+
+
+app = FastAPI(title="web-gateway", lifespan=_lifespan)
+
+_STATIC_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "static"))
+if os.path.isdir(_STATIC_DIR):
+    app.mount("/static", StaticFiles(directory=_STATIC_DIR), name="static")
+
+from services.web.auth_waitlist import router as auth_router
+app.include_router(auth_router)
+
+from services.web.fire_routes import router as fire_router
+app.include_router(fire_router)
 
 
 # Optional bearer-token auth (audit #3). Disabled unless WORLDFIN_AUTH_TOKEN is set,
@@ -95,9 +95,28 @@ async def _security_headers(request, call_next):
     response.headers["X-Frame-Options"] = "SAMEORIGIN"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
+    proto = (request.headers.get("x-forwarded-proto") or request.url.scheme or "").lower()
+    if proto == "https":
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     if request.url.path.startswith("/static/fire."):
         response.headers["Cache-Control"] = "no-store, max-age=0"
     return response
+
+
+# Lightweight in-memory TTL cache for expensive read-only screener/feed endpoints
+_RESP_CACHE: dict[str, tuple[float, object]] = {}
+
+
+def _ttl_cached(key: str, ttl: float, fn):
+    import time as _time
+    now = _time.monotonic()
+    hit = _RESP_CACHE.get(key)
+    if hit and (now - hit[0]) < ttl:
+        return hit[1]
+    val = fn()
+    if isinstance(val, dict) and val.get("ok") is not False:
+        _RESP_CACHE[key] = (now, val)
+    return val
 
 
 def _get_session_info(request: Request, authorization: Optional[str] = None):
@@ -820,7 +839,7 @@ def tick_quote(sym: str):
     if cached and cached.get("ok") and (now_ts - cached.get("_ts", 0)) < 4.0:
         return {k: v for k, v in cached.items() if k != "_ts"}
 
-    out = {"ok": False, "sym": sym}
+    out = {"ok": False, "sym": sym, "error": "symbol_not_found"}
     try:
         import urllib.parse
         enc_sym = urllib.parse.quote(sym)
@@ -1037,10 +1056,10 @@ def tick_segments(sym: str):
 
 
 @app.get("/tick/{sym}/performance-attribution")
-def tick_performance_attribution(sym: str):
+def tick_performance_attribution(sym: str, lang: str = "it"):
     try:
         from services.web.company_insights import get_performance_attribution
-        return get_performance_attribution(sanitize_sym(str(sym)) or sym)
+        return get_performance_attribution(sanitize_sym(str(sym)) or sym, lang=lang)
     except Exception as e:
         return {"ok": False, "sym": sym, "error": str(e)}
 
@@ -1185,10 +1204,52 @@ def calendar_earnings(symbols: str = "", days: int = 30):
 
 
 @app.get("/calendar/macro")
-def calendar_macro(days: int = 7, country: str = "", impact: str = ""):
+def calendar_macro(days: int = 7, country: str = "", impact: str = "", lang: str = "it"):
     try:
         from services.web import external_pulls as _xp
-        return _xp.macro_calendar(days=int(days), country=country or None, impact=impact or None)
+        out = _xp.macro_calendar(days=int(days), country=country or None, impact=impact or None)
+        lang = str(lang or "it").lower()[:5]
+        if lang != "it" and isinstance(out, dict) and out.get("ok"):
+            from services.web.i18n_translate import translate_texts
+            # Fixed map for Italian month abbreviations (machine translation
+            # mistranslates "Ago" = August as "needle").
+            _MON_IT = ("Gen", "Feb", "Mar", "Apr", "Mag", "Giu",
+                       "Lug", "Ago", "Set", "Ott", "Nov", "Dic")
+            _MON = {
+                "en": ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"),
+                "es": ("Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"),
+                "fr": ("Jan", "F\u00e9v", "Mar", "Avr", "Mai", "Juin", "Juil", "Ao\u00fbt", "Sep", "Oct", "Nov", "D\u00e9c"),
+                "de": ("Jan", "Feb", "M\u00e4r", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"),
+                "zh": ("\u4e00\u6708", "\u4e8c\u6708", "\u4e09\u6708", "\u56db\u6708", "\u4e94\u6708", "\u516d\u6708", "\u4e03\u6708", "\u516b\u6708", "\u4e5d\u6708", "\u5341\u6708", "\u5341\u4e00\u6708", "\u5341\u4e8c\u6708"),
+                "ja": ("1\u6708", "2\u6708", "3\u6708", "4\u6708", "5\u6708", "6\u6708", "7\u6708", "8\u6708", "9\u6708", "10\u6708", "11\u6708", "12\u6708"),
+                "pt": ("Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"),
+            }
+            mons = _MON.get(lang[:2])
+            # copy the rows: translation mutates name/period in place and must
+            # never leak into shared/cached source data
+            evs = [dict(e) for e in (out.get("events") or [])]
+            out["events"] = evs
+            batch = []
+            for e in evs:
+                if e.get("name"):
+                    batch.append(e["name"])
+                p = e.get("period") or ""
+                if p and not (mons and p in _MON_IT):
+                    batch.append(p)
+            tr = translate_texts(batch, lang)
+            j = 0
+            for e in evs:
+                if e.get("name"):
+                    e["name"] = tr[j] or e["name"]
+                    j += 1
+                p = e.get("period") or ""
+                if p:
+                    if mons and p in _MON_IT:
+                        e["period"] = mons[_MON_IT.index(p)]
+                    else:
+                        e["period"] = tr[j] or p
+                        j += 1
+        return out
     except Exception as e:  # noqa: BLE001 - neutral envelope fallback
         return {"ok": False, "events": [], "benchmarks": [], "error": type(e).__name__}
 
@@ -2221,7 +2282,8 @@ def tick_dividend(sym):
 @app.get("/screen/obos")
 def screen_obos(rsi_min=None, rsi_max=None, limit=50):
     try:
-        return _scr.obos_screen(rsi_min, rsi_max, int(limit))
+        key = f"obos:{rsi_min}:{rsi_max}:{limit}"
+        return _ttl_cached(key, 300.0, lambda: _scr.obos_screen(rsi_min, rsi_max, int(limit)))
     except Exception as e:  # noqa: BLE001 - never a 500
         return {"ok": False, "error": type(e).__name__}
 
@@ -2266,7 +2328,7 @@ async def screener_query_post(req: Request):
 @app.get("/rankings")
 def rankings():
     try:
-        return _scr.rankings()
+        return _ttl_cached("rankings", 300.0, _scr.rankings)
     except Exception as e:  # noqa: BLE001 - never a 500
         return {"ok": False, "error": type(e).__name__}
 
@@ -2384,29 +2446,32 @@ def api_political_sync_trigger(request: Request, authorization: Optional[str] = 
 
 @app.get("/news/sentiment")
 def news_sentiment(symbols=None, window="7d"):
-    from services.web.news import fetch_ticker_news
-    from services.web.screener import universe as _uni
-    syms = ([s.strip().upper() for s in str(symbols).split(",") if s.strip()]
-            if symbols else _uni())
-    out, errs = [], []
-    for sym in syms[:25]:
-        try:
-            items = fetch_ticker_news(sym, limit=10) or []
-        except Exception as e:  # noqa: BLE001 - never a 500
-            errs.append("%s:%s" % (sym, type(e).__name__))
-            continue
-        scored = []
-        for it in items if isinstance(items, list) else []:
-            txt = ("%s %s" % (((it.get("title") if isinstance(it, dict) else str(it)) or ""),
-                              ((it.get("summary") if isinstance(it, dict) else "") or "")))
-            sc, lab = _scr.sentiment_score(txt)
-            scored.append({"text": txt[:200], "score": sc, "label": lab})
-        mean = round(sum(x["score"] for x in scored) / len(scored), 3) if scored else None
-        out.append({"sym": sym, "n_headlines": len(scored), "mean_score": mean,
-                    "bullish": sum(1 for x in scored if x["label"] == "bullish"),
-                    "bearish": sum(1 for x in scored if x["label"] == "bearish"),
-                    "headlines": scored[:8]})
-    return {"ok": True, "rows": out, "meta": {"errors": errs}}
+    def _compute():
+        from services.web.news import fetch_ticker_news
+        from services.web.screener import universe as _uni
+        syms = ([s.strip().upper() for s in str(symbols).split(",") if s.strip()]
+                if symbols else _uni())
+        out, errs = [], []
+        for sym in syms[:25]:
+            try:
+                items = fetch_ticker_news(sym, limit=10) or []
+            except Exception as e:  # noqa: BLE001 - never a 500
+                errs.append("%s:%s" % (sym, type(e).__name__))
+                continue
+            scored = []
+            for it in items if isinstance(items, list) else []:
+                txt = ("%s %s" % (((it.get("title") if isinstance(it, dict) else str(it)) or ""),
+                                  ((it.get("summary") if isinstance(it, dict) else "") or "")))
+                sc, lab = _scr.sentiment_score(txt)
+                scored.append({"text": txt[:200], "score": sc, "label": lab})
+            mean = round(sum(x["score"] for x in scored) / len(scored), 3) if scored else None
+            out.append({"sym": sym, "n_headlines": len(scored), "mean_score": mean,
+                        "bullish": sum(1 for x in scored if x["label"] == "bullish"),
+                        "bearish": sum(1 for x in scored if x["label"] == "bearish"),
+                        "headlines": scored[:8]})
+        return {"ok": True, "rows": out, "meta": {"errors": errs}}
+
+    return _ttl_cached(f"news_sentiment:{symbols}:{window}", 300.0, _compute)
 
 
 @app.post("/news/summarize")
@@ -2415,6 +2480,54 @@ def news_summarize(payload: dict):
         return _scr.extractive_summary(str((payload or {}).get("text") or ""))
     except Exception as e:  # noqa: BLE001 - never a 500
         return {"ok": False, "error": type(e).__name__}
+
+
+_I18N_RATE_WINDOW = 60.0
+_I18N_RATE_MAX = 30
+_I18N_RATE_BUCKETS: dict[str, list[float]] = {}
+
+
+def _check_i18n_rate_limit(request: Request) -> bool:
+    import time as _time
+    client_host = request.client.host if request.client else "unknown"
+    ip = client_host
+    if client_host in ("127.0.0.1", "::1"):
+        fwd = request.headers.get("cf-connecting-ip") or request.headers.get("x-forwarded-for", "")
+        if fwd:
+            ip = fwd.split(",")[0].strip()
+    now = _time.monotonic()
+    hits = [t for t in _I18N_RATE_BUCKETS.get(ip, []) if now - t < _I18N_RATE_WINDOW]
+    if len(hits) >= _I18N_RATE_MAX:
+        _I18N_RATE_BUCKETS[ip] = hits
+        return False
+    hits.append(now)
+    _I18N_RATE_BUCKETS[ip] = hits
+    return True
+
+
+@app.post("/i18n/translate")
+def i18n_translate(payload: dict, request: Request):
+    """On-demand translation for dynamic content (news headlines, generated text).
+
+    Body: {"texts": ["..."], "lang": "zh"}. Returns {"ok": true, "translations": [...]}
+    with source text unchanged on any failure. Disk-cached, rate-limited, never raises.
+    """
+    if not _check_i18n_rate_limit(request):
+        from fastapi.responses import JSONResponse
+        return JSONResponse(
+            {"ok": False, "error": "rate_limited", "translations": []},
+            status_code=429,
+        )
+    try:
+        from services.web.i18n_translate import translate_texts
+        texts = (payload or {}).get("texts") or []
+        if not isinstance(texts, list):
+            texts = []
+        texts = [str(t)[:800] for t in texts[:32]]
+        lang = str((payload or {}).get("lang") or "en").lower()[:5]
+        return {"ok": True, "lang": lang, "translations": translate_texts(texts, lang)}
+    except Exception as e:  # noqa: BLE001 - never a 500
+        return {"ok": False, "error": type(e).__name__, "translations": []}
 
 
 @app.get("/screen/pattern")
@@ -2467,53 +2580,56 @@ def screen_pattern(min_robustness=None, limit=25):
 
 @app.get("/screen/seasonality")
 def screen_seasonality(month=None, min_win_rate=None, limit=25):
-    from services.web.seasonality import compute_seasonality
-    from services.lake_db import fetch_monthly
-    from services.web.screener import universe as _uni3
-    rows = []
-    min_wr = float(min_win_rate) if min_win_rate not in (None, "") else None
-    target_m = str(month).strip().zfill(2) if month not in (None, "") else None
+    def _compute():
+        from services.web.seasonality import compute_seasonality
+        from services.lake_db import fetch_monthly
+        from services.web.screener import universe as _uni3
+        rows = []
+        min_wr = float(min_win_rate) if min_win_rate not in (None, "") else None
+        target_m = str(month).strip().zfill(2) if month not in (None, "") else None
 
-    for sym in _uni3():
-        closes = fetch_monthly(sym)
-        if not closes or len(closes) < 12:
-            continue
-        try:
-            d = compute_seasonality(closes, years=10) or {}
-            bm = d.get("best_month", {})
-            wm = d.get("worst_month", {})
-            mstats = d.get("monthly_stats", {})
+        for sym in _uni3():
+            closes = fetch_monthly(sym)
+            if not closes or len(closes) < 12:
+                continue
+            try:
+                d = compute_seasonality(closes, years=10) or {}
+                bm = d.get("best_month", {})
+                wm = d.get("worst_month", {})
+                mstats = d.get("monthly_stats", {})
 
-            if target_m and target_m in mstats:
-                st = mstats[target_m]
-                if min_wr is not None and (st.get("win_rate") or 0) < min_wr:
-                    continue
-                rows.append({
-                    "sym": sym,
-                    "target_month": target_m,
-                    "month_name": st.get("name"),
-                    "mean": st.get("mean"),
-                    "win_rate": st.get("win_rate"),
-                    "best_month": bm,
-                    "worst_month": wm,
-                    "overall_win_rate": d.get("win_rate")
-                })
-            else:
-                if min_wr is not None and (bm.get("win_rate") or 0) < min_wr:
-                    continue
-                rows.append({
-                    "sym": sym,
-                    "best_month": bm,
-                    "worst_month": wm,
-                    "overall_win_rate": d.get("win_rate")
-                })
-        except Exception:
-            continue
-    if target_m:
-        rows.sort(key=lambda r: -(r.get("mean") or 0))
-    else:
-        rows.sort(key=lambda r: -(r.get("best_month", {}).get("mean") or 0))
-    return {"ok": True, "target_month": target_m, "rows": rows[:max(1, int(limit))]}
+                if target_m and target_m in mstats:
+                    st = mstats[target_m]
+                    if min_wr is not None and (st.get("win_rate") or 0) < min_wr:
+                        continue
+                    rows.append({
+                        "sym": sym,
+                        "target_month": target_m,
+                        "month_name": st.get("name"),
+                        "mean": st.get("mean"),
+                        "win_rate": st.get("win_rate"),
+                        "best_month": bm,
+                        "worst_month": wm,
+                        "overall_win_rate": d.get("win_rate")
+                    })
+                else:
+                    if min_wr is not None and (bm.get("win_rate") or 0) < min_wr:
+                        continue
+                    rows.append({
+                        "sym": sym,
+                        "best_month": bm,
+                        "worst_month": wm,
+                        "overall_win_rate": d.get("win_rate")
+                    })
+            except Exception:
+                continue
+        if target_m:
+            rows.sort(key=lambda r: -(r.get("mean") or 0))
+        else:
+            rows.sort(key=lambda r: -(r.get("best_month", {}).get("mean") or 0))
+        return {"ok": True, "target_month": target_m, "rows": rows[:max(1, int(limit))]}
+
+    return _ttl_cached(f"seasonality:{month}:{min_win_rate}:{limit}", 300.0, _compute)
 
 
 @app.get("/dashboard/summary")
@@ -2677,8 +2793,9 @@ async def api_ai_advisor_run(request: Request, authorization: Optional[str] = He
     try:
         data = await request.json()
         portfolio_id = data.get("portfolio_id", "port_momentum")
+        lang = str(data.get("lang") or "it").lower()[:5]
         from services.web.ai_advisor import run_council_deliberation
-        return run_council_deliberation(portfolio_id, allow_server_keys=_is_admin_request(request, authorization))
+        return run_council_deliberation(portfolio_id, allow_server_keys=_is_admin_request(request, authorization), lang=lang)
     except Exception as e:
         return {"ok": False, "error": str(e)}
 
@@ -2709,12 +2826,14 @@ async def api_ai_analyze_ticker(request: Request, authorization: Optional[str] =
         sym = data.get("symbol") or data.get("sym") or "INTC"
         question = data.get("question") or data.get("prompt") or ""
         user_ai = data.get("user_ai") if isinstance(data.get("user_ai"), dict) else None
+        lang = str(data.get("lang") or "it").lower()[:5]
         from services.web.ai_advisor import analyze_ticker_intel
         return analyze_ticker_intel(
             sym,
             question,
             user_ai=user_ai,
             allow_server_keys=_is_admin_request(request, authorization),
+            lang=lang,
         )
     except Exception as e:
         return {"ok": False, "error": str(e)}
@@ -2729,12 +2848,14 @@ async def api_ai_bull_bear_debate(request: Request, authorization: Optional[str]
         sym = data.get("symbol") or data.get("sym") or "NVDA"
         portfolio_id = data.get("portfolio_id")
         user_ai = data.get("user_ai") if isinstance(data.get("user_ai"), dict) else None
+        lang = str(data.get("lang") or "it").lower()[:5]
         from services.web.ai_advisor import run_bull_bear_debate
         return run_bull_bear_debate(
             sym,
             portfolio_id,
             user_ai=user_ai,
             allow_server_keys=_is_admin_request(request, authorization),
+            lang=lang,
         )
     except Exception as e:
         return {"ok": False, "error": str(e)}

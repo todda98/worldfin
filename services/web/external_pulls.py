@@ -185,23 +185,42 @@ def insider_pull(sym, days=90):
 
 
 def insider_screen(min_net_buy=None, days=90):
+    import concurrent.futures as _cf
     from services.web.screener import universe
-    cached = _cache_get(LAKE / "screen_insider.json", 6*3600)
+
+    cache_path = LAKE / "screen_insider.json"
+    cached = _cache_get(cache_path, 6 * 3600)
     if cached:
-        return cached
-    rows, partial, deadline = [], False, time.monotonic() + 25
-    for sym in universe():
+        # Partial snapshots expire faster so they self-heal in the background.
+        is_partial = bool((cached.get("meta") or {}).get("partial"))
+        if not is_partial or _cache_get(cache_path, 300):
+            return cached
+
+    syms = list(universe())
+    rows, partial, deadline = [], False, time.monotonic() + 8.0
+
+    def _fetch_one(sym):
         try:
-            d = insider_pull(sym, days)
+            return sym, insider_pull(sym, days)
         except Exception:
-            continue
-        if not d.get("available"):
-            continue
-        s = d.get("summary") or {}
-        rows.append({"sym": sym, "net_usd": s.get("net_usd"), "filings": d.get("filings")})
-        if time.monotonic() > deadline:
+            return sym, None
+
+    pool = _cf.ThreadPoolExecutor(max_workers=6)
+    try:
+        futs = {pool.submit(_fetch_one, s): s for s in syms}
+        try:
+            remaining = max(0.5, deadline - time.monotonic())
+            for fut in _cf.as_completed(futs, timeout=remaining):
+                sym, d = fut.result()
+                if not d or not d.get("available"):
+                    continue
+                s = d.get("summary") or {}
+                rows.append({"sym": sym, "net_usd": s.get("net_usd"), "filings": d.get("filings")})
+        except _cf.TimeoutError:
             partial = True
-            break
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+
     if min_net_buy not in (None, ""):
         try:
             v = float(min_net_buy)
@@ -210,8 +229,8 @@ def insider_screen(min_net_buy=None, days=90):
             pass
     rows.sort(key=lambda r: -(r.get("net_usd") or 0))
     out = {"ok": True, "rows": rows, "meta": {"partial": partial, "window_days": days}}
-    if not partial:
-        _cache_set(LAKE / "screen_insider.json", out)
+    if rows or not partial:
+        _cache_set(cache_path, out)
     return out
 
 
@@ -466,7 +485,9 @@ def macro_calendar(days=7, country=None, impact=None):
     existing_keys = {(e.get("name"), e.get("datetime")) for e in events}
     for te in TODAY_EVENTS_2026_09_29:
         if (te["name"], te["datetime"]) not in existing_keys:
-            events.append(te)
+            # copy: callers may mutate names/periods for translation and must
+            # never poison the shared module-level source list
+            events.append(dict(te))
     events.sort(key=lambda x: x.get("datetime", ""))
 
     res = events

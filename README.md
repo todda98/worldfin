@@ -172,7 +172,7 @@ Contributions, bug reports, quantitative model improvements, and data pullers ar
 WorldFin is **dual-licensed** (same model as [OmniLocal AI](https://github.com/todda98/omnilocal-ai)):
 
 1. **Open Source — GNU Affero General Public License v3.0 (AGPL-3.0):** You are free to self-host, inspect, modify, and use WorldFin under the terms of AGPL-3.0. See [LICENSE](LICENSE).
-2. **Commercial License:** If you wish to embed, rebrand, white-label, or offer WorldFin (or derivative works) as a proprietary or hosted commercial service without AGPL-3.0 source-disclosure obligations, contact the maintainer via GitHub ([todda98/worldfin](https://github.com/todda98/worldfin)).
+2. **Commercial License:** If you wish to embed, rebrand, white-label, or offer WorldFin (or derivative works) as a proprietary or hosted commercial service without AGPL-3.0 source-disclosure obligations, see [LICENSE-COMMERCIAL.md](LICENSE-COMMERCIAL.md) and contact the maintainer via GitHub ([todda98/worldfin](https://github.com/todda98/worldfin)).
 
 ---
 

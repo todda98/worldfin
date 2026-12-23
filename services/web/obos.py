@@ -36,14 +36,18 @@ def obos(sym: str, range_key: Optional[str] = None) -> Dict[str, Any]:
         l = pd.to_numeric(df["low"] if "low" in df.columns else df["close"], errors="coerce")
         dates = [str(d)[:10] for d in df["date"]]
 
-        # 1. RSI (14)
+        # 1. Wilder's RSI (14) — matches TradingView / Bloomberg / Yahoo standard
         diff = c.diff()
         gain = diff.clip(lower=0)
         loss = -diff.clip(upper=0)
-        avg_g = gain.rolling(14).mean()
-        avg_l = loss.rolling(14).mean()
+        avg_g = gain.ewm(alpha=1.0 / 14.0, min_periods=14, adjust=False).mean()
+        avg_l = loss.ewm(alpha=1.0 / 14.0, min_periods=14, adjust=False).mean()
         rs = avg_g / avg_l.replace(0, np.nan)
-        rsi = (100.0 - (100.0 / (1.0 + rs))).fillna(50.0).round(1)
+        rsi_raw = 100.0 - (100.0 / (1.0 + rs))
+        # When avg_loss == 0 and avg_gain > 0 -> RSI is 100 (extreme overbought), not 50
+        rsi_raw = np.where((avg_l == 0) & (avg_g > 0), 100.0,
+                  np.where((avg_l == 0) & (avg_g == 0), 50.0, rsi_raw))
+        rsi = pd.Series(rsi_raw, index=c.index).fillna(50.0).round(1)
 
         # 2. Stochastic %K (14) & %D (3)
         h14 = h.rolling(14).max()
@@ -98,6 +102,25 @@ def obos(sym: str, range_key: Optional[str] = None) -> Dict[str, Any]:
 
         verdict = ("OVERBOUGHT" if votes >= 2 else ("OVERSOLD" if votes <= -2 else "NEUTRALE"))
 
+        # Synthetic actionable summary (0-100 pressure score, momentum slope, crossover)
+        rsi_delta_5d = round(float(rsi.iloc[-1] - rsi.iloc[-6]), 1) if len(rsi) >= 6 else 0.0
+        stoch_cross = "Rialzista (%K > %D)" if vals["stoch_k"] > vals["stoch_d"] else ("Ribassista (%K < %D)" if vals["stoch_k"] < vals["stoch_d"] else "Neutro")
+        # Composite 0-100 heat score (0 = extreme oversold, 100 = extreme overbought)
+        cci_norm = max(0.0, min(100.0, 50.0 + (c_val / 4.0)))
+        wr_norm = max(0.0, min(100.0, 100.0 + w_val))
+        heat_score = round((r_val + k_val + wr_norm + cci_norm) / 4.0, 1)
+
+        if verdict == "OVERSOLD":
+            insight = f"Forte pressione ribassista ({abs(votes)}/{total} oscillatori in ipervenduto, heat {heat_score:.0f}/100): potenziale area di rimbalzo tecnico."
+        elif verdict == "OVERBOUGHT":
+            insight = f"Estensione rialzista elevata ({votes}/{total} oscillatori in ipercomprato, heat {heat_score:.0f}/100): possibile consolidamento o presa di profitto."
+        elif votes == 1:
+            insight = f"Momentum leggermente tirato al rialzo (heat {heat_score:.0f}/100, ΔRSI 5g: {rsi_delta_5d:+.1f})."
+        elif votes == -1:
+            insight = f"Momentum leggermente debole (heat {heat_score:.0f}/100, ΔRSI 5g: {rsi_delta_5d:+.1f})."
+        else:
+            insight = f"Condizione di equilibrio tecnico (heat {heat_score:.0f}/100, ΔRSI 5g: {rsi_delta_5d:+.1f}, Stocastico {stoch_cross.lower()})."
+
         # Time series history for charts (trailing N periods)
         win_size = min(len(df), _RANGES.get(range_key or "6M", 126))
         hist_dates = dates[-win_size:]
@@ -110,10 +133,19 @@ def obos(sym: str, range_key: Optional[str] = None) -> Dict[str, Any]:
             "ok": True,
             "sym": sym,
             "available": True,
+            "method": "wilder_14",
             "values": vals,
             "labels": labels,
             "verdict": verdict,
             "votes": votes,
+            "summary": {
+                "heat_score": heat_score,
+                "votes": votes,
+                "total_indicators": total,
+                "rsi_delta_5d": rsi_delta_5d,
+                "stoch_signal": stoch_cross,
+                "insight": insight,
+            },
             "history": {
                 "dates": hist_dates,
                 "rsi": hist_rsi,

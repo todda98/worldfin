@@ -1034,8 +1034,38 @@ def _deliberate_member(member: Dict[str, Any], candidates: List[Dict[str, Any]],
         return {"id": m_id, "name": name, "avatar": avatar, "role": role, "vote": vote, "preferred_symbol": top_sym, "score": top_cand["score"], "comment": comment, "provider": "quant_engine"}
 
 
-def run_council_deliberation(portfolio_id: str, allow_server_keys: bool = False) -> Dict[str, Any]:
+_COUNCIL_SKIP_KEYS = {
+    "raw_response", "timestamp", "symbol", "id", "provider", "model",
+    "verdict_action", "strategy", "status", "sentiment", "avatar", "name",
+    "role", "vote", "url", "log_id", "portfolio_id", "key_source", "ticker",
+    "source", "debate", "macro_cycle",
+}
+
+
+def _collect_translatable(obj, out, skip_keys, depth=0):
+    """Collect (parent_dict, key, text) triples of long human-readable strings."""
+    if depth > 6:
+        return
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if k in skip_keys:
+                continue
+            if isinstance(v, str):
+                if (len(v) >= 15 and " " in v
+                        and not v.lstrip().startswith(("{", "["))
+                        and "http" not in v):
+                    out.append((obj, k, v))
+            else:
+                _collect_translatable(v, out, skip_keys, depth + 1)
+    elif isinstance(obj, list):
+        for it in obj:
+            if isinstance(it, (dict, list)):
+                _collect_translatable(it, out, skip_keys, depth + 1)
+
+
+def run_council_deliberation(portfolio_id: str, allow_server_keys: bool = False, lang: str = "it") -> Dict[str, Any]:
     """Execute a full deliberation cycle by the AI Investment Committee."""
+    lang = str(lang or "it").lower()[:5]
     cfg = load_ai_config()
     p_detail = get_portfolio_detail(portfolio_id)
     if not p_detail:
@@ -1331,11 +1361,11 @@ def run_council_deliberation(portfolio_id: str, allow_server_keys: bool = False)
     try:
         cand_sym = (eligible_buys[0]["symbol"] if eligible_buys else (ranked_candidates[0]["symbol"] if ranked_candidates else None))
         if cand_sym:
-            top_candidate_debate = run_bull_bear_debate(cand_sym, portfolio_id, allow_server_keys=allow_server_keys)
+            top_candidate_debate = run_bull_bear_debate(cand_sym, portfolio_id, allow_server_keys=allow_server_keys, lang=lang)
     except Exception as ex_deb:
         logger.warning(f"Error running bull-bear debate in council deliberation: {ex_deb}")
 
-    return {
+    result = {
         "ok": True,
         "status": "ok",
         "log_id": log_id,
@@ -1359,6 +1389,22 @@ def run_council_deliberation(portfolio_id: str, allow_server_keys: bool = False)
         "auto_pilot": cfg.get("auto_pilot", False)
     }
 
+    # Localize generated commentary (Italian source) when the UI language differs
+    if lang != "it":
+        try:
+            from services.web.i18n_translate import translate_texts
+            pairs = []
+            _collect_translatable(result, pairs, _COUNCIL_SKIP_KEYS)
+            if pairs:
+                tr = translate_texts([p[2] for p in pairs], lang)
+                for (d, k, _orig), t2 in zip(pairs, tr):
+                    if t2:
+                        d[k] = t2
+        except Exception:
+            pass
+
+    return result
+
 
 def apply_macro_regime_to_council(portfolio_id: Optional[str] = None, allow_server_keys: bool = False) -> Dict[str, Any]:
     """Run an AI council deliberation specifically focused on the current macroeconomic regime."""
@@ -1377,9 +1423,18 @@ def apply_macro_regime_to_council(portfolio_id: Optional[str] = None, allow_serv
     }
 
 
-def analyze_ticker_intel(sym: str, user_question: str = "", user_ai: Optional[Dict[str, Any]] = None, allow_server_keys: bool = False) -> Dict[str, Any]:
+_LANG_NAMES = {
+    "it": "italiano", "en": "inglese", "es": "spagnolo", "fr": "francese",
+    "de": "tedesco", "zh": "cinese (mandarino)", "ja": "giapponese",
+    "pt": "portoghese brasiliano",
+}
+
+
+def analyze_ticker_intel(sym: str, user_question: str = "", user_ai: Optional[Dict[str, Any]] = None, allow_server_keys: bool = False, lang: str = "it") -> Dict[str, Any]:
     """Produce grounded multi-factor AI quantitative analysis for a specific ticker, integrating latest news."""
     sym = (sym or "INTC").upper().strip()
+    lang = str(lang or "it").lower()[:5]
+    lang_name = _LANG_NAMES.get(lang, "italiano")
     intel = _gather_asset_intelligence(sym)
 
     # 1. Fetch real news
@@ -1431,7 +1486,7 @@ ULTIME NEWS E CATALIZZATORI DI MERCATO:
 DOMANDA O RICHIESTA SPECIFICA DELL'UTENTE:
 {user_question or 'Cosa sta succedendo sul ticker? Analizza situazione tecnica, news recenti e trend.'}
 
-STRUTTURA LA RISPOSTA CON QUESTI PUNTI CHIAVE (in lingua italiana, chiaro, sintetico e autorevole):
+STRUTTURA LA RISPOSTA CON QUESTI PUNTI CHIAVE (in lingua {lang_name}, chiaro, sintetico e autorevole):
 • 📌 **Sintesi & Cosa Sta Succedendo**: spiegazione diretta del movimento di prezzo e del contesto attuale.
 • 📰 **Ultime Notizie & Catalizzatori**: commento sulle notizie recenti riportate sopra e su come impattano i fondamentali o le aspettative degli investitori.
 • 📊 **Struttura Tecnica & Momentum**: analisi di RSI, trend a 30 giorni e livelli SMC.
@@ -1439,12 +1494,16 @@ STRUTTURA LA RISPOSTA CON QUESTI PUNTI CHIAVE (in lingua italiana, chiaro, sinte
 • 🎯 **Bias Operativo**: verdetto sintetico finale (Rialzista / Neutro / Cauto) con motivazione razionale."""
 
     system_prompt = "Sei Aperture AI, l'analista quantitativo e di ricerca di mercato senior di WorldFin. Rispondi con precisione istituzionale basandoti rigorosamente sui dati e sulle news fornite."
+    if lang != "it":
+        system_prompt += f" IMPORTANTE: rispondi esclusivamente in lingua {lang_name}."
 
     reply_text = ""
     used_provider = provider
+    fallback_used = False
     try:
         if provider == "quant_engine" or not api_key:
             used_provider = "quant_engine"
+            fallback_used = True
             top_news_line = news_items[0].get("title") if news_items else "consolidamento dei volumi di scambio"
             reply_text = (
                 f"• 📌 **Sintesi & Cosa Sta Succedendo**: {sym} scambia a ${intel.get('price')} ({intel.get('change_pct'):+0.2f}%). "
@@ -1461,6 +1520,7 @@ STRUTTURA LA RISPOSTA CON QUESTI PUNTI CHIAVE (in lingua italiana, chiaro, sinte
     except Exception as ex:
         logger.warning(f"Error in LLM call for ticker {sym} ({ex}), falling back to Quant Engine")
         used_provider = f"{provider} -> quant_engine fallback"
+        fallback_used = True
         top_news_line = news_items[0].get("title") if news_items else "consolidamento dei volumi"
         reply_text = (
             f"• 📌 **Sintesi & Cosa Sta Succedendo**: {sym} quota ${intel.get('price')} ({intel.get('change_pct'):+0.2f}%). Il driver principale recente è: \"{top_news_line}\".\n\n"
@@ -1469,6 +1529,26 @@ STRUTTURA LA RISPOSTA CON QUESTI PUNTI CHIAVE (in lingua italiana, chiaro, sinte
             f"• 📐 **Fair Value**: Sconto DCF stimato al {intel.get('fair_value_discount')}%, con win rate stagionale del {intel.get('season_win_rate')}%.\n\n"
             f"• 🎯 **Bias Operativo**: {'Accumulo / Rialzista moderato' if intel.get('fair_value_discount', 0) > 5 else 'Neutro / Monitoraggio'}."
         )
+
+    # Localize Italian fallback replies when the UI language differs
+    if lang != "it" and fallback_used:
+        try:
+            from services.web.i18n_translate import translate_text
+            reply_text = translate_text(reply_text, lang)
+        except Exception:
+            pass
+
+    # News headlines are English source: translate for non-English UIs
+    if lang != "en" and news_items:
+        try:
+            from services.web.i18n_translate import translate_texts
+            _titles = [it.get("title") or "" for it in news_items[:5]]
+            _tr = translate_texts(_titles, lang)
+            for _it, _t2 in zip(news_items[:5], _tr):
+                if _t2:
+                    _it["title"] = _t2
+        except Exception:
+            pass
 
     return {
         "ok": True,
@@ -1487,9 +1567,11 @@ STRUTTURA LA RISPOSTA CON QUESTI PUNTI CHIAVE (in lingua italiana, chiaro, sinte
     }
 
 
-def run_bull_bear_debate(symbol: str, portfolio_id: Optional[str] = None, user_ai: Optional[Dict[str, Any]] = None, allow_server_keys: bool = False) -> Dict[str, Any]:
+def run_bull_bear_debate(symbol: str, portfolio_id: Optional[str] = None, user_ai: Optional[Dict[str, Any]] = None, allow_server_keys: bool = False, lang: str = "it") -> Dict[str, Any]:
     sym = symbol
     sym = (sym or "NVDA").upper().strip()
+    lang = str(lang or "it").lower()[:5]
+    lang_name = _LANG_NAMES.get(lang, "italiano")
     intel = _gather_asset_intelligence(sym)
 
     news_items = []
@@ -1561,7 +1643,9 @@ Restituisci la risposta in formato JSON aderente a questo schema:
     "max_allocation_pct": 4.5,
     "executive_summary": "Sintesi strategica del Chief Risk Officer che concilia tesi toro e orso"
   }}
-}}"""
+}}
+
+IMPORTANTE: tutti i valori testuali (thesis, key_points, executive_summary) devono essere scritti in lingua {lang_name}. Le chiavi JSON e i codici operativi (BUY, HOLD, SELL) restano in inglese."""
 
     used_provider = provider
     parsed_data = None
@@ -1636,6 +1720,38 @@ Restituisci la risposta in formato JSON aderente a questo schema:
                 "executive_summary": f"Il Risk Guardian consiglia un approccio {action} su {sym} bilanciando catalizzatori e drawdown potenziale."
             }
         }
+
+    # Localize Italian quant-engine fallback text when the UI language differs
+    if used_provider == "quant_engine" and lang != "it":
+        try:
+            from services.web.i18n_translate import translate_texts
+            bull = parsed_data.get("bull") or {}
+            bear = parsed_data.get("bear") or {}
+            syn = parsed_data.get("synthesizer") or {}
+            kp_b = list(bull.get("key_points") or [])
+            kp_r = list(bear.get("key_points") or [])
+            batch = [bull.get("thesis", "")] + kp_b + [bear.get("thesis", "")] + kp_r + [syn.get("executive_summary", "")]
+            tr = translate_texts(batch, lang)
+            if len(tr) == len(batch):
+                bull["thesis"] = tr[0] or bull.get("thesis", "")
+                bull["key_points"] = tr[1:1 + len(kp_b)]
+                bear["thesis"] = tr[1 + len(kp_b)] or bear.get("thesis", "")
+                bear["key_points"] = tr[2 + len(kp_b):2 + len(kp_b) + len(kp_r)]
+                syn["executive_summary"] = tr[-1] or syn.get("executive_summary", "")
+        except Exception:
+            pass
+
+    # News headlines are English source: translate for non-English UIs
+    if lang != "en" and news_items:
+        try:
+            from services.web.i18n_translate import translate_texts
+            _titles = [it.get("title") or "" for it in news_items]
+            _tr = translate_texts(_titles, lang)
+            for _it, _t2 in zip(news_items, _tr):
+                if _t2:
+                    _it["title"] = _t2
+        except Exception:
+            pass
 
     return {
         "ok": True,

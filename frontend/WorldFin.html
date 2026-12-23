@@ -39,15 +39,16 @@
 }
 </script>
 <script src="/static/apexcharts.min.js"></script>
-<script>if (typeof ApexCharts === 'undefined') { document.write('<script src="https://cdn.jsdelivr.net/npm/apexcharts"><\/script>'); }</script>
+<script>if (typeof ApexCharts === 'undefined') { var _ac = document.createElement('script'); _ac.src = 'https://cdn.jsdelivr.net/npm/apexcharts'; _ac.defer = true; document.head.appendChild(_ac); }</script>
 <link rel="stylesheet" href="/static/fire.css?v=20261125-5" />
 <script src="/static/fire.js?v=20261125-5" defer></script>
-<script src="https://s3.tradingview.com/tv.js"></script>
+<script src="/static/i18n_all.js?v=20261222-12"></script>
+<script src="https://s3.tradingview.com/tv.js" defer></script>
 <style>
   :root{
     --bg:#08090b; --surface:#0e1013; --surface-2:#14171b; --surface-3:#1a1e23;
     --border:#1f242a; --border-strong:#2a3038;
-    --text:#f2f4f7; --text-2:#a3aab4; --text-3:#6b7280; --text-4:#4a5158;
+    --text:#f2f4f7; --text-2:#b0b8c4; --text-3:#8b95a5; --text-4:#687385;
     --accent:#4f8cff; --accent-hover:#6fa1ff; --accent-soft:rgba(79,140,255,.12);
     --pos:#10b981; --pos-soft:rgba(16,185,129,.12);
     --neg:#f43f5e; --neg-soft:rgba(244,63,94,.12);
@@ -60,6 +61,8 @@
     --shadow-1:0 1px 2px rgba(0,0,0,.4);
     --shadow-2:0 8px 24px rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.25);
     --shadow-3:0 30px 60px rgba(0,0,0,.5),0 12px 24px rgba(0,0,0,.35);
+    --topbar-bg:rgba(8,9,11,.78);
+    --scroll-thumb:#23272e; --scroll-thumb-hover:#323842;
   }
   [data-theme="light"]{
     --bg:#f6f8fb; --surface:#ffffff; --surface-2:#f1f4f9; --surface-3:#e5eaf2;
@@ -69,6 +72,8 @@
     --shadow-1:0 1px 2px rgba(0,0,0,.06);
     --shadow-2:0 8px 24px rgba(0,0,0,.08),0 2px 6px rgba(0,0,0,.04);
     --shadow-3:0 30px 60px rgba(0,0,0,.12),0 12px 24px rgba(0,0,0,.08);
+    --topbar-bg:rgba(255,255,255,.86);
+    --scroll-thumb:#cbd5e1; --scroll-thumb-hover:#94a3b8;
   }
   *{ box-sizing:border-box; margin:0; padding:0; }
   html,body{ background:var(--bg); color:var(--text); font-family:var(--font);
@@ -82,8 +87,8 @@
   button{ font-family:inherit; cursor:pointer; border:none; background:none; color:inherit; }
   input,select,textarea{ font-family:inherit; }
   ::-webkit-scrollbar{ width:8px; height:8px; }
-  ::-webkit-scrollbar-thumb{ background:#23272e; border-radius:4px; }
-  ::-webkit-scrollbar-thumb:hover{ background:#2f343c; }
+  ::-webkit-scrollbar-thumb{ background:var(--scroll-thumb); border-radius:4px; }
+  ::-webkit-scrollbar-thumb:hover{ background:var(--scroll-thumb-hover); }
   .num,td,.kpi-v,.row .v,.tabular{ font-variant-numeric:tabular-nums; font-feature-settings:"tnum"; }
 
   /* ============ LAYOUT ============ */
@@ -105,7 +110,7 @@
   .nav-item{ display:flex; align-items:center; gap:10px;
     padding:7px 10px; border-radius:var(--r-sm);
     color:var(--text-2); font-size:13px; font-weight:450;
-    transition:all .12s ease; margin-bottom:1px; cursor:pointer; }
+    transition:background-color .12s ease, color .12s ease, box-shadow .12s ease; margin-bottom:1px; cursor:pointer; }
   .nav-item:hover{ background:var(--surface-2); color:var(--text); }
   .nav-item.active{ background:var(--surface-3); color:var(--text);
     box-shadow: inset 0 0 0 1px var(--border-strong); }
@@ -123,7 +128,7 @@
   .main{ min-width:0; display:flex; flex-direction:column; }
   .topbar{ display:flex; align-items:center; gap:16px;
     padding:12px 24px; border-bottom:1px solid var(--border);
-    background:rgba(8,9,11,.7); backdrop-filter:blur(12px);
+    background:var(--topbar-bg); backdrop-filter:blur(12px);
     position:sticky; top:0; z-index:50; }
   .search{ flex:1; max-width:480px; position:relative; cursor:text; }
   .search svg{ position:absolute; left:12px; top:50%; transform:translateY(-50%);
@@ -763,6 +768,10 @@
   .prod-row .lbl{ display:flex; align-items:center; color:var(--text-2); }
   .prod-row .val{ color:var(--text); font-weight:500; }
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/static/premium_theme.css?v=20261223-6" />
 </head>
 <body>
 
@@ -886,7 +895,7 @@
       </button>
       <div class="search" id="search-trigger">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-        <input type="text" id="global-search" placeholder="Cerca pagine, strumenti, azioni…" autocomplete="off" />
+        <input type="text" id="global-search" placeholder="Cerca pagine, strumenti, azioni…" data-i18n-placeholder="search_placeholder" autocomplete="off" />
         <kbd>⌘K</kbd>
         <div class="search-dropdown" id="search-dropdown"></div>
       </div>
@@ -1305,28 +1314,28 @@
           </div>
         </div>
 
-        <div class="inst-tabs" id="inst-tabs">
-          <div class="inst-tab active" data-tab="overview">Overview</div>
-          <div class="inst-tab" data-tab="seasonality">Seasonality</div>
-          <div class="inst-tab" data-tab="pattern">Pattern</div>
-          <div class="inst-tab" data-tab="obos">Overbought / Oversold</div>
-          <div class="inst-tab" data-tab="fundamentals">Fundamentals</div>
-          <div class="inst-tab" data-tab="financials">Financial Statements</div>
-          <div class="inst-tab" data-tab="ratios">Ratios</div>
-          <div class="inst-tab" data-tab="political">Political</div>
-          <div class="inst-tab" data-tab="insider">Insider</div>
-          <div class="inst-tab" data-tab="news">News</div>
-          <div class="inst-tab" data-tab="transcripts">Transcripts</div>
+        <div class="inst-tabs" id="inst-tabs" role="tablist" aria-label="Instrument sections">
+          <div class="inst-tab active" role="tab" tabindex="0" aria-selected="true" data-tab="overview">Overview</div>
+          <div class="inst-tab" role="tab" tabindex="0" aria-selected="false" data-tab="seasonality">Seasonality</div>
+          <div class="inst-tab" role="tab" tabindex="0" aria-selected="false" data-tab="pattern">Pattern</div>
+          <div class="inst-tab" role="tab" tabindex="0" aria-selected="false" data-tab="obos">Overbought / Oversold</div>
+          <div class="inst-tab" role="tab" tabindex="0" aria-selected="false" data-tab="fundamentals">Fundamentals</div>
+          <div class="inst-tab" role="tab" tabindex="0" aria-selected="false" data-tab="financials">Financial Statements</div>
+          <div class="inst-tab" role="tab" tabindex="0" aria-selected="false" data-tab="ratios">Ratios</div>
+          <div class="inst-tab" role="tab" tabindex="0" aria-selected="false" data-tab="political">Political</div>
+          <div class="inst-tab" role="tab" tabindex="0" aria-selected="false" data-tab="insider">Insider</div>
+          <div class="inst-tab" role="tab" tabindex="0" aria-selected="false" data-tab="news">News</div>
+          <div class="inst-tab" role="tab" tabindex="0" aria-selected="false" data-tab="transcripts">Transcripts</div>
         </div>
 
         <!-- Overview -->
         <div class="inst-tab-panel active" data-panel="overview">
           <!-- SEZIONE PORTAFOGLIO AI & OPERATIVITA SU QUESTO TICKER -->
                     <!-- BULL vs BEAR ARENA & RISK GUARDIAN (TradingAgents Framework) -->
-          <div class="card" id="inst-bull-bear-arena-card" style="margin-bottom:16px; padding:0; overflow:hidden; border:1px solid rgba(255,255,255,0.08); background:radial-gradient(ellipse at top, rgba(79,140,255,0.06), transparent 70%), var(--surface-1);">
-            <div style="padding:14px 18px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; background:rgba(0,0,0,0.18);">
+          <div class="card" id="inst-bull-bear-arena-card" style="margin-bottom:16px; padding:0; overflow:hidden; border:1px solid var(--border); background:radial-gradient(ellipse at top, var(--accent-soft), transparent 70%), var(--surface);">
+            <div style="padding:14px 18px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; background:var(--surface-2);">
               <div style="display:flex; align-items:center; gap:10px;">
-                <div style="width:34px; height:34px; border-radius:8px; background:linear-gradient(135deg, rgba(16,185,129,0.2), rgba(239,68,68,0.2)); display:flex; align-items:center; justify-content:center; font-size:18px; border:1px solid rgba(255,255,255,0.1);">
+                <div style="width:34px; height:34px; border-radius:8px; background:linear-gradient(135deg, rgba(16,185,129,0.2), rgba(239,68,68,0.2)); display:flex; align-items:center; justify-content:center; font-size:18px; border:1px solid var(--border);">
                   ⚔️
                 </div>
                 <div>
@@ -1475,10 +1484,10 @@
             <div id="inst-season-insight-text">Analisi dei pattern stagionali e asimmetria probabilistica mese per mese.</div>
           </div>
           <div class="grid" style="margin-bottom:16px;">
-            <div class="card c3"><div class="kpi"><div class="kpi-label">Miglior mese</div><div class="kpi-v med">—</div><div class="kpi-sub">—</div></div></div>
-            <div class="card c3"><div class="kpi"><div class="kpi-label">Peggior mese</div><div class="kpi-v med">—</div><div class="kpi-sub">—</div></div></div>
-            <div class="card c3"><div class="kpi"><div class="kpi-label">Win rate</div><div class="kpi-v med">—</div><div class="kpi-sub">—</div></div></div>
-            <div class="card c3"><div class="kpi"><div class="kpi-label">Mese corrente</div><div class="kpi-v med">—</div><div class="kpi-sub">—</div></div></div>
+            <div class="card c3"><div class="kpi"><div class="kpi-label" data-wf-label="Miglior mese">Miglior mese</div><div class="kpi-v med">—</div><div class="kpi-sub">—</div></div></div>
+            <div class="card c3"><div class="kpi"><div class="kpi-label" data-wf-label="Peggior mese">Peggior mese</div><div class="kpi-v med">—</div><div class="kpi-sub">—</div></div></div>
+            <div class="card c3"><div class="kpi"><div class="kpi-label" data-wf-label="Win rate">Win rate</div><div class="kpi-v med">—</div><div class="kpi-sub">—</div></div></div>
+            <div class="card c3"><div class="kpi"><div class="kpi-label" data-wf-label="Mese corrente">Mese corrente</div><div class="kpi-v med">—</div><div class="kpi-sub">—</div></div></div>
           </div>
           <div class="card" style="margin-bottom:16px;">
             <div class="card-title">
@@ -1538,10 +1547,10 @@
             Esito statistico verificatosi nel passato quando il titolo ha formato una geometria grafica identica a quella recente.
           </div>
           <div class="grid" style="margin-bottom:14px;">
-            <div class="card c3"><div class="kpi"><div class="kpi-label">Robustezza Pattern</div><div class="kpi-v med" id="inst-pat-rob">—</div><div class="kpi-sub" id="inst-pat-rob-sub">Campione storico</div></div></div>
-            <div class="card c3"><div class="kpi"><div class="kpi-label">Match Storici</div><div class="kpi-v med" id="inst-pat-matches">—</div><div class="kpi-sub" id="inst-pat-matches-sub">Similarità media</div></div></div>
-            <div class="card c3"><div class="kpi"><div class="kpi-label">Esito Storico Forma (21g)</div><div class="kpi-v med" id="inst-pat-scen">—</div><div class="kpi-sub" id="inst-pat-scen-sub">Reazione passata del titolo</div></div></div>
-            <div class="card c3"><div class="kpi"><div class="kpi-label">Rendimento Atteso (21g)</div><div class="kpi-v med" id="inst-pat-range">—</div><div class="kpi-sub" id="inst-pat-range-sub">Range Bull / Bear storico</div></div></div>
+            <div class="card c3"><div class="kpi"><div class="kpi-label" data-wf-label="Robustezza Pattern">Robustezza Pattern</div><div class="kpi-v med" id="inst-pat-rob">—</div><div class="kpi-sub" id="inst-pat-rob-sub">Campione storico</div></div></div>
+            <div class="card c3"><div class="kpi"><div class="kpi-label" data-wf-label="Match Storici">Match Storici</div><div class="kpi-v med" id="inst-pat-matches">—</div><div class="kpi-sub" id="inst-pat-matches-sub">Similarità media</div></div></div>
+            <div class="card c3"><div class="kpi"><div class="kpi-label" data-wf-label="Esito Storico Forma (21g)">Esito Storico Forma (21g)</div><div class="kpi-v med" id="inst-pat-scen">—</div><div class="kpi-sub" id="inst-pat-scen-sub">Reazione passata del titolo</div></div></div>
+            <div class="card c3"><div class="kpi"><div class="kpi-label" data-wf-label="Rendimento Atteso (21g)">Rendimento Atteso (21g)</div><div class="kpi-v med" id="inst-pat-range">—</div><div class="kpi-sub" id="inst-pat-range-sub">Range Bull / Bear storico</div></div></div>
           </div>
           <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-3); margin-bottom:4px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px;">
             <span style="display:flex; align-items:center; gap:6px;">
@@ -1848,7 +1857,7 @@
         <div class="inst-tab-panel" data-panel="insider">
           <div class="grid" style="margin-bottom:16px;">
             <div class="card c3"><div class="kpi"><div class="kpi-label">Net position</div><div class="kpi-v med">—</div><div class="kpi-sub">Vendite nette 90g</div></div></div>
-            <div class="card c3"><div class="kpi"><div class="kpi-label">Transazioni</div><div class="kpi-v med">—</div><div class="kpi-sub">Totale Form-4</div></div></div>
+            <div class="card c3"><div class="kpi"><div class="kpi-label" data-wf-label="Transazioni">Transazioni</div><div class="kpi-v med">—</div><div class="kpi-sub">Totale Form-4</div></div></div>
             <div class="card c3"><div class="kpi"><div class="kpi-label">Insider più attivo</div><div class="kpi-v small">—</div><div class="kpi-sub">Dirigente</div></div></div>
             <div class="card c3"><div class="kpi"><div class="kpi-label">Sentiment</div><div class="kpi-v med">—</div><div class="kpi-sub">Flusso 90g</div></div></div>
           </div>
@@ -2160,8 +2169,8 @@
               <span style="font-size:11.5px;color:var(--text-3);font-weight:600;text-transform:uppercase;">Area Geografica:</span>
               <div class="segmented" id="cal-macro-country-filters">
                 <button class="active" onclick="filterMacroCountry('ALL', this)">Tutti i Paesi</button>
-                <button onclick="filterMacroCountry('US', this)">🇺🇸 USA (USD)</button>
-                <button onclick="filterMacroCountry('EU', this)">🇪🇺 Europa (EUR)</button>
+                <button onclick="filterMacroCountry('US', this)"> USA (USD)</button>
+                <button onclick="filterMacroCountry('EU', this)"> Europa (EUR)</button>
               </div>
             </div>
           </div>
@@ -2239,9 +2248,7 @@
 
               <div style="margin-top:20px;padding:14px;background:var(--surface-2);border-radius:var(--r-sm);border:1px solid var(--border);">
                 <div style="font-size:12px;font-weight:600;margin-bottom:6px;color:var(--text);">💡 Come interpretare i dati</div>
-                <div style="font-size:11.5px;color:var(--text-3);line-height:1.5;">
-                  Gli eventi ad <b>Alto Impatto</b> (rosso) influenzano la volatilità dei mercati azionari e obbligazionari. Dati superiori al consensus su CPI o occupazione tendono a spingere i rendimenti dei titoli di Stato e rafforzare il dollaro.
-                </div>
+                <div style="font-size:11.5px;color:var(--text-3);line-height:1.5;">Gli eventi ad Alto Impatto (rosso) influenzano la volatilità dei mercati azionari e obbligazionari. Dati superiori al consensus su CPI o occupazione tendono a spingere i rendimenti dei titoli di Stato e rafforzare il dollaro.</div>
               </div>
             </div>
           </div>
@@ -2751,7 +2758,7 @@
         </div>
         <div class="grid" style="margin-bottom:16px;">
           <div class="card c3"><div class="kpi"><div class="kpi-label">Posizione netta</div><div class="kpi-v med">—</div><div class="kpi-sub">Ultimi 90 giorni</div></div></div>
-          <div class="card c3"><div class="kpi"><div class="kpi-label">Transazioni</div><div class="kpi-v med">—</div><div class="kpi-sub">Form-4 registrati</div></div></div>
+          <div class="card c3"><div class="kpi"><div class="kpi-label" data-wf-label="Transazioni">Transazioni</div><div class="kpi-v med">—</div><div class="kpi-sub">Form-4 registrati</div></div></div>
           <div class="card c3"><div class="kpi"><div class="kpi-label">Ultimo insider</div><div class="kpi-v small">—</div><div class="kpi-sub">Nome dirigente</div></div></div>
           <div class="card c3"><div class="kpi"><div class="kpi-label">Sentiment</div><div class="kpi-v med">—</div><div class="kpi-sub">Flusso netto</div></div></div>
         </div>
@@ -3587,14 +3594,14 @@
                   <div style="font-size:11px; color:var(--text-3);" data-i18n="settings_lang_sub">Interfaccia &amp; terminologia</div>
                 </div>
                 <div class="segmented" id="setting-lang-segmented" style="display:flex; flex-wrap:wrap; gap:3px; max-width:280px; justify-content:flex-end;">
-                  <button type="button" class="active" data-lang="EN" title="English">🇬🇧 EN</button>
-                  <button type="button" data-lang="IT" title="Italiano">🇮🇹 IT</button>
-                  <button type="button" data-lang="ES" title="Español">🇪🇸 ES</button>
-                  <button type="button" data-lang="FR" title="Français">🇫🇷 FR</button>
-                  <button type="button" data-lang="DE" title="Deutsch">🇩🇪 DE</button>
-                  <button type="button" data-lang="ZH" title="中文">🇨🇳 ZH</button>
-                  <button type="button" data-lang="JA" title="日本語">🇯🇵 JA</button>
-                  <button type="button" data-lang="PT" title="Português">🇵🇹 PT</button>
+                  <button type="button" class="active" data-lang="EN" title="English"> EN</button>
+                  <button type="button" data-lang="IT" title="Italiano"> IT</button>
+                  <button type="button" data-lang="ES" title="Español"> ES</button>
+                  <button type="button" data-lang="FR" title="Français"> FR</button>
+                  <button type="button" data-lang="DE" title="Deutsch"> DE</button>
+                  <button type="button" data-lang="ZH" title="中文"> ZH</button>
+                  <button type="button" data-lang="JA" title="日本語"> JA</button>
+                  <button type="button" data-lang="PT" title="Português"> PT</button>
                 </div>
               </div>
               <div class="inline" style="justify-content:space-between;">
@@ -4188,12 +4195,12 @@
       <!-- Language Selector -->
       <div style="position:relative; display:inline-flex; align-items:center;">
         <select id="landing-lang-select" onchange="setLandingLanguage(this.value)" aria-label="Language" style="background:rgba(255,255,255,0.06); color:#f1f5f9; border:1px solid rgba(255,255,255,0.18); border-radius:7px; padding:6px 10px; font-size:12px; font-weight:600; cursor:pointer; outline:none; transition:border-color .2s;" onfocus="this.style.borderColor='#38bdf8'" onblur="this.style.borderColor='rgba(255,255,255,0.18)'">
-          <option value="en">🇬🇧 English</option>
-          <option value="it">🇮🇹 Italiano</option>
-          <option value="es">🇪🇸 Español</option>
-          <option value="fr">🇫🇷 Français</option>
-          <option value="de">🇩🇪 Deutsch</option>
-          <option value="zh">🇨🇳 中文</option>
+          <option value="en"> English</option>
+          <option value="it"> Italiano</option>
+          <option value="es"> Español</option>
+          <option value="fr"> Français</option>
+          <option value="de"> Deutsch</option>
+          <option value="zh"> 中文</option>
         </select>
       </div>
 
@@ -5158,6 +5165,14 @@ window._loadDashboard = function(){
 var _loadDashboard = window._loadDashboard;
 
 window.__ycChartInstance = null;
+// Language-aware string picker for charts/JS-rendered labels (IT native, per-language via __wfChartL)
+window.__wfL = function(it, en){
+  var c = (window.__currentLang || localStorage.getItem('wf_lang') || 'EN').toUpperCase();
+  if (c === 'IT') return it;
+  if (c === 'EN') return en;
+  var m = window.__wfChartL && window.__wfChartL[it];
+  return (m && m[c]) || en;
+};
 window.ldYieldCurve = function(){
   fetch('/api/macro/yield-curve')
     .then(function(r){ return r.json(); })
@@ -5178,7 +5193,7 @@ window.ldYieldCurve = function(){
         badge.innerHTML = '<span class="dot"></span>' + reg;
       }
       if (asof && d.as_of){
-        asof.textContent = 'Aggiornato al ' + d.as_of;
+        asof.textContent = window.__wfL('Aggiornato al ', 'Updated on ') + d.as_of;
       }
       var p = d.parameters || {};
       if (slopeEl){
@@ -5226,12 +5241,12 @@ window.ldYieldCurve = function(){
           theme: { mode: 'dark' },
           series: [
             {
-              name: 'Curva Nelson-Siegel',
+              name: window.__wfL('Curva Nelson-Siegel', 'Nelson-Siegel Curve'),
               type: 'line',
               data: curvePts
             },
             {
-              name: 'Punti di Mercato (Tenor)',
+              name: window.__wfL('Punti di Mercato (Tenor)', 'Market Points (Tenor)'),
               type: 'scatter',
               data: obsPts
             }
@@ -5242,7 +5257,7 @@ window.ldYieldCurve = function(){
           grid: { borderColor: 'rgba(148,163,184,.12)', strokeDashArray: 3 },
           xaxis: {
             type: 'numeric',
-            title: { text: 'Scadenza (Anni: 1M, 2Y, 5Y, 10Y, 30Y)', style: { color: '#94a3b8', fontSize: '11px' } },
+            title: { text: window.__wfL('Scadenza (Anni: 1M, 2Y, 5Y, 10Y, 30Y)', 'Maturity (Years: 1M, 2Y, 5Y, 10Y, 30Y)'), style: { color: '#94a3b8', fontSize: '11px' } },
             labels: {
               style: { colors: '#94a3b8', fontSize: '11px' },
               formatter: function(val){ return Number(val).toFixed(val < 1 ? 2 : 0) + 'Y'; }
@@ -5251,7 +5266,7 @@ window.ldYieldCurve = function(){
             axisTicks: { show: false }
           },
           yaxis: {
-            title: { text: 'Rendimento (%)', style: { color: '#94a3b8', fontSize: '11px' } },
+            title: { text: window.__wfL('Rendimento (%)', 'Yield (%)'), style: { color: '#94a3b8', fontSize: '11px' } },
             labels: {
               style: { colors: '#94a3b8', fontSize: '11px' },
               formatter: function(v){ return (typeof v === 'number') ? v.toFixed(2) + '%' : v; }
@@ -5260,7 +5275,7 @@ window.ldYieldCurve = function(){
           tooltip: {
             shared: false,
             theme: 'dark',
-            x: { formatter: function(v){ return 'Maturity: ' + Number(v).toFixed(2) + ' Anni'; } },
+            x: { formatter: function(v){ return window.__wfL('Maturity: ', 'Maturity: ') + Number(v).toFixed(2) + window.__wfL(' Anni', ' yrs'); } },
             y: { formatter: function(v){ return (typeof v === 'number') ? v.toFixed(2) + '%' : v; } }
           },
           legend: { show: true, position: 'top', fontSize: '11px', labels: { colors: '#cbd5e1' } }
@@ -5983,7 +5998,8 @@ function _kpiFill(panelSel, label, text, cls){
   var panel = document.querySelector('#page-instrument .inst-tab-panel' + panelSel); if (!panel) return;
   var labs = panel.querySelectorAll('.kpi-label');
   for (var i = 0; i < labs.length; i++){
-    if ((labs[i].textContent||'').trim() !== label) continue;
+    var key = labs[i].getAttribute('data-wf-label') || (labs[i].textContent||'').trim();
+    if (key !== label) continue;
     var vEl = labs[i].parentElement.querySelector('.kpi-v');
     if (vEl){ vEl.textContent = text; vEl.style.color = cls ? 'var(--' + cls + ')' : ''; }
     return;
@@ -5993,7 +6009,8 @@ function _ovFill(label, text, cls){
   var panel = document.querySelector('#page-instrument .inst-tab-panel[data-panel="overview"]'); if (!panel) return;
   var labs = panel.querySelectorAll('.kpi-label');
   for (var i = 0; i < labs.length; i++){
-    if ((labs[i].textContent||'').trim() !== label) continue;
+    var key = labs[i].getAttribute('data-wf-label') || (labs[i].textContent||'').trim();
+    if (key !== label) continue;
     var vEl = labs[i].parentElement.querySelector('.kpi-v');
     if (vEl){ vEl.textContent = text; vEl.style.color = cls ? 'var(--' + cls + ')' : ''; }
     return;
@@ -6284,12 +6301,15 @@ function _loadCompany(sym){
             var rsiOpts = {
               ...baseChart,
               chart: { ...baseChart.chart, type: 'line', height: 240, id: 'chart-obos-rsi' },
-              stroke: { curve: 'smooth', width: 2 },
+              stroke: { curve: 'straight', width: 2 },
               colors: ['#38bdf8'],
-              series: [{ name: 'RSI (14)', data: rsiData }],
+              grid: { borderColor: 'rgba(148,163,184,0.12)', strokeDashArray: 3, xaxis: { lines: { show: false } } },
+              series: [{ name: 'RSI (14)', data: hist.rsi }],
               xaxis: {
-                type: 'datetime',
-                labels: { style: { colors: C.text3, fontSize: '11px' }, datetimeUTC: false, format: 'dd MMM' },
+                type: 'category',
+                categories: hist.dates,
+                tickAmount: 7,
+                labels: { style: { colors: C.text3, fontSize: '11px' }, rotate: 0, hideOverlappingLabels: true, formatter: function(v){ return v ? String(v).slice(5) : ''; } },
                 axisBorder: { show: false },
                 axisTicks: { show: false }
               },
@@ -6299,11 +6319,11 @@ function _loadCompany(sym){
               },
               annotations: {
                 yaxis: [
-                  { y: 70, borderColor: '#f43f5e', strokeDashArray: 4, label: { text: 'Ipercomprato (70)', style: { color: '#fff', background: '#f43f5e', fontSize: '10px' } } },
-                  { y: 30, borderColor: '#10b981', strokeDashArray: 4, label: { text: 'Ipervenduto (30)', style: { color: '#fff', background: '#10b981', fontSize: '10px' } } }
+                  { y: 70, borderColor: '#f43f5e', strokeDashArray: 4, label: { text: 'Overbought (70)', style: { color: '#fff', background: '#f43f5e', fontSize: '10px', border: 'none' } } },
+                  { y: 30, borderColor: '#10b981', strokeDashArray: 4, label: { text: 'Oversold (30)', style: { color: '#fff', background: '#10b981', fontSize: '10px', border: 'none' } } }
                 ]
               },
-              tooltip: { theme: 'dark', x: { format: 'dd MMM yyyy' }, y: { formatter: function(val){ return val != null ? Number(val).toFixed(1) : ''; } } }
+              tooltip: { theme: 'dark', y: { formatter: function(val){ return val != null ? Number(val).toFixed(1) : ''; } } }
             };
             window._chartObosRsi = new ApexCharts(rsiContainer, rsiOpts);
             window._chartObosRsi.render();
@@ -6328,15 +6348,18 @@ function _loadCompany(sym){
             var stochOpts = {
               ...baseChart,
               chart: { ...baseChart.chart, type: 'line', height: 240, id: 'chart-obos-stoch' },
-              stroke: { curve: 'smooth', width: [2, 1.5] },
+              stroke: { curve: 'straight', width: [2, 1.5] },
               colors: ['#38bdf8', '#f59e0b'],
+              grid: { borderColor: 'rgba(148,163,184,0.12)', strokeDashArray: 3, xaxis: { lines: { show: false } } },
               series: [
-                { name: '%K (14)', data: stochKData },
-                { name: '%D (3)', data: stochDData }
+                { name: '%K (14)', data: hist.stoch_k },
+                { name: '%D (3)', data: hist.stoch_d || [] }
               ],
               xaxis: {
-                type: 'datetime',
-                labels: { style: { colors: C.text3, fontSize: '11px' }, datetimeUTC: false, format: 'dd MMM' },
+                type: 'category',
+                categories: hist.dates,
+                tickAmount: 7,
+                labels: { style: { colors: C.text3, fontSize: '11px' }, rotate: 0, hideOverlappingLabels: true, formatter: function(v){ return v ? String(v).slice(5) : ''; } },
                 axisBorder: { show: false },
                 axisTicks: { show: false }
               },
@@ -7277,7 +7300,18 @@ function applyLanguage(lang){
     }
   });
 
-  // 9. Update TradingView locale
+  // 9. Sync the complementary DOM translation layer (static/dynamic strings
+  //    not covered by data-i18n keys). Restores native IT when switching back.
+  if (typeof window.__wfApplyDomTranslation === 'function'){
+    window.__wfApplyDomTranslation(lang);
+  }
+
+  // 9b. Re-render charts with baked-in labels when the language changed
+  if (window.__ycChartInstance && typeof window.ldYieldCurve === 'function'){
+    window.ldYieldCurve();
+  }
+
+  // 10. Update TradingView locale
   var tvLocales = {
     'IT': 'it', 'EN': 'en', 'ES': 'es', 'FR': 'fr', 'DE': 'de_DE', 'ZH': 'zh_CN', 'JA': 'ja', 'PT': 'pt_BR'
   };
@@ -7645,7 +7679,7 @@ function sendAiMessage(){
   fetch('/api/ai/analyze-ticker', {
     method: 'POST',
     headers: _getAuthHeaders(),
-    body: JSON.stringify({ symbol: curSym, question: text, user_ai: getUserAIConfig() })
+    body: JSON.stringify({ symbol: curSym, question: text, user_ai: getUserAIConfig(), lang: (window.__wfUiLang ? window.__wfUiLang() : 'EN') })
   })
   .then(function(res){ return res.json(); })
   .then(function(data){
@@ -8753,10 +8787,21 @@ function _renderSeasonalityData(targetPrefix, d, sym, ohlcvRows){
     console.error('Error calling _renderSeasonCurve:', errCurve);
   }
 
-  // 1. KPI Cards
+  // 1. KPI Cards (native EN/IT month names based on active UI language)
+  var _wfLang = (typeof window._wfGetLang === 'function' ? window._wfGetLang() : (localStorage.getItem('wf_lang') || document.documentElement.lang || 'en')).toLowerCase();
+  var _isEn = _wfLang.indexOf('it') !== 0;
+  var _EN_MONTHS = { '01':'January','02':'February','03':'March','04':'April','05':'May','06':'June','07':'July','08':'August','09':'September','10':'October','11':'November','12':'December' };
+  var _IT_TO_NUM = { 'Gennaio':'01','Febbraio':'02','Marzo':'03','Aprile':'04','Maggio':'05','Giugno':'06','Luglio':'07','Agosto':'08','Settembre':'09','Ottobre':'10','Novembre':'11','Dicembre':'12' };
+  function _locMonth(obj){
+    if (!obj) return 'N/D';
+    var mNum = obj.month || _IT_TO_NUM[obj.name];
+    if (_isEn && mNum && _EN_MONTHS[mNum]) return _EN_MONTHS[mNum];
+    return obj.name || (mNum ? (_isEn ? 'Month ' : 'Mese ') + mNum : 'N/D');
+  }
   var bm = d.best_month || {}, wm = d.worst_month || {}, cur = d.current || {};
-  var bmName = bm.name || (bm.month ? 'Mese ' + bm.month : 'N/D');
-  var wmName = wm.name || (wm.month ? 'Mese ' + wm.month : 'N/D');
+  var bmName = _locMonth(bm);
+  var wmName = _locMonth(wm);
+  var curName = (cur.name || cur.month) ? _locMonth(cur) : '';
   var bmMean = bm.mean != null ? (bm.mean >= 0 ? '+' : '') + bm.mean.toFixed(2) + '%' : 'N/D';
   var wmMean = wm.mean != null ? (wm.mean >= 0 ? '+' : '') + wm.mean.toFixed(2) + '%' : 'N/D';
   var bmWr = bm.win_rate != null ? 'Win rate ' + bm.win_rate + '%' : '';
@@ -8766,7 +8811,7 @@ function _renderSeasonalityData(targetPrefix, d, sym, ohlcvRows){
     _kpiFill('[data-panel="seasonality"]', 'Miglior mese', bmName + ' (' + bmMean + ')', bm.mean >= 0 ? 'pos' : 'neg');
     _kpiFill('[data-panel="seasonality"]', 'Peggior mese', wmName + ' (' + wmMean + ')', wm.mean >= 0 ? 'pos' : 'neg');
     _kpiFill('[data-panel="seasonality"]', 'Win rate', d.win_rate != null ? d.win_rate + '%' : 'N/D', '');
-    _kpiFill('[data-panel="seasonality"]', 'Mese corrente', cur.name ? cur.name + ' (' + (cur.ret_mtd >= 0 ? '+' : '') + cur.ret_mtd.toFixed(1) + '%)' : 'N/D', cur.ret_mtd >= 0 ? 'pos' : 'neg');
+    _kpiFill('[data-panel="seasonality"]', 'Mese corrente', curName ? curName + ' (' + (cur.ret_mtd >= 0 ? '+' : '') + cur.ret_mtd.toFixed(1) + '%)' : 'N/D', cur.ret_mtd >= 0 ? 'pos' : 'neg');
   } else {
     var bValEl = document.getElementById('season-best-val');
     var bSubEl = document.getElementById('season-best-sub');
@@ -8781,29 +8826,40 @@ function _renderSeasonalityData(targetPrefix, d, sym, ohlcvRows){
     if (wValEl){ wValEl.textContent = wmName; wValEl.style.color = 'var(--neg)'; }
     if (wSubEl) wSubEl.innerHTML = '<span class="down">▼ ' + wmMean + '</span> ' + wmWr;
     if (winValEl) winValEl.textContent = d.win_rate != null ? d.win_rate + '%' : 'N/D';
-    if (winSubEl) winSubEl.textContent = 'Su ' + (d.window_years.length) + ' anni di storico (' + (d.years || 10) + 'A)';
+    if (winSubEl) winSubEl.textContent = (_isEn ? 'Across ' : 'Su ') + (d.window_years.length) + (_isEn ? ' years of history (' + (d.years || 10) + 'Y)' : ' anni di storico (' + (d.years || 10) + 'A)');
     if (cValEl){
-      cValEl.textContent = cur.name ? cur.name + ' ' + (cur.ret_mtd != null ? (cur.ret_mtd >= 0 ? '+' : '') + cur.ret_mtd.toFixed(2) + '%' : '') : 'N/D';
+      cValEl.textContent = curName ? curName + ' ' + (cur.ret_mtd != null ? (cur.ret_mtd >= 0 ? '+' : '') + cur.ret_mtd.toFixed(2) + '%' : '') : 'N/D';
       cValEl.style.color = cur.ret_mtd >= 0 ? 'var(--pos)' : (cur.ret_mtd < 0 ? 'var(--neg)' : '');
     }
     if (cSubEl){
-      cSubEl.innerHTML = cur.hist_mean != null ? 'Media storica: ' + (cur.hist_mean >= 0 ? '+' : '') + cur.hist_mean.toFixed(2) + '% (WR ' + (cur.hist_win_rate || 0) + '%)' : 'Mese in corso';
+      cSubEl.innerHTML = cur.hist_mean != null ? (_isEn ? 'Historical avg: ' : 'Media storica: ') + (cur.hist_mean >= 0 ? '+' : '') + cur.hist_mean.toFixed(2) + '% (WR ' + (cur.hist_win_rate || 0) + '%)' : (_isEn ? 'Current month' : 'Mese in corso');
     }
   }
 
-  // 2. Insight Banner
-  var insightText = 'Stagionalità per <b>' + (sym || 'il ticker') + '</b>: ';
+  // 2. Insight Banner (native EN or IT — no mixed-language sentences)
+  var insightText = (_isEn ? 'Seasonality for ' : 'Stagionalità per ') + '<b>' + (sym || (_isEn ? 'this ticker' : 'il ticker')) + '</b>: ';
   if (bm.name && wm.name){
-    insightText += 'I mesi storicamente più favorevoli sono <b>' + bm.name + ' (' + bmMean + ')</b>';
-    if (bm.win_rate) insightText += ' con un win rate del <b>' + bm.win_rate + '%</b>';
-    insightText += ', mentre il mese con rendimenti più deboli è <b>' + wm.name + ' (' + wmMean + ')</b>.';
-    if (cur.name && cur.ret_mtd != null && cur.hist_mean != null){
-      var diff = cur.ret_mtd - cur.hist_mean;
-      insightText += ' Il mese corrente (<b>' + cur.name + '</b>) quota a <b>' + (cur.ret_mtd >= 0 ? '+' : '') + cur.ret_mtd.toFixed(2) + '%</b> ';
-      insightText += (diff >= 0 ? 'sovraperformando la media storica (' + (diff >= 0 ? '+' : '') + diff.toFixed(2) + '% spread).' : 'sottoperformando la media storica (' + diff.toFixed(2) + '% spread).');
+    if (_isEn){
+      insightText += 'Historically strongest month is <b>' + bmName + ' (' + bmMean + ')</b>';
+      if (bm.win_rate) insightText += ' with a <b>' + bm.win_rate + '%</b> win rate';
+      insightText += ', while the weakest is <b>' + wmName + ' (' + wmMean + ')</b>.';
+      if (curName && cur.ret_mtd != null && cur.hist_mean != null){
+        var diff = cur.ret_mtd - cur.hist_mean;
+        insightText += ' Current month (<b>' + curName + '</b>) is at <b>' + (cur.ret_mtd >= 0 ? '+' : '') + cur.ret_mtd.toFixed(2) + '%</b>, ';
+        insightText += (diff >= 0 ? 'outperforming the historical average (' + (diff >= 0 ? '+' : '') + diff.toFixed(2) + '% spread).' : 'underperforming the historical average (' + diff.toFixed(2) + '% spread).');
+      }
+    } else {
+      insightText += 'I mesi storicamente più favorevoli sono <b>' + bmName + ' (' + bmMean + ')</b>';
+      if (bm.win_rate) insightText += ' con un win rate del <b>' + bm.win_rate + '%</b>';
+      insightText += ', mentre il mese con rendimenti più deboli è <b>' + wmName + ' (' + wmMean + ')</b>.';
+      if (curName && cur.ret_mtd != null && cur.hist_mean != null){
+        var diff = cur.ret_mtd - cur.hist_mean;
+        insightText += ' Il mese corrente (<b>' + curName + '</b>) quota a <b>' + (cur.ret_mtd >= 0 ? '+' : '') + cur.ret_mtd.toFixed(2) + '%</b> ';
+        insightText += (diff >= 0 ? 'sovraperformando la media storica (' + (diff >= 0 ? '+' : '') + diff.toFixed(2) + '% spread).' : 'sottoperformando la media storica (' + diff.toFixed(2) + '% spread).');
+      }
     }
   } else {
-    insightText += 'Dati storici elaborati con successo dal database lake.';
+    insightText += _isEn ? 'Historical data processed from local lake.' : 'Dati storici elaborati con successo dal database lake.';
   }
   var insEl = document.getElementById(isInst ? 'inst-season-insight-text' : 'season-page-insight-text');
   if (insEl) insEl.innerHTML = insightText;
@@ -8811,7 +8867,7 @@ function _renderSeasonalityData(targetPrefix, d, sym, ohlcvRows){
   // 3. Matrix Table
   if (heatEl){
     var months = ['01','02','03','04','05','06','07','08','09','10','11','12'];
-    var mNames = ['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
+    var mNames = _isEn ? ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'] : ['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
     var years = (d.window_years || []).slice().reverse();
     var hmap = d.heatmap || {};
     var yTotals = d.year_totals || {};
@@ -8843,7 +8899,7 @@ function _renderSeasonalityData(targetPrefix, d, sym, ohlcvRows){
         if (val != null){
           var cls = cellClass(val);
           var sign = val >= 0 ? '+' : '';
-          var title = mNames[idx] + ' ' + y + ': ' + sign + val.toFixed(2) + '%';
+          var title = mNames[idx] + ' ' + y + ': '+ sign + val.toFixed(2) + '%';
           html += '<td><span class="season-cell ' + cls + '" title="' + title + '">' + sign + val.toFixed(1) + '%</span></td>';
         } else {
           html += '<td><span class="season-cell neutral">&mdash;</span></td>';
@@ -8904,7 +8960,7 @@ function _renderSeasonalityData(targetPrefix, d, sym, ohlcvRows){
 
   // 4. ApexChart Bar Chart
   if (chartEl && typeof ApexCharts !== 'undefined'){
-    var mNames = ['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
+    var mNames = _isEn ? ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'] : ['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
     var months = ['01','02','03','04','05','06','07','08','09','10','11','12'];
     var means = months.map(function(m){ return (d.monthly_stats && d.monthly_stats[m]) ? (d.monthly_stats[m].mean || 0) : 0; });
     var barColors = means.map(function(v){ return v >= 0 ? '#10b981' : '#f43f5e'; });
@@ -8957,7 +9013,7 @@ function _renderSeasonalityData(targetPrefix, d, sym, ohlcvRows){
           var mVal = (st.mean >= 0 ? '+' : '') + (st.mean != null ? st.mean.toFixed(2) : '0') + '%';
           var wr = st.win_rate != null ? st.win_rate.toFixed(1) + '%' : 'N/D';
           var counts = (st.pos_years || 0) + ' su ' + (st.total_years || 0) + ' anni';
-          var minMax = (st.min != null && st.max != null) ? (st.min + '% min / +' + st.max + '% max') : '—';
+          var minMax = (st.min != null && st.max != null) ? ((st.min >= 0 ? '+' : '') + st.min + '% min / ' + (st.max >= 0 ? '+' : '') + st.max + '% max') : '—';
           return '<div style="padding:10px 12px; font-size:12px; background:#14171b; border:1px solid #2a3038; border-radius:8px; line-height:1.5;">' +
             '<div style="font-weight:700; color:#f2f4f7; border-bottom:1px solid #2a3038; padding-bottom:4px; margin-bottom:6px;">' + mn + '</div>' +
             '<div style="color:' + (st.mean >= 0 ? '#10b981' : '#f43f5e') + '; font-weight:600;">Media: ' + mVal + '</div>' +
@@ -9191,18 +9247,30 @@ function loadNewsFeedPage(sym){
   const newsFeedPage = document.getElementById('news-feed-page');
   if(!newsFeedPage) return;
   sym = sym || (typeof _getActiveSym === 'function' ? _getActiveSym() : 'AMD');
-  fetch('/tick/' + encodeURIComponent(sym) + '/news?limit=10').then(function(r){ return r.json(); }).then(function(d){
-    var items = (d && d.items) || [];
-    if (!items.length){
-      newsFeedPage.innerHTML = '<div style="padding:16px;color:var(--text-3);">Nessun titolo recente per ' + sym + '</div>';
-      return;
-    }
+  function renderNewsItems(items){
     newsFeedPage.innerHTML = items.map(function(n){
       var timeStr = String(n.ts || '').slice(11, 16) || String(n.ts || '').slice(0, 10);
       var tag = n.sentiment === 'bull' ? 'pos' : (n.sentiment === 'bear' ? 'neg' : 'neutral');
       var lbl = n.sentiment === 'bull' ? 'Bullish' : (n.sentiment === 'bear' ? 'Bearish' : 'Neutral');
       return '<div class="news-item"><div class="news-time">'+timeStr+'</div><div class="news-body"><div class="news-title"><a href="'+(n.url||'#')+'" target="_blank" rel="noopener">'+(n.title||'')+'</a></div><div class="news-meta"><span class="src">'+(n.source||'Yahoo Finance')+'</span><span class="dot"></span><span class="badge '+tag+'"><span class="dot"></span>'+lbl+'</span></div></div></div>';
     }).join('');
+  }
+  fetch('/tick/' + encodeURIComponent(sym) + '/news?limit=10').then(function(r){ return r.json(); }).then(function(d){
+    var items = (d && d.items) || [];
+    if (!items.length){
+      newsFeedPage.innerHTML = '<div style="padding:16px;color:var(--text-3);">Nessun titolo recente per ' + sym + '</div>';
+      return;
+    }
+    renderNewsItems(items);
+    // Live-translate English news headlines for non-EN/IT UI languages (cached)
+    var _lang = (window.__wfUiLang ? window.__wfUiLang() : 'EN');
+    if (_lang !== 'EN' && _lang !== 'IT' && window.__wfTranslateFree){
+      window.__wfTranslateFree(items.map(function(n){ return n.title || ''; }), _lang).then(function(tr){
+        var changed = false;
+        items.forEach(function(n, i){ if (tr[i] && tr[i] !== n.title){ n.title = tr[i]; changed = true; } });
+        if (changed) renderNewsItems(items);
+      });
+    }
   }).catch(function(){
     newsFeedPage.innerHTML = '<div style="padding:16px;color:var(--text-3);">Feed notizie non raggiungibile</div>';
   });
@@ -10035,12 +10103,13 @@ document.addEventListener('DOMContentLoaded', function(){ setTimeout(bootstrapIn
           var rData = h.dates.map(function(dt, i){ return { x: new Date(dt).getTime(), y: h.rsi[i] }; });
           window._chartObosRsiPage = new ApexCharts(rsiEl, {
             ...baseChart, chart: { ...baseChart.chart, type: 'line', height: 280, id: 'obos-rsi-page' },
-            series: [{ name: 'RSI (14) · ' + sym, data: rData }],
+            series: [{ name: 'RSI (14) · ' + sym, data: h.rsi }],
             colors: [C.accent],
-            stroke: { curve: 'smooth', width: 2 },
-            xaxis: { type: 'datetime', labels: { style: { colors: C.text3, fontSize: '11px' }, datetimeUTC: false, format: 'dd MMM' } },
+            grid: { borderColor: 'rgba(148,163,184,0.12)', strokeDashArray: 3, xaxis: { lines: { show: false } } },
+            stroke: { curve: 'straight', width: 2 },
+            xaxis: { type: 'category', categories: h.dates, tickAmount: 7, labels: { style: { colors: C.text3, fontSize: '11px' }, rotate: 0, hideOverlappingLabels: true, formatter: function(v){ return v ? String(v).slice(5) : ''; } }, axisBorder: { show: false }, axisTicks: { show: false } },
             yaxis: { min: 0, max: 100, tickAmount: 5, labels: { style: { colors: C.text3, fontSize: '11px' } } },
-            annotations: { yaxis: [ { y: 70, borderColor: C.neg, strokeDashArray: 4, label: { text: 'Overbought (70)', style: { background: C.neg, color: '#fff' } } }, { y: 30, borderColor: C.pos, strokeDashArray: 4, label: { text: 'Oversold (30)', style: { background: C.pos, color: '#fff' } } } ] }
+            annotations: { yaxis: [ { y: 70, borderColor: C.neg, strokeDashArray: 4, label: { text: 'Overbought (70)', style: { background: C.neg, color: '#fff', border: 'none' } } }, { y: 30, borderColor: C.pos, strokeDashArray: 4, label: { text: 'Oversold (30)', style: { background: C.pos, color: '#fff', border: 'none' } } } ] }
           });
           window._chartObosRsiPage.render();
         }
@@ -10055,12 +10124,13 @@ document.addEventListener('DOMContentLoaded', function(){ setTimeout(bootstrapIn
           var dData = h.dates.map(function(dt, i){ return { x: new Date(dt).getTime(), y: h.stoch_d[i] }; });
           window._chartObosStochPage = new ApexCharts(stochEl, {
             ...baseChart, chart: { ...baseChart.chart, type: 'line', height: 280, id: 'obos-stoch-page' },
-            series: [{ name: '%K (Veloce)', data: kData }, { name: '%D (Lenta)', data: dData }],
+            series: [{ name: '%K (Veloce)', data: h.stoch_k }, { name: '%D (Lenta)', data: h.stoch_d || [] }],
             colors: [C.accent, C.violet],
-            stroke: { curve: 'smooth', width: 2 },
-            xaxis: { type: 'datetime', labels: { style: { colors: C.text3, fontSize: '11px' }, datetimeUTC: false, format: 'dd MMM' } },
+            grid: { borderColor: 'rgba(148,163,184,0.12)', strokeDashArray: 3, xaxis: { lines: { show: false } } },
+            stroke: { curve: 'straight', width: 2 },
+            xaxis: { type: 'category', categories: h.dates, tickAmount: 7, labels: { style: { colors: C.text3, fontSize: '11px' }, rotate: 0, hideOverlappingLabels: true, formatter: function(v){ return v ? String(v).slice(5) : ''; } }, axisBorder: { show: false }, axisTicks: { show: false } },
             yaxis: { min: 0, max: 100, tickAmount: 5, labels: { style: { colors: C.text3, fontSize: '11px' } } },
-            annotations: { yaxis: [ { y: 80, borderColor: C.neg, strokeDashArray: 4, label: { text: 'Overbought (80)', style: { background: C.neg, color: '#fff' } } }, { y: 20, borderColor: C.pos, strokeDashArray: 4, label: { text: 'Oversold (20)', style: { background: C.pos, color: '#fff' } } } ] }
+            annotations: { yaxis: [ { y: 80, borderColor: C.neg, strokeDashArray: 4, label: { text: 'Overbought (80)', style: { background: C.neg, color: '#fff', border: 'none' } } }, { y: 20, borderColor: C.pos, strokeDashArray: 4, label: { text: 'Oversold (20)', style: { background: C.pos, color: '#fff', border: 'none' } } } ] }
           });
           window._chartObosStochPage.render();
         }
@@ -10429,22 +10499,22 @@ document.addEventListener('DOMContentLoaded', function(){ setTimeout(bootstrapIn
 
   function _getFlagBadge(region){
     var flags = {
-      'US': '🇺🇸 US',
-      'EU': '🇪🇺 EU',
-      'IT': '🇮🇹 IT',
-      'DE': '🇩🇪 DE',
-      'GB': '🇬🇧 UK',
-      'UK': '🇬🇧 UK',
-      'ES': '🇪🇸 ES',
-      'CH': '🇨🇭 CH',
-      'JP': '🇯🇵 JP',
-      'AU': '🇦🇺 AU',
-      'CA': '🇨🇦 CA',
-      'NL': '🇳🇱 NL',
-      'BR': '🇧🇷 BR',
-      'PT': '🇵🇹 PT',
-      'ZA': '🇿🇦 ZA',
-      'FR': '🇫🇷 FR'
+      'US': 'US',
+      'EU': 'EU',
+      'IT': 'IT',
+      'DE': 'DE',
+      'GB': 'UK',
+      'UK': 'UK',
+      'ES': 'ES',
+      'CH': 'CH',
+      'JP': 'JP',
+      'AU': 'AU',
+      'CA': 'CA',
+      'NL': 'NL',
+      'BR': 'BR',
+      'PT': 'PT',
+      'ZA': 'ZA',
+      'FR': 'FR'
     };
     return flags[region] || region;
   }
@@ -10464,12 +10534,13 @@ document.addEventListener('DOMContentLoaded', function(){ setTimeout(bootstrapIn
       var parts = dStr.split('-');
       if (parts.length === 3){
         var d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-        var daysIt = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
-        var monthsIt = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+        var lang = (window.__wfUiLang ? window.__wfUiLang() : 'it').toLowerCase();
+        var loc = ({it:'it-IT', en:'en-GB', es:'es-ES', fr:'fr-FR', de:'de-DE', zh:'zh-CN', ja:'ja-JP', pt:'pt-BR'})[lang] || 'it-IT';
+        var s = d.toLocaleDateString(loc, {weekday:'long', day:'numeric', month:'long', year:'numeric'});
         var now = new Date();
         var todayYMD = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);
-        var isToday = (dStr === todayYMD);
-        return daysIt[d.getDay()] + ' ' + d.getDate() + ' ' + monthsIt[d.getMonth()] + ' ' + d.getFullYear() + (isToday ? ' — OGGI' : '');
+        var oggi = ({it:'— OGGI', en:'— TODAY', es:'— HOY', fr:'— AUJOURD\u2019HUI', de:'— HEUTE', zh:'— 今天', ja:'— 今日', pt:'— HOJE'})[lang] || '— OGGI';
+        return s + (dStr === todayYMD ? ' ' + oggi : '');
       }
     } catch(e){}
     return dStr;
@@ -10492,7 +10563,11 @@ document.addEventListener('DOMContentLoaded', function(){ setTimeout(bootstrapIn
       return true;
     });
 
-    if (hint) hint.textContent = filtered.length + ' eventi';
+    if (hint) {
+      var _lg = (window.__wfUiLang ? window.__wfUiLang() : 'it').toLowerCase();
+      var _w = ({it:'eventi', en:'events', es:'eventos', fr:'événements', de:'Ereignisse', zh:'个事件', ja:'件のイベント', pt:'eventos'})[_lg] || 'eventi';
+      hint.textContent = filtered.length + ' ' + _w;
+    }
     if (!filtered.length){
       tb.innerHTML = '<tr><td colspan="7" style="padding:24px;color:var(--text-3);text-align:center;">Nessun evento macroeconomico corrisponde ai filtri selezionati.</td></tr>';
       return;
@@ -10666,7 +10741,7 @@ document.addEventListener('DOMContentLoaded', function(){ setTimeout(bootstrapIn
   function ldMacroCalendar(){
     window.__macroLoaded = true;
     var tb = document.getElementById('calendar-macro-tbody');
-    var p = wfFetch('/calendar/macro?days=7');
+    var p = wfFetch('/calendar/macro?days=7&lang=' + encodeURIComponent((window.__wfUiLang ? window.__wfUiLang() : 'it').toLowerCase()));
     if (!p) return;
     p.then(function(d){
       if (!d || !d.ok){
@@ -10902,7 +10977,7 @@ document.addEventListener('DOMContentLoaded', function(){ setTimeout(bootstrapIn
   // ===================== PERFORMANCE ATTRIBUTION & BUSINESS COMPONENTS =====================
   function _loadPerformanceAttribution(sym){
     sym = String(sym || 'AMD').toUpperCase();
-    var p = wfFetch('/tick/' + encodeURIComponent(sym) + '/performance-attribution');
+    var p = wfFetch('/tick/' + encodeURIComponent(sym) + '/performance-attribution?lang=' + encodeURIComponent((window.__wfUiLang ? window.__wfUiLang() : 'it').toLowerCase()));
     if (!p) return;
     p.then(function(d){
       if (!d || !d.ok) return;
@@ -11891,27 +11966,43 @@ document.addEventListener('DOMContentLoaded', function(){ setTimeout(bootstrapIn
     p.then(function(d){
       var items = (d && d.items) || [];
       if (!items.length){ el.innerHTML = noneHTML(sym, 'notizie', 'nessun titolo recente da RSS per questo simbolo'); return; }
-      var cards = items.slice(0, 8).map(function(n){
-        var badge = (n.sentiment === 'bull') ? '<span class="badge pos"><span class="dot"></span>Bullish</span>'
-                  : (n.sentiment === 'bear') ? '<span class="badge neg"><span class="dot"></span>Bearish</span>'
-                  : '<span class="badge neutral"><span class="dot"></span>Neutral</span>';
-        return '<a class="c6" style="display:block" href="'+esc(n.url||'#')+'" target="_blank" rel="noopener">' +
-               '<div class="card" style="background:rgba(79,140,255,.06);border-color:rgba(79,140,255,.2);cursor:pointer">' +
-               '<h3 style="font-size:13px;font-weight:600;margin-bottom:8px;line-height:1.35">'+esc(n.title||'')+'</h3>' +
-               '<div style="display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--text-3)">' +
-               '<span><b style="color:var(--text-2)">'+esc(n.source||'')+'</b> · '+esc(pac(n.published_at||n.date||''))+'</span>' + badge +
-               '</div></div></a>';
-      }).join('');
-      var macro = (d && d.macro) || [];
-      var macroHtml = '';
-      if (macro.length){
-        macroHtml = '<div class="section" style="margin-top:12px"><h2>Macro</h2></div>' +
-          '<div class="card" style="padding:0"><div style="padding:14px">' +
-          macro.slice(0,4).map(function(m){ return '<div style="padding:7px 0;border-top:1px solid var(--border)"><a href="'+esc(m.url||'#')+'" target="_blank" rel="noopener" class="c-sub" style="font-size:12.5px;color:var(--text-2)">'+esc(m.title||'')+'</a></div>'; }).join('') +
-          '</div></div>';
+      function renderNewsPanel(){
+        var cards = items.slice(0, 8).map(function(n){
+          var badge = (n.sentiment === 'bull') ? '<span class="badge pos"><span class="dot"></span>Bullish</span>'
+                    : (n.sentiment === 'bear') ? '<span class="badge neg"><span class="dot"></span>Bearish</span>'
+                    : '<span class="badge neutral"><span class="dot"></span>Neutral</span>';
+          return '<a class="c6" style="display:block" href="'+esc(n.url||'#')+'" target="_blank" rel="noopener">' +
+                 '<div class="card" style="background:rgba(79,140,255,.06);border-color:rgba(79,140,255,.2);cursor:pointer">' +
+                 '<h3 style="font-size:13px;font-weight:600;margin-bottom:8px;line-height:1.35">'+esc(n.title||'')+'</h3>' +
+                 '<div style="display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--text-3)">' +
+                 '<span><b style="color:var(--text-2)">'+esc(n.source||'')+'</b> · '+esc(pac(n.published_at||n.date||''))+'</span>' + badge +
+                 '</div></div></a>';
+        }).join('');
+        var macro = (d && d.macro) || [];
+        var macroHtml = '';
+        if (macro.length){
+          macroHtml = '<div class="section" style="margin-top:12px"><h2>Macro</h2></div>' +
+            '<div class="card" style="padding:0"><div style="padding:14px">' +
+            macro.slice(0,4).map(function(m){ return '<div style="padding:7px 0;border-top:1px solid var(--border)"><a href="'+esc(m.url||'#')+'" target="_blank" rel="noopener" class="c-sub" style="font-size:12.5px;color:var(--text-2)">'+esc(m.title||'')+'</a></div>'; }).join('') +
+            '</div></div>';
+        }
+        el.innerHTML = '<div class="card" style="padding:0"><div style="padding:12px 16px;border-bottom:1px solid var(--border)"><div class="inline"><span class="badge accent"><span class="dot"></span>'+esc(sym)+'</span><span style="font-size:12px;color:var(--text-3);margin-left:8px">notizie reali · '+items.length+'</span></div></div>' +
+                       '<div class="grid" style="padding:16px">'+cards+'</div></div>' + macroHtml;
       }
-      el.innerHTML = '<div class="card" style="padding:0"><div style="padding:12px 16px;border-bottom:1px solid var(--border)"><div class="inline"><span class="badge accent"><span class="dot"></span>'+esc(sym)+'</span><span style="font-size:12px;color:var(--text-3);margin-left:8px">notizie reali · '+items.length+'</span></div></div>' +
-                     '<div class="grid" style="padding:16px">'+cards+'</div></div>' + macroHtml;
+      renderNewsPanel();
+      // Live-translate English headlines (items + macro) for non-EN/IT UI languages (cached)
+      var _lang = (window.__wfUiLang ? window.__wfUiLang() : 'EN');
+      if (_lang !== 'EN' && _lang !== 'IT' && window.__wfTranslateFree){
+        var _macro0 = (d && d.macro) || [];
+        var _toTr = items.slice(0, 8).map(function(n){ return n.title || ''; })
+          .concat(_macro0.slice(0, 4).map(function(m){ return m.title || ''; }));
+        window.__wfTranslateFree(_toTr, _lang).then(function(tr){
+          var changed = false;
+          items.slice(0, 8).forEach(function(n, i){ if (tr[i] && tr[i] !== n.title){ n.title = tr[i]; changed = true; } });
+          _macro0.slice(0, 4).forEach(function(m, i){ var t2 = tr[8 + i]; if (t2 && t2 !== m.title){ m.title = t2; changed = true; } });
+          if (changed) renderNewsPanel();
+        });
+      }
     }).catch(function(){ el.innerHTML = noneHTML(sym, 'notizie', 'errore nel recupero'); });
   }
 
@@ -12586,7 +12677,7 @@ window.loadInstrumentBullBearDebate = function(targetSym, forceRefresh) {
   fetch('/api/ai/bull-bear-debate', {
     method: 'POST',
     headers: _getAuthHeaders(),
-    body: JSON.stringify({ symbol: sym, portfolio_id: window.currentAIPortId || 'momentum_precision_35', user_ai: getUserAIConfig() })
+    body: JSON.stringify({ symbol: sym, portfolio_id: window.currentAIPortId || 'momentum_precision_35', user_ai: getUserAIConfig(), lang: (window.__wfUiLang ? window.__wfUiLang() : 'EN') })
   })
   .then(function(res){ return res.json(); })
   .then(function(data){
@@ -13202,7 +13293,7 @@ window.triggerCouncilRun = function() {
   fetch('/api/ai-advisor/run', {
     method: 'POST',
     headers: _getAuthHeaders(),
-    body: JSON.stringify({ portfolio_id: currentAIPortId || 'port_momentum' })
+    body: JSON.stringify({ portfolio_id: currentAIPortId || 'port_momentum', lang: (window.__wfUiLang ? window.__wfUiLang() : 'EN') })
   })
   .then(function(res){ return res.json(); })
   .then(function(data){
@@ -14096,9 +14187,9 @@ window.updateInstPortfolioBanner = function(sym) {
           var tgtTxt = foundPos.take_profit ? ('$' + Number(foundPos.take_profit).toFixed(2)) : 'Non imp.';
 
           details.innerHTML = 'Hai <b style="color:var(--text); font-family:var(--mono);">' + shares.toFixed(2) + ' quote</b> @ $' + entry.toFixed(2) + ' | ' +
-            'Valore: <b style="color:var(--text); font-family:var(--mono);">$' + mktVal.toFixed(2) + '</b> | ' +
-            'P&L: <span class="' + (isPos ? 'up' : 'down') + '" style="font-weight:700; font-family:var(--mono);">' + (isPos ? '+' : '') + pnlPct.toFixed(2) + '% (' + (isPos ? '+' : '') + '$' + pnlDol.toFixed(2) + ')</span> | ' +
-            'Stop: ' + stopTxt + ' • Target: ' + tgtTxt;
+            '<span>Valore:</span> <b style="color:var(--text); font-family:var(--mono);">$' + mktVal.toFixed(2) + '</b> | ' +
+            '<span>P&L:</span> <span class="' + (isPos ? 'up' : 'down') + '" style="font-weight:700; font-family:var(--mono);">' + (isPos ? '+' : '') + pnlPct.toFixed(2) + '% (' + (isPos ? '+' : '') + '$' + pnlDol.toFixed(2) + ')</span> | ' +
+            '<span>Stop:</span> <b>' + stopTxt + '</b> • <span>Target:</span> <b>' + tgtTxt + '</b>';
 
           if (sellBtn) {
             sellBtn.style.display = 'inline-flex';
@@ -15280,5 +15371,193 @@ window.closePrivacyModal = function(){
   </div>
 </div>
 
+<!-- UX POLISH: Toast notifications, Command Palette (Ctrl+K), skeleton & sticky table helpers -->
+<style>
+  #wf-toast-wrap{
+    position:fixed; right:18px; bottom:18px; z-index:99999;
+    display:flex; flex-direction:column; gap:8px; max-width:min(380px, calc(100vw - 36px));
+    pointer-events:none;
+  }
+  .wf-toast{
+    pointer-events:auto; background:var(--surface-2); color:var(--text);
+    border:1px solid var(--border-strong); border-left:3px solid var(--accent);
+    border-radius:10px; padding:10px 14px; font-size:12.5px; line-height:1.45;
+    box-shadow:var(--shadow-2); display:flex; align-items:flex-start; gap:10px;
+    animation:wfToastIn .18s ease-out;
+  }
+  .wf-toast.pos{ border-left-color:var(--pos); }
+  .wf-toast.neg{ border-left-color:var(--neg); }
+  .wf-toast.warn{ border-left-color:var(--warn); }
+  .wf-toast button{
+    margin-left:auto; background:none; border:none; color:var(--text-3);
+    cursor:pointer; font-size:15px; line-height:1; padding:0 2px;
+  }
+  @keyframes wfToastIn{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:none; } }
+
+  #wf-cmdk-backdrop{
+    position:fixed; inset:0; z-index:99998; background:rgba(0,0,0,.62);
+    backdrop-filter:blur(4px); display:none; align-items:flex-start; justify-content:center;
+    padding-top:12vh;
+  }
+  #wf-cmdk-backdrop.open{ display:flex; }
+  #wf-cmdk{
+    width:min(560px, calc(100vw - 32px)); background:var(--surface);
+    border:1px solid var(--border-strong); border-radius:14px; box-shadow:var(--shadow-3);
+    overflow:hidden;
+  }
+  #wf-cmdk-input{
+    width:100%; background:transparent; border:none; border-bottom:1px solid var(--border);
+    color:var(--text); font-size:14px; padding:14px 16px; outline:none; font-family:var(--font);
+  }
+  #wf-cmdk-list{ max-height:340px; overflow-y:auto; padding:6px; }
+  .wf-cmdk-item{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:9px 12px; border-radius:8px; cursor:pointer; font-size:13px; color:var(--text-2);
+  }
+  .wf-cmdk-item.active, .wf-cmdk-item:hover{ background:var(--accent-soft); color:var(--text); }
+  .wf-cmdk-hint{ font-size:11px; color:var(--text-3); font-family:var(--mono); }
+
+  .wf-skeleton{
+    background:linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%);
+    background-size:200% 100%; animation:wfShimmer 1.3s ease-in-out infinite; border-radius:6px;
+  }
+  @keyframes wfShimmer{ 0%{ background-position:200% 0; } 100%{ background-position:-200% 0; } }
+  @media (max-width:768px){
+    .table th:first-child, .table td:first-child{
+      position:sticky; left:0; z-index:2; background:var(--surface);
+    }
+  }
+</style>
+<div id="wf-toast-wrap" aria-live="polite" aria-atomic="true"></div>
+<div id="wf-cmdk-backdrop" role="dialog" aria-modal="true" aria-label="Command palette">
+  <div id="wf-cmdk">
+    <input id="wf-cmdk-input" type="text" placeholder="Jump to page or ticker (e.g. AAPL, screener, fire)…" autocomplete="off" />
+    <div id="wf-cmdk-list"></div>
+  </div>
+</div>
+<script>
+(function(){
+  // Non-blocking toast helper + graceful replacement for native window.alert
+  function wfToast(msg, type){
+    var wrap = document.getElementById('wf-toast-wrap');
+    if(!wrap) return;
+    var el = document.createElement('div');
+    var kind = type || '';
+    var text = String(msg == null ? '' : msg);
+    if(!kind){
+      if(/error|errore|fail|non valido|invalid|impossibile/i.test(text)) kind = 'neg';
+      else if(/salvat|saved|success|completat|aggiunt|added/i.test(text)) kind = 'pos';
+      else if(/attenzion|warn|limit/i.test(text)) kind = 'warn';
+    }
+    el.className = 'wf-toast' + (kind ? ' ' + kind : '');
+    var span = document.createElement('span');
+    span.textContent = text;
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.setAttribute('aria-label', 'Close'); btn.textContent = '\u00d7';
+    btn.onclick = function(){ el.remove(); };
+    el.appendChild(span); el.appendChild(btn);
+    wrap.appendChild(el);
+    setTimeout(function(){ if(el.parentNode) el.remove(); }, 5000);
+  }
+  window.wfToast = wfToast;
+  window.alert = function(m){ wfToast(m); };
+
+  // Keyboard support for instrument tabs
+  document.addEventListener('keydown', function(e){
+    if(e.target && e.target.classList && e.target.classList.contains('inst-tab') && (e.key === 'Enter' || e.key === ' ')){
+      e.preventDefault(); e.target.click();
+    }
+  });
+
+  // Command palette (Ctrl+K / Cmd+K)
+  var backdrop = document.getElementById('wf-cmdk-backdrop');
+  var input = document.getElementById('wf-cmdk-input');
+  var list = document.getElementById('wf-cmdk-list');
+  var activeIdx = 0;
+  var items = [];
+
+  function getNavItems(){
+    var out = [];
+    document.querySelectorAll('.nav-item[data-page]').forEach(function(el){
+      var label = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      var page = el.getAttribute('data-page');
+      if(page) out.push({ type:'page', label: label || page, key: page, el: el });
+    });
+    return out;
+  }
+
+  function renderCmdk(q){
+    var needle = (q || '').trim().toLowerCase();
+    var all = getNavItems();
+    items = all.filter(function(it){
+      return !needle || it.label.toLowerCase().indexOf(needle) !== -1 || it.key.toLowerCase().indexOf(needle) !== -1;
+    });
+    var tickerCand = (q || '').trim().toUpperCase();
+    if(/^[A-Z][A-Z0-9.\-^=]{0,9}$/.test(tickerCand)){
+      items.unshift({ type:'ticker', label:'Open Ticker: ' + tickerCand, key: tickerCand });
+    }
+    activeIdx = 0;
+    list.innerHTML = '';
+    if(!items.length){
+      var empty = document.createElement('div');
+      empty.className = 'wf-cmdk-item';
+      empty.textContent = 'No matches';
+      list.appendChild(empty);
+      return;
+    }
+    items.slice(0, 12).forEach(function(it, idx){
+      var row = document.createElement('div');
+      row.className = 'wf-cmdk-item' + (idx === 0 ? ' active' : '');
+      var left = document.createElement('span'); left.textContent = it.label;
+      var right = document.createElement('span'); right.className = 'wf-cmdk-hint';
+      right.textContent = it.type === 'ticker' ? 'TICKER' : 'PAGE';
+      row.appendChild(left); row.appendChild(right);
+      row.onclick = function(){ runCmdkItem(it); };
+      list.appendChild(row);
+    });
+  }
+
+  function runCmdkItem(it){
+    closeCmdk();
+    if(!it) return;
+    if(it.type === 'page' && it.el){
+      it.el.click();
+    } else if(it.type === 'ticker'){
+      if(typeof window.loadInstrument === 'function') window.loadInstrument(it.key);
+      else window.location.href = '/stock/' + encodeURIComponent(it.key);
+    }
+  }
+
+  function openCmdk(){
+    backdrop.classList.add('open');
+    input.value = '';
+    renderCmdk('');
+    setTimeout(function(){ input.focus(); }, 10);
+  }
+  function closeCmdk(){ backdrop.classList.remove('open'); }
+
+  if(backdrop && input && list){
+    backdrop.addEventListener('click', function(e){ if(e.target === backdrop) closeCmdk(); });
+    input.addEventListener('input', function(){ renderCmdk(input.value); });
+    input.addEventListener('keydown', function(e){
+      var rows = list.querySelectorAll('.wf-cmdk-item');
+      if(e.key === 'ArrowDown'){ e.preventDefault(); activeIdx = Math.min(rows.length - 1, activeIdx + 1); }
+      else if(e.key === 'ArrowUp'){ e.preventDefault(); activeIdx = Math.max(0, activeIdx - 1); }
+      else if(e.key === 'Enter'){ e.preventDefault(); runCmdkItem(items[activeIdx]); return; }
+      else if(e.key === 'Escape'){ closeCmdk(); return; }
+      else return;
+      rows.forEach(function(r, i){ r.classList.toggle('active', i === activeIdx); });
+    });
+    document.addEventListener('keydown', function(e){
+      if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k'){
+        e.preventDefault();
+        if(backdrop.classList.contains('open')) closeCmdk(); else openCmdk();
+      } else if(e.key === 'Escape' && backdrop.classList.contains('open')){
+        closeCmdk();
+      }
+    });
+  }
+})();
+</script>
 </body>
 </html>

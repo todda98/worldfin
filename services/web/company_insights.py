@@ -491,7 +491,7 @@ def get_revenue_segments(sym: str) -> Dict[str, Any]:
     }
 
 
-def get_performance_attribution(sym: str) -> Dict[str, Any]:
+def get_performance_attribution(sym: str, lang: str = "it") -> Dict[str, Any]:
     """Provide detailed stock performance attribution, business components, and institutional explanation."""
     sym = str(sym).upper().strip()
     seg_data = get_revenue_segments(sym)
@@ -753,6 +753,24 @@ def get_performance_attribution(sym: str) -> Dict[str, Any]:
             "role": role,
             "margin_level": margin_lvl
         })
+
+    # Localize Italian institutional commentary when the UI language differs
+    lang = str(lang or "it").lower()[:5]
+    if lang != "it":
+        try:
+            from services.web.i18n_translate import translate_text, translate_texts
+            tr = translate_texts([primary_driver, margin_trend, pricing_power, macro_sens], lang)
+            primary_driver = tr[0] or primary_driver
+            margin_trend = tr[1] or margin_trend
+            pricing_power = tr[2] or pricing_power
+            macro_sens = tr[3] or macro_sens
+            explanation = translate_text(explanation, lang)
+            for c in enriched_components:
+                ct = translate_texts([c.get("role", ""), c.get("margin_level", "")], lang)
+                c["role"] = ct[0] or c.get("role", "")
+                c["margin_level"] = ct[1] or c.get("margin_level", "")
+        except Exception:
+            pass
 
     return {
         "ok": True,
