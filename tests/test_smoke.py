@@ -139,3 +139,41 @@ def test_kpi_fill_i18n_safe():
     assert 'data-wf-label="Win rate"' in html
     assert 'data-wf-label="Mese corrente"' in html
     assert "labs[i].getAttribute('data-wf-label')" in html
+
+
+def test_fire_sim_no_duplicate_pac_date_and_decumulation_fields():
+    import pandas as pd
+    from services.web.fire_sim import _simulate_historical_pac, _simulate_monte_carlo
+
+    idx = [f"2024-{m:02d}" for m in range(1, 13)]
+    df = pd.DataFrame({"TEST": [0.01] * 12}, index=idx)
+    res = _simulate_historical_pac(
+        aligned_df=df,
+        norm_allocs=[{"symbol": "TEST", "weight_norm": 1.0}],
+        initial_capital=10000.0,
+        monthly_contribution=500.0,
+        broker_fee_monthly=0.0,
+        annual_bollo_pct=0.2,
+        inflation_pct=2.0,
+    )
+    assert res["available"] is True
+    dates = [pt["date"] for pt in res["series"]]
+    assert len(dates) == len(set(dates))
+
+    mc = _simulate_monte_carlo(
+        initial_capital=10000.0,
+        monthly_contribution=500.0,
+        contribution_growth_pct=0.0,
+        horizon_years=10,
+        gross_return_pct=7.0,
+        vol_ann_pct=15.0,
+        ter_pct=0.2,
+        annual_bollo_pct=0.2,
+        broker_fee_monthly=0.0,
+        inflation_pct=2.0,
+        monthly_expenses_today=2000.0,
+        swr_pct=4.0,
+        n_sims=200,
+    )
+    assert "implied_swr_pct" in mc["decumulation"]
+    assert "fire_reached_at_p50" in mc["decumulation"]
