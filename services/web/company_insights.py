@@ -676,48 +676,88 @@ def get_performance_attribution(sym: str, lang: str = "it") -> Dict[str, Any]:
         }
     }
 
-    # If curated profile exists, use it; otherwise generate dynamic institutional synthesis
-    if sym in CURATED_ATTRIBUTION:
-        cur = CURATED_ATTRIBUTION[sym]
+    # Always compute performance explanation dynamically from real live prices + SEC EDGAR filings.
+    # Curated entries supply qualitative business descriptors only (never stale hardcoded % YTD / profit claims).
+    cur = CURATED_ATTRIBUTION.get(sym)
+    top_seg = segments[0]["name"] if segments else "Core Business Operations"
+    top_share = segments[0]["share_pct"] if segments else 60.0
+    is_pos = (perf_ytd >= 0)
+
+    # Pull real SEC EDGAR TTM ratios & metrics when available
+    ttm_rev = None
+    ttm_ni = None
+    gm_pct = None
+    om_pct = None
+    try:
+        from services.web.fundamentals import read_fund
+        fd = read_fund(sym) or {}
+        f_ttm = fd.get("ttm") or {}
+        f_rat = fd.get("ratios") or {}
+        ttm_rev = f_ttm.get("revenue")
+        ttm_ni = f_ttm.get("net_income")
+        gm_pct = f_rat.get("gross_margin_pct")
+        om_pct = f_rat.get("op_margin_pct")
+    except Exception:
+        pass
+
+    def _fmt_bn(val):
+        try:
+            v = float(val)
+        except Exception:
+            return None
+        if abs(v) >= 1e9:
+            return f"${v / 1e9:.1f}B"
+        if abs(v) >= 1e6:
+            return f"${v / 1e6:.0f}M"
+        return f"${v:,.0f}"
+
+    rev_str = _fmt_bn(ttm_rev) if ttm_rev else None
+    ni_str = _fmt_bn(ttm_ni) if ttm_ni else None
+
+    if cur:
         primary_driver = cur["primary_driver"]
-        eps_g = cur["eps_growth"]
-        mult_exp = cur["multiple_expansion"]
-        margin_trend = cur["margin_trend"]
         pricing_power = cur["pricing_power"]
         macro_sens = cur["macro_sensitivity"]
-        explanation = cur["explanation_it"]
     else:
-        # Dynamic synthesis based on sector, performance, and segments
-        top_seg = segments[0]["name"] if segments else "Core Business Operations"
-        top_share = segments[0]["share_pct"] if segments else 60.0
-        
-        is_pos = (perf_ytd >= 0)
-        eps_g = 60.0 if is_pos else 40.0
-        mult_exp = 40.0 if is_pos else 60.0
-        primary_driver = f"{top_seg} ({top_share}% dei ricavi)"
-        margin_trend = "Stabile con leva operativa positiva" if is_pos else "Sotto pressione per inflazione dei costi"
-        pricing_power = "Solido grazie a posizionamento competitivo consolidato" if is_pos else "Moderato con sensibilità ai prezzi"
-        macro_sens = "Moderata correlazione con il ciclo economico e i tassi di sconto"
-        
-        # Sector-specific macro narrative
-        if sector in ("Financials", "Banks", "Financial Services") or "Bank" in industry or "Financial" in sector:
-            sector_ctx = f"Nel contesto macroeconomico odierno di normalizzazione della curva dei tassi e tagli della Fed, la qualità del portafoglio crediti e la tenuta dei margini offrono un solido cuscinetto rispetto al benchmark di settore {sector}."
-        elif sector in ("Energy", "Oil & Gas"):
-            sector_ctx = f"Nel contesto macroeconomico odierno, la disciplina nell'allocazione del capitale e i solidi flussi di cassa operativi garantiscono protezione rispetto al benchmark di settore {sector}."
-        elif sector in ("Healthcare", "Pharmaceuticals", "Biotechnology") or "Health" in sector:
-            sector_ctx = f"Nel contesto macroeconomico odierno di fine ciclo, la natura anelastica della domanda sanitaria garantisce resilienza anticiclica rispetto al benchmark di settore {sector}."
-        elif sector in ("Utilities", "Clean Energy"):
-            sector_ctx = f"Nel contesto macroeconomico odierno di tassi in discesa, la visibilità dei flussi di cassa regolati e i dividendi elevati offrono un profilo difensivo rispetto al benchmark di settore {sector}."
-        elif sector in ("Consumer Defensive", "Consumer Staples"):
-            sector_ctx = f"Nel contesto macroeconomico odierno di decelerazione della crescita, la domanda anelastica di beni di prima necessità assicura stabilità di cassa rispetto al benchmark di settore {sector}."
-        else:
-            sector_ctx = f"Nel contesto macroeconomico odierno di pivot della Federal Reserve, la struttura finanziaria della società offre una risposta resiliente rispetto al benchmark di settore {sector}."
+        primary_driver = f"{top_seg} ({top_share}% of revenue)" if str(lang or "en").lower().startswith("en") else f"{top_seg} ({top_share}% dei ricavi)"
+        pricing_power = "Established competitive positioning" if is_pos else "Moderate price sensitivity"
+        macro_sens = "Moderate sensitivity to economic cycle and discount rates"
 
+    eps_g = 60.0 if is_pos else 40.0
+    mult_exp = 40.0 if is_pos else 60.0
+    if gm_pct is not None and om_pct is not None:
+        margin_trend = (
+            f"Gross margin {float(gm_pct):.1f}%, Operating margin {float(om_pct):.1f}% (SEC EDGAR TTM)"
+        )
+    elif om_pct is not None:
+        margin_trend = f"Operating margin {float(om_pct):.1f}% (SEC EDGAR TTM)"
+    else:
+        margin_trend = "Positive operating leverage" if is_pos else "Margin / valuation pressure"
+
+    is_it = str(lang or "it").lower().startswith("it")
+    fin_clause_en = ""
+    fin_clause_it = ""
+    if rev_str and ni_str:
+        fin_clause_en = f" Latest SEC EDGAR TTM filings show {rev_str} in revenue and {ni_str} in net income"
+        if gm_pct is not None and om_pct is not None:
+            fin_clause_en += f" ({float(gm_pct):.1f}% gross margin, {float(om_pct):.1f}% operating margin)."
+        else:
+            fin_clause_en += "."
+        fin_clause_it = f" I dati SEC EDGAR TTM mostrano ricavi pari a {rev_str} e utile netto di {ni_str}"
+        if gm_pct is not None and om_pct is not None:
+            fin_clause_it += f" (margine lordo {float(gm_pct):.1f}%, margine operativo {float(om_pct):.1f}%)."
+        else:
+            fin_clause_it += "."
+
+    if is_it:
         explanation = (
-            f"L'andamento di {company_name} ({sym}) evidenzia una performance a 1 Mese del {perf_1m:+.1f}% e YTD del {perf_ytd:+.1f}%. "
-            f"Il fulcro operativo è rappresentato dalla linea di business '{top_seg}', che incide per il {top_share}% del fatturato globale. "
-            f"{'La solida dinamica degli ordini e la tenuta dei margini operativi supportano la valutazione corrente, con una revisione favorevole degli utili per azione.' if is_pos else 'Il titolo riflette la fisiologica rotazione di portafoglio tipica della transizione di fine ciclo, dove gli investitori privilegiano titoli con maggiore visibilità di cassa.'} "
-            f"{sector_ctx}"
+            f"L'andamento di {company_name} ({sym}) mostra una performance di {perf_1m:+.1f}% a 1 mese e {perf_ytd:+.1f}% YTD "
+            f"(1 anno: {perf_1y:+.1f}%). Il segmento principale è '{top_seg}' ({top_share}% del fatturato).{fin_clause_it}"
+        )
+    else:
+        explanation = (
+            f"{company_name} ({sym}) has returned {perf_1m:+.1f}% over 1 month and {perf_ytd:+.1f}% YTD "
+            f"(1Y: {perf_1y:+.1f}%). Its primary segment is '{top_seg}' ({top_share}% of revenue).{fin_clause_en}"
         )
 
     # Format components list with enriched metadata
@@ -764,7 +804,8 @@ def get_performance_attribution(sym: str, lang: str = "it") -> Dict[str, Any]:
             margin_trend = tr[1] or margin_trend
             pricing_power = tr[2] or pricing_power
             macro_sens = tr[3] or macro_sens
-            explanation = translate_text(explanation, lang)
+            if lang not in ("it", "en"):
+                explanation = translate_text(explanation, lang)
             for c in enriched_components:
                 ct = translate_texts([c.get("role", ""), c.get("margin_level", "")], lang)
                 c["role"] = ct[0] or c.get("role", "")
