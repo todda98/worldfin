@@ -4696,26 +4696,68 @@ window.switchDashStrategy = function(portId){
 window.openMomentumChartModal = function(url, sym, roe, pnl) {
   var m = document.getElementById('modal-momentum-chart');
   var img = document.getElementById('modal-chart-img');
-  var fb = document.getElementById('modal-chart-fallback');
-  var openBtn = document.getElementById('modal-chart-open-btn');
+  var liveEl = document.getElementById('modal-chart-live');
   var tit = document.getElementById('modal-chart-title');
   if (!m || !img) return;
-  if (tit) tit.innerHTML = 'Trade: <b style="color:var(--accent);">' + String(sym || '') + '</b> (ROE: ' + String(roe || '') + ' | PnL: ' + String(pnl || '') + ')';
-  if (openBtn) openBtn.onclick = function(){ m.style.display = 'none'; if (typeof openInstrument === 'function') openInstrument(sym); };
-  if (fb) fb.style.display = 'none';
-  img.style.display = 'none';
-  img.onerror = function() {
+  sym = String(sym || '').toUpperCase().trim();
+  if (tit) tit.innerHTML = 'Trade: <b style="color:var(--accent);">' + sym + '</b> (ROE: ' + String(roe || '') + ' | PnL: ' + String(pnl || '') + ')';
+
+  function _destroyLive() {
+    if (window._modalTradeApex) {
+      try { window._modalTradeApex.destroy(); } catch(e){}
+      window._modalTradeApex = null;
+    }
+    if (liveEl) { liveEl.innerHTML = ''; liveEl.style.display = 'none'; }
+  }
+
+  function _renderLiveFallback() {
     img.style.display = 'none';
-    if (fb) fb.style.display = 'flex';
-  };
+    if (!liveEl || !sym) return;
+    liveEl.style.display = 'block';
+    liveEl.innerHTML = '<div style="padding:40px;text-align:center;color:var(--text-3);font-size:12.5px;">Loading chart for <b>' + sym + '</b>...</div>';
+    fetch('/tick/' + encodeURIComponent(sym) + '/ohlcv?limit=180')
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        var rows = (d && d.rows) ? d.rows : [];
+        if (!rows.length || typeof ApexCharts === 'undefined') {
+          liveEl.innerHTML = '<div style="padding:36px;text-align:center;color:var(--text-3);font-size:12.5px;">No historical price bars available for ' + sym + '.</div>';
+          return;
+        }
+        var dates = rows.map(function(x){ return String(x.date || '').slice(0, 10); });
+        var closes = rows.map(function(x){ return Number(x.close); });
+        var isUp = closes[closes.length - 1] >= closes[0];
+        var col = isUp ? '#10b981' : '#fb7185';
+        liveEl.innerHTML = '';
+        window._modalTradeApex = new ApexCharts(liveEl, {
+          chart: { type: 'area', height: 360, background: 'transparent', toolbar: { show: false }, animations: { enabled: false } },
+          series: [{ name: sym + ' Close', data: closes }],
+          colors: [col],
+          stroke: { curve: 'straight', width: 2 },
+          fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.28, opacityTo: 0.02, stops: [0, 100] } },
+          dataLabels: { enabled: false },
+          grid: { borderColor: 'rgba(148,163,184,0.12)', strokeDashArray: 3, xaxis: { lines: { show: false } } },
+          xaxis: { type: 'category', categories: dates, tickAmount: 8, labels: { style: { colors: '#94a3b8', fontSize: '11px' }, rotate: 0, hideOverlappingLabels: true, formatter: function(v){ return v ? String(v).slice(5) : ''; } }, axisBorder: { show: false }, axisTicks: { show: false } },
+          yaxis: { labels: { style: { colors: '#94a3b8', fontSize: '11px' }, formatter: function(v){ return '$' + Number(v).toFixed(2); } } },
+          tooltip: { theme: 'dark', y: { formatter: function(v){ return '$' + Number(v).toFixed(2); } } }
+        });
+        window._modalTradeApex.render();
+      })
+      .catch(function(){
+        liveEl.innerHTML = '<div style="padding:36px;text-align:center;color:var(--text-3);font-size:12.5px;">Unable to load chart for ' + sym + '.</div>';
+      });
+  }
+
+  _destroyLive();
+  img.style.display = 'none';
+  img.onerror = _renderLiveFallback;
   img.onload = function() {
-    if (fb) fb.style.display = 'none';
+    _destroyLive();
     img.style.display = 'block';
   };
   if (url) {
     img.src = url;
   } else {
-    if (fb) fb.style.display = 'flex';
+    _renderLiveFallback();
   }
   m.style.display = 'flex';
 };
@@ -15454,12 +15496,9 @@ window.closePrivacyModal = function(){
       </div>
       <button class="btn sm ghost" onclick="document.getElementById('modal-momentum-chart').style.display='none';" style="font-size:18px; color:var(--text-2); cursor:pointer;">&times;</button>
     </div>
-    <div style="padding:16px; display:flex; flex-direction:column; justify-content:center; align-items:center; overflow:auto; background:#0b0f19; min-height:200px;">
-      <img id="modal-chart-img" src="" alt="Trade chart" style="max-width:100%; max-height:72vh; border-radius:8px; border:1px solid rgba(255,255,255,0.1); display:none;" />
-      <div id="modal-chart-fallback" style="display:none; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:28px 20px; text-align:center; color:var(--text-3);">
-        <div style="font-size:13px; color:var(--text-2); font-weight:600;">Chart snapshot not available for this historical trade.</div>
-        <button type="button" class="btn primary sm" id="modal-chart-open-btn">Open Live Instrument Chart &rarr;</button>
-      </div>
+    <div style="padding:16px; display:flex; flex-direction:column; justify-content:center; align-items:stretch; overflow:auto; background:#0b0f19; min-height:260px;">
+      <img id="modal-chart-img" src="" alt="Trade chart" style="max-width:100%; max-height:72vh; margin:0 auto; border-radius:8px; border:1px solid rgba(255,255,255,0.1); display:none;" />
+      <div id="modal-chart-live" style="display:none; width:100%; min-height:360px;"></div>
     </div>
   </div>
 </div>
