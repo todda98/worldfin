@@ -799,19 +799,24 @@ def get_performance_attribution(sym: str, lang: str = "it") -> Dict[str, Any]:
                 boosts_it.append(f"valutazione contenuta (P/E ~{pe_now:.1f}x)")
     except Exception:
         pass
+    # Only flag 10Y Treasury yield as a stock-specific drag when BOTH high multiple (P/E >= 30)
+    # and high rate/market sensitivity (sector Tech/Comm/Cons. Disc. or beta >= 1.25) apply.
     try:
-        import os as _os
-        import pandas as _pd
-        from services.lake_db import LAKE as _LD
-        p_dgs = _os.path.join(_LD, "fred_DGS10.parquet")
-        if _os.path.exists(p_dgs):
-            df10 = _pd.read_parquet(p_dgs)
-            c10 = [c for c in df10.columns if c.lower() != "date"]
-            if c10:
-                y10 = float(_pd.to_numeric(df10[c10[0]], errors="coerce").dropna().iloc[-1])
-                if y10 >= 4.5:
-                    drags_en.append(f"elevated 10Y Treasury yield ({y10:.2f}%) pressuring growth multiples")
-                    drags_it.append(f"rendimento Treasury 10Y elevato ({y10:.2f}%) che frena i multipli growth")
+        pe_flag = (eps_val and float(eps_val) > 0 and p_curr and float(p_curr) > 0 and (float(p_curr) / float(eps_val)) >= 30)
+        rate_sensitive_sector = sector in ("Technology", "Communication Services", "Consumer Cyclical")
+        if pe_flag and rate_sensitive_sector:
+            import os as _os
+            import pandas as _pd
+            from services.lake_db import LAKE as _LD
+            p_dgs = _os.path.join(_LD, "fred_DGS10.parquet")
+            if _os.path.exists(p_dgs):
+                df10 = _pd.read_parquet(p_dgs)
+                c10 = [c for c in df10.columns if c.lower() != "date"]
+                if c10:
+                    y10 = float(_pd.to_numeric(df10[c10[0]], errors="coerce").dropna().iloc[-1])
+                    if y10 >= 4.5:
+                        drags_en.append(f"rate sensitivity on high P/E (10Y yield {y10:.2f}%)")
+                        drags_it.append(f"sensibilità ai tassi dato il P/E elevato (10Y {y10:.2f}%)")
     except Exception:
         pass
 
