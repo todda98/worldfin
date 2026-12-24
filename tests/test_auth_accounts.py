@@ -17,6 +17,16 @@ def test_welcome_page_served():
     assert "Create Account" in r.text
     assert "Continue as Guest" in r.text
 
+    # Root redirects unauthenticated non-guest visitors to /welcome
+    r_root = client.get("/", follow_redirects=False)
+    assert r_root.status_code == 302
+    assert r_root.headers.get("location") == "/welcome"
+
+    # Guest bypass opens terminal and sets wf_guest cookie
+    r_guest = client.get("/?guest=1", follow_redirects=False)
+    assert r_guest.status_code == 200
+    assert r_guest.cookies.get("wf_guest") == "1"
+
 
 def test_user_register_login_and_status(monkeypatch):
     from fastapi.testclient import TestClient
