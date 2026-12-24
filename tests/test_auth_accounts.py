@@ -16,7 +16,7 @@ def test_welcome_page_served():
     assert r.status_code == 200
     assert "Create Free Account" in r.text
     assert "/auth?tab=register" in r.text
-    assert "Continue as Guest" in r.text
+    assert "Continue as Guest" not in r.text
 
     # Dedicated /auth page
     r_auth = client.get("/auth")
@@ -24,15 +24,14 @@ def test_welcome_page_served():
     assert "Create Account" in r_auth.text
     assert "Sign In" in r_auth.text
 
-    # Root redirects unauthenticated non-guest visitors to /welcome
+    # Root and ?guest=1 both redirect unauthenticated visitors to /welcome
     r_root = client.get("/", follow_redirects=False)
     assert r_root.status_code == 302
     assert r_root.headers.get("location") == "/welcome"
 
-    # Guest bypass opens terminal and sets wf_guest cookie
     r_guest = client.get("/?guest=1", follow_redirects=False)
-    assert r_guest.status_code == 200
-    assert r_guest.cookies.get("wf_guest") == "1"
+    assert r_guest.status_code == 302
+    assert r_guest.headers.get("location") == "/welcome"
 
 
 def test_user_register_login_and_status(monkeypatch):
@@ -43,6 +42,8 @@ def test_user_register_login_and_status(monkeypatch):
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         db_path = os.path.join(tmp, "test_access.db")
         monkeypatch.setattr(aw, "_DB_PATH", db_path)
+        notified = []
+        monkeypatch.setattr(aw, "dispatch_new_user_notification", lambda *args: notified.append(args))
         aw._FAILED_REDEEMS.clear()
         aw.init_auth_db()
 
@@ -58,6 +59,8 @@ def test_user_register_login_and_status(monkeypatch):
         assert r_reg.json()["ok"] is True
         assert r_reg.json()["is_admin"] is False
         assert "wf_session" in r_reg.cookies
+        assert len(notified) == 1
+        assert notified[0][0] == "new@example.com"
 
         # Duplicate email rejected
         r_dup = client.post("/api/auth/register", json={"email": "new@example.com", "password": "StrongPassword123!"})

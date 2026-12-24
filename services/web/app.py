@@ -1554,33 +1554,26 @@ def auth_page():
 @app.get("/", response_class=HTMLResponse)
 def dashboard(request: Request):
     from fastapi.responses import RedirectResponse
-    guest_param = request.query_params.get("guest") == "1"
-    guest_cookie = request.cookies.get("wf_guest") == "1"
     has_session = False
     try:
         from services.web.auth_waitlist import _verify_session
         has_session = bool(_verify_session(request.cookies.get("wf_session")))
     except Exception:
         has_session = False
-    if not has_session and not guest_cookie and not guest_param:
+    if not has_session:
         return RedirectResponse(url="/welcome", status_code=302)
 
-    resp = None
     spa_path = _find_spa_html()
     if spa_path and os.path.exists(spa_path):
         try:
             with open(spa_path, encoding="utf-8") as _f:
-                resp = HTMLResponse(_f.read(), headers={"Cache-Control": "no-store, max-age=0"})
+                return HTMLResponse(_f.read(), headers={"Cache-Control": "no-store, max-age=0"})
         except Exception as err:
             import logging
             logging.error(f"[web] Failed to read SPA HTML from {spa_path}: {err}")
     else:
         import logging
         logging.error(f"[web] SPA HTML not found in frontend directory: {os.path.join(_REPO_ROOT, 'frontend')}")
-    if resp is not None:
-        if guest_param and not has_session:
-            resp.set_cookie("wf_guest", "1", max_age=7 * 86400, samesite="lax", path="/")
-        return resp
     now = dt.datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")
     sy = _syms()
     tape = " &nbsp; ".join(sy[:18]) or ""

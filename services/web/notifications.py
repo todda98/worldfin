@@ -217,3 +217,24 @@ def dispatch_waitlist_notification(user_email: str, investor_type: str, ip: str,
 
     t = threading.Thread(target=_worker, daemon=True)
     t.start()
+
+
+def dispatch_new_user_notification(user_email: str, display_name: str, ip: str, total_users: int):
+    """Notify the admin via Email (and optional Telegram) when a new user creates an account."""
+    def _worker():
+        _send_email_sync(
+            user_email=user_email,
+            investor_type=f"Nuovo Account ({display_name})",
+            ip=ip,
+            position=total_users,
+            notes="Registrazione completata dalla pagina /auth",
+        )
+        _send_telegram_sync(
+            user_email=user_email,
+            investor_type=f"Nuovo Account ({display_name})",
+            ip=ip,
+            position=total_users,
+        )
+
+    t = threading.Thread(target=_worker, daemon=True)
+    t.start()

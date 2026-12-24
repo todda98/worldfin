@@ -23,7 +23,12 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Header, HTTPException, Query, Request, Response
 from pydantic import BaseModel
 
-from services.web.notifications import dispatch_waitlist_notification, load_config, CONFIG_FILE
+from services.web.notifications import (
+    dispatch_waitlist_notification,
+    dispatch_new_user_notification,
+    load_config,
+    CONFIG_FILE,
+)
 
 logger = logging.getLogger("worldfin.auth")
 
@@ -451,7 +456,12 @@ def auth_register(req: RegisterRequest, response: Response, request: Request):
         )
         user_id = cur.lastrowid
         token = _issue_session(conn, f"user:{user_id}", 0, display_name, request, response)
+        total_users = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
         conn.commit()
+    try:
+        dispatch_new_user_notification(email, display_name, client_ip, total_users)
+    except Exception as ex:
+        logger.error(f"[AUTH] Errore dispatch notifica nuovo account: {ex}")
     return {
         "ok": True,
         "token": token,

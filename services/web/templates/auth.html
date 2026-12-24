@@ -215,7 +215,6 @@
 
     <div class="below">
       <a href="/welcome" data-t="back">&larr; Back to Overview</a>
-      <a href="/?guest=1" data-t="guest">Continue as Guest &rarr;</a>
     </div>
   </main>
 
@@ -231,7 +230,7 @@
       lbl_pass_log:'Password', lbl_key:'Access / Pro Key',
       btn_reg:'Create Free Account', btn_log:'Sign In', btn_key:'Unlock Terminal',
       note:'Passwords are hashed with PBKDF2-HMAC-SHA256 (210k rounds) and stored locally in SQLite WAL.',
-      back:'\u2190 Back to Overview', guest:'Continue as Guest \u2192'
+      back:'\u2190 Back to Overview'
     },
     it: {
       h1:'Accedi al tuo workspace WorldFin',
@@ -241,7 +240,7 @@
       lbl_pass_log:'Password', lbl_key:'Chiave di Accesso / Pro',
       btn_reg:'Crea Account Gratuito', btn_log:'Accedi', btn_key:'Sblocca Terminale',
       note:'Password cifrate con PBKDF2-HMAC-SHA256 (210k iterazioni) e salvate localmente in SQLite WAL.',
-      back:'\u2190 Torna alla presentazione', guest:'Continua come Ospite \u2192'
+      back:'\u2190 Torna alla presentazione'
     }
   };
   var lang = (localStorage.getItem('wf_lang') || 'en').indexOf('it') === 0 ? 'it' : 'en';
