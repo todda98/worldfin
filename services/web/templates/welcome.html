@@ -118,8 +118,8 @@
 
   /* Hero */
   .hero{
-    padding:42px 0 36px;
-    display:grid; grid-template-columns:1.15fr 0.85fr; gap:44px; align-items:center;
+    padding:48px 0 38px;
+    display:grid; grid-template-columns:minmax(0, 1.12fr) minmax(340px, 430px); gap:48px; align-items:center;
   }
   .eyebrow{
     display:inline-flex; align-items:center; gap:7px; padding:5px 12px; border-radius:999px;
@@ -128,24 +128,24 @@
   }
   .dot{ width:6px; height:6px; border-radius:50%; background:currentColor; box-shadow:0 0 8px currentColor; }
   h1{
-    font-size:clamp(32px,4.2vw,49px); font-weight:800; letter-spacing:-.04em; line-height:1.06;
+    font-size:clamp(30px,3.8vw,46px); font-weight:800; letter-spacing:-.038em; line-height:1.08;
     margin-bottom:16px;
   }
   h1 .grad{
     background:linear-gradient(120deg, var(--accent), var(--accent-2));
     -webkit-background-clip:text; background-clip:text; color:transparent;
   }
-  .lead{ font-size:15.5px; color:var(--text-3); line-height:1.62; max-width:540px; margin-bottom:24px; }
+  .lead{ font-size:15px; color:var(--text-3); line-height:1.6; max-width:540px; margin-bottom:24px; }
 
   .stat-strip{
-    display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:24px;
+    display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; max-width:520px; margin-bottom:24px;
   }
   .stat-pill{
-    padding:12px 13px; border-radius:14px; background:var(--surface); border:1px solid var(--border);
-    box-shadow:var(--shadow-sm);
+    min-width:0; padding:12px 15px; border-radius:14px; background:var(--surface); border:1px solid var(--border);
+    box-shadow:var(--shadow-sm); display:flex; align-items:center; justify-content:space-between; gap:10px;
   }
-  .stat-pill .v{ font-family:var(--mono); font-size:15px; font-weight:700; color:var(--text); }
-  .stat-pill .k{ font-size:11px; color:var(--text-3); margin-top:2px; font-weight:500; }
+  .stat-pill .v{ font-family:var(--mono); font-size:13.5px; font-weight:700; color:var(--accent); white-space:nowrap; }
+  .stat-pill .k{ font-size:12px; color:var(--text-2); font-weight:500; text-align:right; line-height:1.25; }
 
   .hero-links{ display:flex; align-items:center; gap:18px; flex-wrap:wrap; }
   .guest-btn{
@@ -173,8 +173,9 @@
     margin-bottom:20px;
   }
   .tab{
-    border:none; background:none; color:var(--text-3); font-size:12.5px; font-weight:650;
-    padding:9px 8px; border-radius:8px; cursor:pointer; font-family:var(--font); transition:.15s;
+    border:none; background:none; color:var(--text-3); font-size:12px; font-weight:650;
+    padding:9px 6px; border-radius:8px; cursor:pointer; font-family:var(--font); transition:.15s;
+    white-space:nowrap;
   }
   .tab.active{
     background:var(--surface); color:var(--text);
@@ -428,12 +429,15 @@
     border-top:1px solid var(--border);
   }
 
-  @media(max-width:960px){
+  @media(max-width:1040px){
     .hero{ grid-template-columns:1fr; gap:28px; padding-top:26px; }
+    .stat-strip{ max-width:none; }
     .top-nav{ display:none; }
-    .stat-strip{ grid-template-columns:repeat(2,1fr); }
     .m-grid-4{ grid-template-columns:repeat(2,1fr); }
     .m-grid-2, .m-grid-3, .info-grid, .tier-grid{ grid-template-columns:1fr; }
+  }
+  @media(max-width:560px){
+    .stat-strip{ grid-template-columns:1fr; }
   }
 </style>
 </head>
@@ -552,7 +556,7 @@
       <div class="window" id="carousel-win" onmouseenter="pauseAuto(true)" onmouseleave="pauseAuto(false)">
         <div class="win-bar">
           <div class="win-dots"><i></i><i></i><i></i></div>
-          <div class="win-url" id="win-url">worldfin.local / dashboard</div>
+          <div class="win-url" id="win-url">worldfin.space / dashboard</div>
           <div class="win-nav">
             <button class="arrow-btn" onclick="prevSlide()" aria-label="Previous slide">&larr;</button>
             <button class="arrow-btn" onclick="nextSlide()" aria-label="Next slide">&rarr;</button>
@@ -829,12 +833,12 @@
 
   /* Sliding Showcase */
   var SLIDE_URLS = [
-    'worldfin.local / dashboard',
-    'worldfin.local / nvda / seasonality',
-    'worldfin.local / nvda / obos',
-    'worldfin.local / nvda / fundamentals',
-    'worldfin.local / macro-cycles',
-    'worldfin.local / fire-etf-planner'
+    'worldfin.space / dashboard',
+    'worldfin.space / nvda / seasonality',
+    'worldfin.space / nvda / obos',
+    'worldfin.space / nvda / fundamentals',
+    'worldfin.space / macro-cycles',
+    'worldfin.space / fire-etf-planner'
   ];
   var TOTAL_SLIDES = 6;
   var curSlide = 0;
