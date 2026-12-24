@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WorldFin — Sign In or Create Account</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --font:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    --mono:"JetBrains Mono","SF Mono",ui-monospace,Menlo,monospace;
+    --bg:#050811;
+    --surface:rgba(13,19,34,.94);
+    --surface-2:rgba(20,28,48,.96);
+    --border:rgba(148,163,184,.16);
+    --border-hi:rgba(148,163,184,.3);
+    --text:#f8fafc;
+    --text-2:#cbd5e1;
+    --text-3:#94a3b8;
+    --text-4:#64748b;
+    --accent:#38bdf8;
+    --accent-s:rgba(56,189,248,.14);
+    --pos:#10b981;
+    --pos-s:rgba(16,185,129,.14);
+    --neg:#fb7185;
+    --neg-s:rgba(251,113,133,.14);
+    --shadow:0 32px 72px -20px rgba(0,0,0,.9), 0 8px 24px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.12);
+  }
+  [data-theme="light"]{
+    --bg:#eaeef5;
+    --surface:#ffffff;
+    --surface-2:#f4f6fa;
+    --border:rgba(15,23,42,.09);
+    --border-hi:rgba(15,23,42,.18);
+    --text:#0b1220;
+    --text-2:#334155;
+    --text-3:#5b667a;
+    --text-4:#8490a3;
+    --accent:#1d4ed8;
+    --accent-s:rgba(29,78,216,.1);
+    --pos:#047857;
+    --pos-s:rgba(4,120,87,.1);
+    --neg:#be123c;
+    --neg-s:rgba(190,18,60,.1);
+    --shadow:0 24px 60px -18px rgba(15,23,42,.16), 0 6px 18px rgba(15,23,42,.06);
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  body{
+    font-family:var(--font);
+    background-color:var(--bg);
+    background-image:
+      radial-gradient(ellipse 72% 48% at 20% 0%, rgba(56,189,248,.22), transparent 56%),
+      radial-gradient(ellipse 65% 44% at 85% 6%, rgba(129,140,248,.2), transparent 54%),
+      radial-gradient(rgba(148,163,184,.08) 1px, transparent 1px);
+    background-size:100% 780px, 100% 780px, 28px 28px;
+    background-repeat:no-repeat, no-repeat, repeat;
+    color:var(--text);
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    -webkit-font-smoothing:antialiased;
+  }
+  .top{
+    width:100%; max-width:960px; margin:0 auto; padding:20px 24px;
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+  }
+  .brand{ display:flex; align-items:center; gap:10px; text-decoration:none; color:var(--text); }
+  .logo-mark{
+    width:34px; height:34px; border-radius:10px;
+    background:linear-gradient(135deg,#38bdf8,#6366f1);
+    display:grid; place-items:center; font-weight:800; font-size:14px; color:#fff;
+    box-shadow:0 8px 24px -6px rgba(56,189,248,.6), inset 0 1px 0 rgba(255,255,255,.35);
+  }
+  .brand-name{ font-size:15.5px; font-weight:750; letter-spacing:-.02em; }
+  .brand-name span{ color:var(--text-3); font-weight:500; }
+  .top-actions{ display:flex; align-items:center; gap:8px; }
+  .chip-btn{
+    padding:6px 12px; border-radius:999px; font-size:12px; font-weight:600;
+    background:var(--surface); border:1px solid var(--border); color:var(--text-2);
+    cursor:pointer; font-family:var(--font); transition:.15s; text-decoration:none;
+  }
+  .chip-btn:hover{ border-color:var(--accent); color:var(--text); }
+
+  .center{
+    flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:16px 20px 48px;
+  }
+  .head{ text-align:center; margin-bottom:22px; max-width:440px; }
+  .head h1{ font-size:28px; font-weight:800; letter-spacing:-.035em; margin-bottom:8px; }
+  .head p{ font-size:14px; color:var(--text-3); line-height:1.5; }
+
+  .auth-card{
+    width:100%; max-width:430px;
+    background:var(--surface);
+    background-image:linear-gradient(160deg, rgba(255,255,255,.05), transparent 42%);
+    border:1px solid var(--border-hi); border-radius:22px; box-shadow:var(--shadow);
+    padding:28px;
+  }
+  [data-theme="light"] .auth-card{ background-image:none; }
+  .tabs{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:5px; padding:5px;
+    border-radius:12px; background:var(--surface-2); border:1px solid var(--border);
+    margin-bottom:22px;
+  }
+  .tab{
+    border:none; background:none; color:var(--text-3); font-size:12px; font-weight:650;
+    padding:9px 6px; border-radius:8px; cursor:pointer; font-family:var(--font);
+    transition:.15s; white-space:nowrap;
+  }
+  .tab.active{
+    background:var(--surface); color:var(--text);
+    box-shadow:0 2px 8px rgba(0,0,0,.22), inset 0 0 0 1px var(--border-hi);
+  }
+  .panel{ display:none; flex-direction:column; gap:14px; }
+  .panel.active{ display:flex; }
+  .field{ display:flex; flex-direction:column; gap:6px; }
+  label{ font-size:11.5px; font-weight:650; color:var(--text-2); letter-spacing:.02em; }
+  input{
+    width:100%; padding:11px 13px; border-radius:11px; font-size:13.5px;
+    background:var(--surface-2); border:1px solid var(--border); color:var(--text);
+    font-family:var(--font); outline:none; transition:border-color .15s, box-shadow .15s;
+  }
+  input:focus{ border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-s); }
+  .submit{
+    width:100%; margin-top:4px; padding:12px 16px; border-radius:11px; border:none;
+    background:linear-gradient(135deg,#38bdf8,#6366f1); color:#fff;
+    font-size:13.5px; font-weight:700; cursor:pointer; font-family:var(--font);
+    box-shadow:0 10px 26px -8px rgba(56,189,248,.6), inset 0 1px 0 rgba(255,255,255,.32);
+    transition:transform .12s ease, opacity .15s;
+  }
+  .submit:hover{ transform:translateY(-1px); }
+  .submit:disabled{ opacity:.6; cursor:not-allowed; }
+  .msg{ display:none; padding:10px 12px; border-radius:10px; font-size:12.5px; line-height:1.4; margin-bottom:12px; }
+  .msg.err{ display:block; background:var(--neg-s); color:var(--neg); border:1px solid rgba(251,113,133,.32); }
+  .msg.ok{ display:block; background:var(--pos-s); color:var(--pos); border:1px solid rgba(16,185,129,.32); }
+  .note{ font-size:11.5px; color:var(--text-4); text-align:center; line-height:1.5; margin-top:16px; }
+  .below{
+    margin-top:18px; display:flex; gap:18px; align-items:center; font-size:12.5px;
+  }
+  .below a{ color:var(--text-3); text-decoration:none; font-weight:600; transition:.15s; }
+  .below a:hover{ color:var(--accent); }
+  .foot{
+    text-align:center; padding:18px 20px; font-size:11.5px; color:var(--text-4);
+    border-top:1px solid var(--border);
+  }
+</style>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/welcome">
+      <div class="logo-mark">W</div>
+      <div class="brand-name">WorldFin <span>/ Terminal</span></div>
+    </a>
+    <div class="top-actions">
+      <button class="chip-btn" id="btn-lang" onclick="toggleLang()">IT</button>
+      <button class="chip-btn" onclick="toggleTheme()">Dark / Light</button>
+    </div>
+  </header>
+
+  <main class="center">
+    <div class="head">
+      <h1 data-t="h1">Access your WorldFin workspace</h1>
+      <p data-t="sub">Free local-first account with PBKDF2 security and zero trackers. Takes less than 20 seconds.</p>
+    </div>
+
+    <div class="auth-card">
+      <div class="tabs">
+        <button class="tab active" data-tab="register" onclick="switchTab('register')" data-t="tab_reg">Create Account</button>
+        <button class="tab" data-tab="login" onclick="switchTab('login')" data-t="tab_log">Sign In</button>
+        <button class="tab" data-tab="key" onclick="switchTab('key')" data-t="tab_key">Pro Key</button>
+      </div>
+
+      <div id="auth-msg" class="msg"></div>
+
+      <form class="panel active" id="panel-register" onsubmit="handleRegister(event)">
+        <div class="field">
+          <label for="reg-name" data-t="lbl_name">Display Name</label>
+          <input id="reg-name" type="text" placeholder="Alex" autocomplete="name" />
+        </div>
+        <div class="field">
+          <label for="reg-email" data-t="lbl_email">Email</label>
+          <input id="reg-email" type="email" required placeholder="you@example.com" autocomplete="email" />
+        </div>
+        <div class="field">
+          <label for="reg-pass" data-t="lbl_pass">Password (min 8 chars)</label>
+          <input id="reg-pass" type="password" required minlength="8" placeholder="••••••••" autocomplete="new-password" />
+        </div>
+        <button class="submit" type="submit" id="btn-reg" data-t="btn_reg">Create Free Account</button>
+      </form>
+
+      <form class="panel" id="panel-login" onsubmit="handleLogin(event)">
+        <div class="field">
+          <label for="log-email" data-t="lbl_email">Email</label>
+          <input id="log-email" type="email" required placeholder="you@example.com" autocomplete="email" />
+        </div>
+        <div class="field">
+          <label for="log-pass" data-t="lbl_pass_log">Password</label>
+          <input id="log-pass" type="password" required placeholder="••••••••" autocomplete="current-password" />
+        </div>
+        <button class="submit" type="submit" id="btn-log" data-t="btn_log">Sign In</button>
+      </form>
+
+      <form class="panel" id="panel-key" onsubmit="handleKey(event)">
+        <div class="field">
+          <label for="pro-key" data-t="lbl_key">Access / Pro Key</label>
+          <input id="pro-key" type="text" required placeholder="WF-PRO-..." autocomplete="off" style="font-family:var(--mono);" />
+        </div>
+        <button class="submit" type="submit" id="btn-key" data-t="btn_key">Unlock Terminal</button>
+      </form>
+
+      <p class="note" data-t="note">Passwords are hashed with PBKDF2-HMAC-SHA256 (210k rounds) and stored locally in SQLite WAL.</p>
+    </div>
+
+    <div class="below">
+      <a href="/welcome" data-t="back">&larr; Back to Overview</a>
+      <a href="/?guest=1" data-t="guest">Continue as Guest &rarr;</a>
+    </div>
+  </main>
+
+  <footer class="foot">WorldFin &middot; Dual-licensed AGPL-3.0 + Commercial &middot; For research and educational use only.</footer>
+
+<script>
+  var I18N = {
+    en: {
+      h1:'Access your WorldFin workspace',
+      sub:'Free local-first account with PBKDF2 security and zero trackers. Takes less than 20 seconds.',
+      tab_reg:'Create Account', tab_log:'Sign In', tab_key:'Pro Key',
+      lbl_name:'Display Name', lbl_email:'Email', lbl_pass:'Password (min 8 chars)',
+      lbl_pass_log:'Password', lbl_key:'Access / Pro Key',
+      btn_reg:'Create Free Account', btn_log:'Sign In', btn_key:'Unlock Terminal',
+      note:'Passwords are hashed with PBKDF2-HMAC-SHA256 (210k rounds) and stored locally in SQLite WAL.',
+      back:'\u2190 Back to Overview', guest:'Continue as Guest \u2192'
+    },
+    it: {
+      h1:'Accedi al tuo workspace WorldFin',
+      sub:'Account gratuito local-first con sicurezza PBKDF2 e zero tracker. Ci vogliono meno di 20 secondi.',
+      tab_reg:'Crea Account', tab_log:'Accedi', tab_key:'Chiave Pro',
+      lbl_name:'Nome visualizzato', lbl_email:'Email', lbl_pass:'Password (min 8 caratteri)',
+      lbl_pass_log:'Password', lbl_key:'Chiave di Accesso / Pro',
+      btn_reg:'Crea Account Gratuito', btn_log:'Accedi', btn_key:'Sblocca Terminale',
+      note:'Password cifrate con PBKDF2-HMAC-SHA256 (210k iterazioni) e salvate localmente in SQLite WAL.',
+      back:'\u2190 Torna alla presentazione', guest:'Continua come Ospite \u2192'
+    }
+  };
+  var lang = (localStorage.getItem('wf_lang') || 'en').indexOf('it') === 0 ? 'it' : 'en';
+  function applyLang(){
+    var d = I18N[lang];
+    document.querySelectorAll('[data-t]').forEach(function(el){
+      var k = el.getAttribute('data-t');
+      if (d[k]) el.textContent = d[k];
+    });
+    document.getElementById('btn-lang').textContent = lang === 'en' ? 'IT' : 'EN';
+    document.documentElement.lang = lang;
+  }
+  function toggleLang(){ lang = lang === 'en' ? 'it' : 'en'; localStorage.setItem('wf_lang', lang); applyLang(); }
+  function toggleTheme(){
+    var r = document.documentElement;
+    r.setAttribute('data-theme', r.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
+  }
+  function switchTab(id){
+    document.querySelectorAll('.tab').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-tab') === id); });
+    document.querySelectorAll('.panel').forEach(function(p){ p.classList.toggle('active', p.id === 'panel-' + id); });
+    showMsg('', '');
+  }
+  function showMsg(text, kind){
+    var el = document.getElementById('auth-msg');
+    el.className = 'msg' + (kind ? ' ' + kind : '');
+    el.textContent = text || '';
+  }
+  async function postJson(url, body, btnId){
+    var btn = document.getElementById(btnId);
+    if (btn) btn.disabled = true;
+    showMsg('', '');
+    try {
+      var res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      var data = await res.json().catch(function(){ return {}; });
+      if (!res.ok || data.ok === false){
+        showMsg(data.detail || data.error || 'Request failed.', 'err');
+        return;
+      }
+      if (data.token) localStorage.setItem('wf_auth_token', data.token);
+      showMsg(data.message || 'Success! Redirecting...', 'ok');
+      setTimeout(function(){ window.location.href = '/'; }, 600);
+    } catch(e){
+      showMsg('Network error. Please try again.', 'err');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+  function handleRegister(e){
+    e.preventDefault();
+    postJson('/api/auth/register', {
+      display_name: document.getElementById('reg-name').value.trim(),
+      email: document.getElementById('reg-email').value.trim(),
+      password: document.getElementById('reg-pass').value
+    }, 'btn-reg');
+  }
+  function handleLogin(e){
+    e.preventDefault();
+    postJson('/api/auth/login', {
+      email: document.getElementById('log-email').value.trim(),
+      password: document.getElementById('log-pass').value
+    }, 'btn-log');
+  }
+  function handleKey(e){
+    e.preventDefault();
+    postJson('/api/auth/redeem-key', {
+      key: document.getElementById('pro-key').value.trim()
+    }, 'btn-key');
+  }
+  // Open requested tab from query string (?tab=login|register|key)
+  (function(){
+    var q = new URLSearchParams(window.location.search).get('tab');
+    if (q === 'login' || q === 'register' || q === 'key') switchTab(q);
+  })();
+  applyLang();
+</script>
+</body>
+</html>

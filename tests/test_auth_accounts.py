@@ -14,8 +14,15 @@ def test_welcome_page_served():
     client = TestClient(app)
     r = client.get("/welcome")
     assert r.status_code == 200
-    assert "Create Account" in r.text
+    assert "Create Free Account" in r.text
+    assert "/auth?tab=register" in r.text
     assert "Continue as Guest" in r.text
+
+    # Dedicated /auth page
+    r_auth = client.get("/auth")
+    assert r_auth.status_code == 200
+    assert "Create Account" in r_auth.text
+    assert "Sign In" in r_auth.text
 
     # Root redirects unauthenticated non-guest visitors to /welcome
     r_root = client.get("/", follow_redirects=False)
