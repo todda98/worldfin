@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>WorldFin — Create Account or Sign In</title>
+<title>WorldFin — Institutional Equity Research &amp; Wealth Terminal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -14,6 +14,7 @@
     --bg:#050811;
     --surface:rgba(13,19,34,.92);
     --surface-2:rgba(20,28,48,.96);
+    --surface-3:rgba(30,41,69,.72);
     --border:rgba(148,163,184,.16);
     --border-hi:rgba(148,163,184,.3);
     --text:#f8fafc;
@@ -21,17 +22,22 @@
     --text-3:#94a3b8;
     --text-4:#64748b;
     --accent:#38bdf8;
+    --accent-2:#818cf8;
     --accent-s:rgba(56,189,248,.14);
     --pos:#10b981;
     --pos-s:rgba(16,185,129,.14);
+    --warn:#f59e0b;
+    --warn-s:rgba(245,158,11,.14);
     --neg:#fb7185;
     --neg-s:rgba(251,113,133,.14);
     --shadow:0 32px 72px -20px rgba(0,0,0,.9), 0 8px 24px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.12);
+    --shadow-sm:0 12px 32px -12px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.08);
   }
   [data-theme="light"]{
     --bg:#eaeef5;
     --surface:#ffffff;
     --surface-2:#f4f6fa;
+    --surface-3:#e9edf5;
     --border:rgba(15,23,42,.09);
     --border-hi:rgba(15,23,42,.18);
     --text:#0b1220;
@@ -39,14 +45,19 @@
     --text-3:#5b667a;
     --text-4:#8490a3;
     --accent:#1d4ed8;
+    --accent-2:#4f46e5;
     --accent-s:rgba(29,78,216,.1);
     --pos:#047857;
     --pos-s:rgba(4,120,87,.1);
+    --warn:#b45309;
+    --warn-s:rgba(180,83,9,.1);
     --neg:#be123c;
     --neg-s:rgba(190,18,60,.1);
     --shadow:0 24px 60px -18px rgba(15,23,42,.16), 0 6px 18px rgba(15,23,42,.06);
+    --shadow-sm:0 8px 24px -10px rgba(15,23,42,.12);
   }
   *{ box-sizing:border-box; margin:0; padding:0; }
+  html{ scroll-behavior:smooth; }
   body{
     font-family:var(--font);
     background-color:var(--bg);
@@ -70,8 +81,17 @@
     background-size:100% 780px, 100% 780px;
   }
 
+  .wrap{ width:100%; max-width:1200px; margin:0 auto; padding:0 24px; }
+
+  /* Header */
   .top{
-    width:100%; max-width:1180px; margin:0 auto; padding:20px 24px;
+    position:sticky; top:0; z-index:40;
+    backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+    background:rgba(5,8,17,.65); border-bottom:1px solid var(--border);
+  }
+  [data-theme="light"] .top{ background:rgba(234,238,245,.78); }
+  .top-in{
+    width:100%; max-width:1200px; margin:0 auto; padding:14px 24px;
     display:flex; align-items:center; justify-content:space-between; gap:12px;
   }
   .brand{ display:flex; align-items:center; gap:10px; text-decoration:none; color:var(--text); }
@@ -83,6 +103,11 @@
   }
   .brand-name{ font-size:15.5px; font-weight:750; letter-spacing:-.02em; }
   .brand-name span{ color:var(--text-3); font-weight:500; }
+  .top-nav{ display:flex; align-items:center; gap:18px; }
+  .top-nav a{
+    color:var(--text-3); text-decoration:none; font-size:12.5px; font-weight:600; transition:.15s;
+  }
+  .top-nav a:hover{ color:var(--text); }
   .top-actions{ display:flex; align-items:center; gap:8px; }
   .chip-btn{
     padding:6px 12px; border-radius:999px; font-size:12px; font-weight:600;
@@ -91,9 +116,10 @@
   }
   .chip-btn:hover{ border-color:var(--accent); color:var(--text); }
 
-  .main{
-    flex:1; width:100%; max-width:1180px; margin:0 auto; padding:24px 24px 64px;
-    display:grid; grid-template-columns:1.15fr 0.85fr; gap:48px; align-items:center;
+  /* Hero */
+  .hero{
+    padding:42px 0 36px;
+    display:grid; grid-template-columns:1.15fr 0.85fr; gap:44px; align-items:center;
   }
   .eyebrow{
     display:inline-flex; align-items:center; gap:7px; padding:5px 12px; border-radius:999px;
@@ -102,28 +128,36 @@
   }
   .dot{ width:6px; height:6px; border-radius:50%; background:currentColor; box-shadow:0 0 8px currentColor; }
   h1{
-    font-size:clamp(32px,4.2vw,48px); font-weight:800; letter-spacing:-.038em; line-height:1.08;
+    font-size:clamp(32px,4.2vw,49px); font-weight:800; letter-spacing:-.04em; line-height:1.06;
     margin-bottom:16px;
   }
-  .lead{ font-size:15.5px; color:var(--text-3); line-height:1.6; max-width:520px; margin-bottom:28px; }
+  h1 .grad{
+    background:linear-gradient(120deg, var(--accent), var(--accent-2));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .lead{ font-size:15.5px; color:var(--text-3); line-height:1.62; max-width:540px; margin-bottom:24px; }
 
-  .features{ display:flex; flex-direction:column; gap:12px; margin-bottom:28px; }
-  .feat{
-    display:flex; align-items:flex-start; gap:13px; padding:13px 15px; border-radius:14px;
-    background:var(--surface); border:1px solid var(--border);
+  .stat-strip{
+    display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:24px;
   }
-  .feat-ico{
-    width:32px; height:32px; flex-shrink:0; border-radius:9px; display:grid; place-items:center;
-    background:var(--accent-s); color:var(--accent);
+  .stat-pill{
+    padding:12px 13px; border-radius:14px; background:var(--surface); border:1px solid var(--border);
+    box-shadow:var(--shadow-sm);
   }
-  .feat b{ font-size:13.5px; display:block; margin-bottom:2px; }
-  .feat span{ font-size:12px; color:var(--text-3); line-height:1.4; }
+  .stat-pill .v{ font-family:var(--mono); font-size:15px; font-weight:700; color:var(--text); }
+  .stat-pill .k{ font-size:11px; color:var(--text-3); margin-top:2px; font-weight:500; }
 
-  .guest-link{
-    display:inline-flex; align-items:center; gap:8px; color:var(--accent);
-    text-decoration:none; font-size:13.5px; font-weight:700; padding:8px 0;
+  .hero-links{ display:flex; align-items:center; gap:18px; flex-wrap:wrap; }
+  .guest-btn{
+    display:inline-flex; align-items:center; gap:8px; padding:10px 18px; border-radius:11px;
+    background:var(--surface); border:1px solid var(--border-hi); color:var(--text);
+    text-decoration:none; font-size:13px; font-weight:700; transition:.15s;
   }
-  .guest-link:hover{ text-decoration:underline; }
+  .guest-btn:hover{ border-color:var(--accent); color:var(--accent); transform:translateY(-1px); }
+  .scroll-link{
+    color:var(--text-3); text-decoration:none; font-size:13px; font-weight:600; transition:.15s;
+  }
+  .scroll-link:hover{ color:var(--accent); }
 
   /* Auth Card */
   .auth-card{
@@ -136,7 +170,7 @@
   .tabs{
     display:grid; grid-template-columns:repeat(3,1fr); gap:5px; padding:5px;
     border-radius:12px; background:var(--surface-2); border:1px solid var(--border);
-    margin-bottom:22px;
+    margin-bottom:20px;
   }
   .tab{
     border:none; background:none; color:var(--text-3); font-size:12.5px; font-weight:650;
@@ -146,7 +180,7 @@
     background:var(--surface); color:var(--text);
     box-shadow:0 2px 8px rgba(0,0,0,.22), inset 0 0 0 1px var(--border-hi);
   }
-  .panel{ display:none; flex-direction:column; gap:14px; }
+  .panel{ display:none; flex-direction:column; gap:13px; }
   .panel.active{ display:flex; }
   .field{ display:flex; flex-direction:column; gap:6px; }
   label{ font-size:11.5px; font-weight:650; color:var(--text-2); letter-spacing:.02em; }
@@ -165,170 +199,757 @@
   }
   .submit:hover{ transform:translateY(-1px); }
   .submit:disabled{ opacity:.6; cursor:not-allowed; }
-  .msg{
-    display:none; padding:10px 12px; border-radius:10px; font-size:12.5px; line-height:1.4;
-  }
+  .msg{ display:none; padding:10px 12px; border-radius:10px; font-size:12.5px; line-height:1.4; }
   .msg.err{ display:block; background:var(--neg-s); color:var(--neg); border:1px solid rgba(251,113,133,.32); }
   .msg.ok{ display:block; background:var(--pos-s); color:var(--pos); border:1px solid rgba(16,185,129,.32); }
   .note{ font-size:11.5px; color:var(--text-4); text-align:center; line-height:1.45; margin-top:14px; }
 
+  /* Section Headings */
+  .sec{ padding:44px 0; }
+  .sec-head{
+    display:flex; align-items:flex-end; justify-content:space-between; gap:16px;
+    margin-bottom:22px; flex-wrap:wrap;
+  }
+  .sec-kicker{
+    font-size:11px; font-weight:800; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--accent); margin-bottom:6px;
+  }
+  .sec-title{ font-size:clamp(22px,2.8vw,30px); font-weight:800; letter-spacing:-.03em; }
+  .sec-sub{ font-size:13.5px; color:var(--text-3); max-width:560px; line-height:1.5; }
+  .preview-badge{
+    display:inline-flex; align-items:center; gap:6px; padding:5px 11px; border-radius:999px;
+    font-size:11px; font-weight:700; color:var(--warn); background:var(--warn-s);
+    border:1px solid rgba(245,158,11,.28);
+  }
+
+  /* Sliding Screen Showcase */
+  .showcase-tabs{
+    display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;
+  }
+  .sc-tab{
+    padding:8px 14px; border-radius:10px; font-size:12px; font-weight:650;
+    background:var(--surface); border:1px solid var(--border); color:var(--text-3);
+    cursor:pointer; font-family:var(--font); transition:.15s;
+    display:inline-flex; align-items:center; gap:7px;
+  }
+  .sc-tab:hover{ color:var(--text); border-color:var(--border-hi); }
+  .sc-tab.active{
+    color:var(--text); border-color:var(--accent);
+    background:var(--accent-s);
+  }
+
+  .window{
+    background:var(--surface); border:1px solid var(--border-hi); border-radius:20px;
+    box-shadow:var(--shadow); overflow:hidden; position:relative;
+  }
+  .win-bar{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    padding:12px 16px; border-bottom:1px solid var(--border);
+    background:var(--surface-2);
+  }
+  .win-dots{ display:flex; gap:6px; align-items:center; }
+  .win-dots i{ width:10px; height:10px; border-radius:50%; display:block; }
+  .win-dots i:nth-child(1){ background:#fb7185; }
+  .win-dots i:nth-child(2){ background:#f59e0b; }
+  .win-dots i:nth-child(3){ background:#10b981; }
+  .win-url{
+    font-family:var(--mono); font-size:11px; color:var(--text-3);
+    padding:4px 12px; border-radius:999px; background:var(--surface); border:1px solid var(--border);
+  }
+  .win-nav{ display:flex; gap:6px; }
+  .arrow-btn{
+    width:28px; height:28px; border-radius:8px; border:1px solid var(--border);
+    background:var(--surface); color:var(--text-2); cursor:pointer;
+    display:grid; place-items:center; font-size:14px; transition:.15s;
+  }
+  .arrow-btn:hover{ border-color:var(--accent); color:var(--accent); }
+
+  .progress-track{ height:2px; width:100%; background:var(--border); overflow:hidden; }
+  .progress-fill{
+    height:100%; width:0%; background:linear-gradient(90deg, var(--accent), var(--accent-2));
+    transition:width .1s linear;
+  }
+
+  .slides-viewport{ overflow:hidden; width:100%; }
+  .slides-track{
+    display:flex; transition:transform .52s cubic-bezier(.22,.61,.36,1); will-change:transform;
+  }
+  .slide{
+    min-width:100%; padding:24px; display:flex; flex-direction:column; gap:16px;
+  }
+  .slide-head{
+    display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+  }
+  .slide-title{ font-size:17px; font-weight:800; letter-spacing:-.02em; display:flex; align-items:center; gap:9px; }
+  .slide-desc{ font-size:12.5px; color:var(--text-3); margin-top:2px; }
+  .pill{
+    display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:999px;
+    font-size:11px; font-weight:700; font-family:var(--mono);
+  }
+  .pill.pos{ background:var(--pos-s); color:var(--pos); border:1px solid rgba(16,185,129,.28); }
+  .pill.warn{ background:var(--warn-s); color:var(--warn); border:1px solid rgba(245,158,11,.28); }
+  .pill.acc{ background:var(--accent-s); color:var(--accent); border:1px solid rgba(56,189,248,.28); }
+  .pill.neg{ background:var(--neg-s); color:var(--neg); border:1px solid rgba(251,113,133,.28); }
+
+  /* Mockup grid helpers */
+  .m-grid-4{ display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+  .m-grid-2{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .m-grid-3{ display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .m-card{
+    padding:14px 16px; border-radius:14px; background:var(--surface-2); border:1px solid var(--border);
+  }
+  .m-k{ font-size:10.5px; text-transform:uppercase; letter-spacing:.08em; color:var(--text-4); font-weight:700; }
+  .m-v{ font-family:var(--mono); font-size:20px; font-weight:700; margin-top:4px; }
+  .m-s{ font-size:11.5px; color:var(--text-3); margin-top:3px; }
+  .pos-t{ color:var(--pos); }
+  .neg-t{ color:var(--neg); }
+  .warn-t{ color:var(--warn); }
+  .acc-t{ color:var(--accent); }
+
+  .gauge-bar{
+    position:relative; height:10px; border-radius:999px; margin:10px 0 6px;
+    background:linear-gradient(90deg, #fb7185 0%, #f59e0b 48%, #10b981 100%);
+  }
+  .gauge-dot{
+    position:absolute; top:50%; transform:translate(-50%,-50%);
+    width:16px; height:16px; border-radius:50%; background:#fff;
+    border:3px solid #0f172a; box-shadow:0 2px 10px rgba(0,0,0,.45);
+  }
+  .bull-box{ border-color:rgba(16,185,129,.3); background:rgba(16,185,129,.06); }
+  .bear-box{ border-color:rgba(251,113,133,.3); background:rgba(251,113,133,.06); }
+  .m-list{ list-style:none; display:flex; flex-direction:column; gap:6px; margin-top:8px; font-size:12px; color:var(--text-2); }
+  .m-list li::before{ content:"• "; color:var(--accent); font-weight:700; }
+  .bull-box .m-list li::before{ content:"✓ "; color:var(--pos); }
+  .bear-box .m-list li::before{ content:"! "; color:var(--neg); }
+
+  .chart-box{
+    padding:14px; border-radius:14px; background:var(--surface-2); border:1px solid var(--border);
+  }
+  .chart-box svg{ width:100%; height:170px; display:block; }
+  .legend{ display:flex; gap:14px; flex-wrap:wrap; margin-top:8px; font-size:11px; color:var(--text-3); }
+  .legend span{ display:inline-flex; align-items:center; gap:6px; }
+  .legend i{ width:10px; height:3px; border-radius:2px; display:inline-block; }
+
+  .bar-row{ display:flex; align-items:center; gap:10px; margin-bottom:9px; font-size:12px; }
+  .bar-lbl{ width:130px; color:var(--text-2); font-weight:600; flex-shrink:0; }
+  .bar-track{ flex:1; height:9px; border-radius:999px; background:var(--surface-3); overflow:hidden; }
+  .bar-fill{ height:100%; border-radius:999px; }
+  .bar-val{ width:64px; text-align:right; font-family:var(--mono); font-weight:700; font-size:12px; }
+
+  .dots-row{
+    display:flex; justify-content:center; align-items:center; gap:8px; margin-top:14px;
+  }
+  .dot-btn{
+    width:8px; height:8px; border-radius:999px; border:none; padding:0;
+    background:var(--border-hi); cursor:pointer; transition:.2s;
+  }
+  .dot-btn.active{ width:26px; background:var(--accent); }
+
+  /* Info Cards */
+  .info-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  .info-card{
+    padding:22px; border-radius:18px; background:var(--surface); border:1px solid var(--border);
+    box-shadow:var(--shadow-sm); display:flex; flex-direction:column; gap:10px;
+  }
+  .info-ico{
+    width:38px; height:38px; border-radius:11px; display:grid; place-items:center;
+    background:var(--accent-s); color:var(--accent);
+  }
+  .info-card h3{ font-size:16px; font-weight:750; letter-spacing:-.015em; }
+  .info-card p{ font-size:13px; color:var(--text-3); line-height:1.55; }
+  .tag-row{ display:flex; flex-wrap:wrap; gap:6px; margin-top:auto; padding-top:4px; }
+  .mini-tag{
+    font-size:10.5px; font-weight:650; padding:3px 8px; border-radius:6px;
+    background:var(--surface-2); border:1px solid var(--border); color:var(--text-2);
+    font-family:var(--mono);
+  }
+
+  /* Tier Comparison */
+  .tier-grid{ display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .tier{
+    padding:24px; border-radius:18px; background:var(--surface); border:1px solid var(--border);
+    box-shadow:var(--shadow-sm);
+  }
+  .tier.pro{
+    border-color:rgba(56,189,248,.4);
+    background-image:linear-gradient(155deg, rgba(56,189,248,.08), rgba(129,140,248,.05) 45%, transparent 75%);
+  }
+  .tier-top{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; }
+  .tier h3{ font-size:18px; font-weight:800; }
+  .tier-list{ list-style:none; display:flex; flex-direction:column; gap:8px; margin-top:12px; font-size:13px; color:var(--text-2); }
+  .tier-list li::before{ content:"✓ "; color:var(--pos); font-weight:800; }
+
+  /* Bottom CTA */
+  .cta-bar{
+    margin:18px 0 48px; padding:26px 28px; border-radius:20px;
+    background:var(--surface); border:1px solid var(--border-hi); box-shadow:var(--shadow-sm);
+    display:flex; align-items:center; justify-content:space-between; gap:18px; flex-wrap:wrap;
+  }
+  .cta-bar h3{ font-size:20px; font-weight:800; letter-spacing:-.02em; margin-bottom:4px; }
+  .cta-bar p{ font-size:13px; color:var(--text-3); }
+  .cta-actions{ display:flex; gap:10px; flex-wrap:wrap; }
+  .cta-primary{
+    padding:11px 20px; border-radius:11px; border:none; text-decoration:none;
+    background:linear-gradient(135deg,#38bdf8,#6366f1); color:#fff;
+    font-size:13px; font-weight:700; cursor:pointer; font-family:var(--font);
+    box-shadow:0 10px 24px -8px rgba(56,189,248,.55);
+  }
+
   .foot{
-    text-align:center; padding:18px 20px; font-size:11.5px; color:var(--text-4);
+    text-align:center; padding:20px 20px; font-size:11.5px; color:var(--text-4);
     border-top:1px solid var(--border);
   }
-  @media(max-width:920px){
-    .main{ grid-template-columns:1fr; gap:30px; padding-top:14px; }
+
+  @media(max-width:960px){
+    .hero{ grid-template-columns:1fr; gap:28px; padding-top:26px; }
+    .top-nav{ display:none; }
+    .stat-strip{ grid-template-columns:repeat(2,1fr); }
+    .m-grid-4{ grid-template-columns:repeat(2,1fr); }
+    .m-grid-2, .m-grid-3, .info-grid, .tier-grid{ grid-template-columns:1fr; }
   }
 </style>
 </head>
 <body>
   <header class="top">
-    <a class="brand" href="/">
-      <div class="logo-mark">W</div>
-      <div class="brand-name">WorldFin <span>/ Terminal</span></div>
-    </a>
-    <div class="top-actions">
-      <button class="chip-btn" id="btn-lang" onclick="toggleLang()">IT</button>
-      <button class="chip-btn" onclick="toggleTheme()">Dark / Light</button>
+    <div class="top-in">
+      <a class="brand" href="/">
+        <div class="logo-mark">W</div>
+        <div class="brand-name">WorldFin <span>/ Terminal</span></div>
+      </a>
+      <nav class="top-nav">
+        <a href="#preview" data-t="nav_preview">Screens</a>
+        <a href="#modules" data-t="nav_modules">Capabilities</a>
+        <a href="#access" data-t="nav_access">Free vs Pro</a>
+      </nav>
+      <div class="top-actions">
+        <button class="chip-btn" id="btn-lang" onclick="toggleLang()">IT</button>
+        <button class="chip-btn" onclick="toggleTheme()">Dark / Light</button>
+      </div>
     </div>
   </header>
 
-  <main class="main">
-    <section>
-      <div class="eyebrow"><span class="dot"></span><span data-t="eyebrow">Zero Telemetry · Local-First · Grounded Data</span></div>
-      <h1 data-t="headline">Institutional equity research, without the $2,000/mo terminal.</h1>
-      <p class="lead" data-t="lead">Dynamic SEC EDGAR valuation, Wilder momentum analytics, FRED macro regimes, US Congress trades, and European UCITS FIRE simulations in one fast workspace.</p>
+  <main class="wrap">
+    <!-- HERO -->
+    <section class="hero" id="top-auth">
+      <div>
+        <div class="eyebrow"><span class="dot"></span><span data-t="eyebrow">Zero Telemetry · Local-First · Grounded Data</span></div>
+        <h1 data-t-html="headline">Institutional equity research, <span class="grad">without the $2,000/mo terminal.</span></h1>
+        <p class="lead" data-t="lead">Dynamic SEC EDGAR valuation, Wilder momentum analytics, seasonality analogs, FRED macro regimes, US Congress disclosures, and European UCITS FIRE simulations in one fast workspace.</p>
 
-      <div class="features">
-        <div class="feat">
-          <div class="feat-ico">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 5-6"/></svg>
-          </div>
-          <div>
-            <b data-t="f1t">Real SEC EDGAR Fair Value &amp; Forensics</b>
-            <span data-t="f1d">DCF, Lynch, EVA, Altman Z, Piotroski F &amp; Beneish M computed transparently from actual filings.</span>
-          </div>
+        <div class="stat-strip">
+          <div class="stat-pill"><div class="v">SEC</div><div class="k" data-t="st1">Official EDGAR filings</div></div>
+          <div class="stat-pill"><div class="v">FRED</div><div class="k" data-t="st2">Live yield &amp; macro data</div></div>
+          <div class="stat-pill"><div class="v">PBKDF2</div><div class="k" data-t="st3">210k iters local auth</div></div>
+          <div class="stat-pill"><div class="v">0</div><div class="k" data-t="st4">Third-party trackers</div></div>
         </div>
-        <div class="feat">
-          <div class="feat-ico">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18"/></svg>
-          </div>
-          <div>
-            <b data-t="f2t">Macro Cycles &amp; US Congress Alpha</b>
-            <span data-t="f2d">FRED Treasury yield curves, regime detection, and tracked STOCK Act disclosures.</span>
-          </div>
-        </div>
-        <div class="feat">
-          <div class="feat-ico">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-          </div>
-          <div>
-            <b data-t="f3t">UCITS FIRE &amp; Grounded BYOK AI</b>
-            <span data-t="f3d">Monte Carlo retirement planning and strict anti-hallucination field verification.</span>
-          </div>
+
+        <div class="hero-links">
+          <a class="guest-btn" href="/" data-t="guest">Continue as Guest to Terminal &rarr;</a>
+          <a class="scroll-link" href="#preview" data-t="see_screens">See interactive screens &darr;</a>
         </div>
       </div>
 
-      <a class="guest-link" href="/" data-t="guest">Continue as Guest to the Terminal &rarr;</a>
+      <div class="auth-card">
+        <div class="tabs">
+          <button class="tab active" data-tab="register" onclick="switchTab('register')" data-t="tab_reg">Create Account</button>
+          <button class="tab" data-tab="login" onclick="switchTab('login')" data-t="tab_log">Sign In</button>
+          <button class="tab" data-tab="key" onclick="switchTab('key')" data-t="tab_key">Pro Key</button>
+        </div>
+
+        <div id="auth-msg" class="msg"></div>
+
+        <!-- REGISTER -->
+        <form class="panel active" id="panel-register" onsubmit="handleRegister(event)">
+          <div class="field">
+            <label for="reg-name" data-t="lbl_name">Display Name</label>
+            <input id="reg-name" type="text" placeholder="Alex" autocomplete="name" />
+          </div>
+          <div class="field">
+            <label for="reg-email" data-t="lbl_email">Email</label>
+            <input id="reg-email" type="email" required placeholder="you@example.com" autocomplete="email" />
+          </div>
+          <div class="field">
+            <label for="reg-pass" data-t="lbl_pass">Password (min 8 chars)</label>
+            <input id="reg-pass" type="password" required minlength="8" placeholder="••••••••" autocomplete="new-password" />
+          </div>
+          <button class="submit" type="submit" id="btn-reg" data-t="btn_reg">Create Free Account</button>
+        </form>
+
+        <!-- LOGIN -->
+        <form class="panel" id="panel-login" onsubmit="handleLogin(event)">
+          <div class="field">
+            <label for="log-email" data-t="lbl_email">Email</label>
+            <input id="log-email" type="email" required placeholder="you@example.com" autocomplete="email" />
+          </div>
+          <div class="field">
+            <label for="log-pass" data-t="lbl_pass_log">Password</label>
+            <input id="log-pass" type="password" required placeholder="••••••••" autocomplete="current-password" />
+          </div>
+          <button class="submit" type="submit" id="btn-log" data-t="btn_log">Sign In</button>
+        </form>
+
+        <!-- PRO KEY -->
+        <form class="panel" id="panel-key" onsubmit="handleKey(event)">
+          <div class="field">
+            <label for="pro-key" data-t="lbl_key">Access / Pro Key</label>
+            <input id="pro-key" type="text" required placeholder="WF-PRO-..." autocomplete="off" style="font-family:var(--mono);" />
+          </div>
+          <button class="submit" type="submit" id="btn-key" data-t="btn_key">Unlock Terminal</button>
+        </form>
+
+        <p class="note" data-t="note">Passwords are hashed with PBKDF2-HMAC-SHA256 and stored locally in SQLite. Zero third-party trackers.</p>
+      </div>
     </section>
 
-    <section class="auth-card">
-      <div class="tabs">
-        <button class="tab active" data-tab="register" onclick="switchTab('register')" data-t="tab_reg">Create Account</button>
-        <button class="tab" data-tab="login" onclick="switchTab('login')" data-t="tab_log">Sign In</button>
-        <button class="tab" data-tab="key" onclick="switchTab('key')" data-t="tab_key">Pro Key</button>
+    <!-- SLIDING SCREEN SHOWCASE -->
+    <section class="sec" id="preview">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker" data-t="sc_kicker">Live Workspace Tour</div>
+          <h2 class="sec-title" data-t="sc_title">Inside the WorldFin Terminal</h2>
+          <p class="sec-sub" data-t="sc_sub">Browse the core modules below. Slides auto-advance and adapt to both Midnight Glass dark mode and Swiss Light mode.</p>
+        </div>
+        <span class="preview-badge" data-t="sc_badge">Illustrative UI Preview</span>
       </div>
 
-      <div id="auth-msg" class="msg"></div>
+      <div class="showcase-tabs" role="tablist">
+        <button class="sc-tab active" onclick="goSlide(0)" data-t="s_tab0">1. 360° Outlook</button>
+        <button class="sc-tab" onclick="goSlide(1)" data-t="s_tab1">2. Seasonality</button>
+        <button class="sc-tab" onclick="goSlide(2)" data-t="s_tab2">3. OBOS Momentum</button>
+        <button class="sc-tab" onclick="goSlide(3)" data-t="s_tab3">4. Fair Value &amp; Forensics</button>
+        <button class="sc-tab" onclick="goSlide(4)" data-t="s_tab4">5. UCITS FIRE</button>
+      </div>
 
-      <!-- REGISTER -->
-      <form class="panel active" id="panel-register" onsubmit="handleRegister(event)">
-        <div class="field">
-          <label for="reg-name" data-t="lbl_name">Display Name</label>
-          <input id="reg-name" type="text" placeholder="Alex" autocomplete="name" />
+      <div class="window" id="carousel-win" onmouseenter="pauseAuto(true)" onmouseleave="pauseAuto(false)">
+        <div class="win-bar">
+          <div class="win-dots"><i></i><i></i><i></i></div>
+          <div class="win-url" id="win-url">worldfin.local / overview / 360-outlook</div>
+          <div class="win-nav">
+            <button class="arrow-btn" onclick="prevSlide()" aria-label="Previous slide">&larr;</button>
+            <button class="arrow-btn" onclick="nextSlide()" aria-label="Next slide">&rarr;</button>
+          </div>
         </div>
-        <div class="field">
-          <label for="reg-email" data-t="lbl_email">Email</label>
-          <input id="reg-email" type="email" required placeholder="you@example.com" autocomplete="email" />
-        </div>
-        <div class="field">
-          <label for="reg-pass" data-t="lbl_pass">Password (min 8 chars)</label>
-          <input id="reg-pass" type="password" required minlength="8" placeholder="••••••••" autocomplete="new-password" />
-        </div>
-        <button class="submit" type="submit" id="btn-reg" data-t="btn_reg">Create Free Account</button>
-      </form>
+        <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
 
-      <!-- LOGIN -->
-      <form class="panel" id="panel-login" onsubmit="handleLogin(event)">
-        <div class="field">
-          <label for="log-email" data-t="lbl_email">Email</label>
-          <input id="log-email" type="email" required placeholder="you@example.com" autocomplete="email" />
-        </div>
-        <div class="field">
-          <label for="log-pass" data-t="lbl_pass_log">Password</label>
-          <input id="log-pass" type="password" required placeholder="••••••••" autocomplete="current-password" />
-        </div>
-        <button class="submit" type="submit" id="btn-log" data-t="btn_log">Sign In</button>
-      </form>
+        <div class="slides-viewport">
+          <div class="slides-track" id="slides-track">
 
-      <!-- PRO KEY -->
-      <form class="panel" id="panel-key" onsubmit="handleKey(event)">
-        <div class="field">
-          <label for="pro-key" data-t="lbl_key">Access / Pro Key</label>
-          <input id="pro-key" type="text" required placeholder="WF-PRO-..." autocomplete="off" style="font-family:var(--mono);" />
-        </div>
-        <button class="submit" type="submit" id="btn-key" data-t="btn_key">Unlock Terminal</button>
-      </form>
+            <!-- SLIDE 0: 360° OUTLOOK -->
+            <div class="slide">
+              <div class="slide-head">
+                <div>
+                  <div class="slide-title">WorldFin 360° Outlook <span class="pill acc">PRO</span></div>
+                  <div class="slide-desc" data-t="s0_desc">Compact score bar that expands into Macro, Geopolitics, Seasonality &amp; Anti-Noise News.</div>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;">
+                  <span class="pill pos">Grounding 9/9</span>
+                  <span class="pill warn">HOLD</span>
+                </div>
+              </div>
+              <div class="m-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;">
+                  <span style="font-family:var(--mono);font-weight:700;font-size:18px;" class="warn-t">+14 <span style="font-size:12px;color:var(--text-4);">/ 100</span></span>
+                  <span style="color:var(--text-3);font-family:var(--mono);" data-t="s0_meta">Sample Ticker · Fair Value Median vs Spot · ATR Stop</span>
+                </div>
+                <div class="gauge-bar"><span class="gauge-dot" style="left:57%;"></span></div>
+                <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--text-4);font-family:var(--mono);">
+                  <span>-100 BEAR</span><span>0 NEUTRAL</span><span>+100 BULL</span>
+                </div>
+              </div>
+              <div class="m-grid-4">
+                <div class="m-card"><div class="m-k" data-t="s0_p1">Macro Regime</div><div class="m-v acc-t" data-t="s0_p1v">Neutral</div><div class="m-s">FRED 10Y-2Y &amp; Fed Funds</div></div>
+                <div class="m-card"><div class="m-k" data-t="s0_p2">Geopolitics</div><div class="m-v pos-t" data-t="s0_p2v">Low Risk</div><div class="m-s" data-t="s0_p2s">Tariff &amp; export scan</div></div>
+                <div class="m-card"><div class="m-k" data-t="s0_p3">Seasonality</div><div class="m-v">58%</div><div class="m-s" data-t="s0_p3s">10Y historical win rate</div></div>
+                <div class="m-card"><div class="m-k" data-t="s0_p4">Filtered News</div><div class="m-v warn-t">+0.18</div><div class="m-s" data-t="s0_p4s">Company-relevance filter</div></div>
+              </div>
+              <div class="m-grid-2">
+                <div class="m-card bull-box">
+                  <div class="m-k pos-t" data-t="s0_bull">Why Yes (Bull) · Prevails 57%</div>
+                  <ul class="m-list">
+                    <li data-t="s0_b1">Wilder RSI(14) holds constructive trend momentum</li>
+                    <li data-t="s0_b2">Trading below median SEC EDGAR composite value</li>
+                  </ul>
+                </div>
+                <div class="m-card bear-box">
+                  <div class="m-k neg-t" data-t="s0_bear">What to Watch (Bear) · 43%</div>
+                  <ul class="m-list">
+                    <li data-t="s0_r1">Rate sensitivity if 10Y Treasury yields push higher</li>
+                    <li data-t="s0_r2">ATR breakdown level invalidates short-term setup</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
 
-      <p class="note" data-t="note">Passwords are hashed with PBKDF2-HMAC-SHA256 and stored locally in SQLite. Zero third-party trackers.</p>
+            <!-- SLIDE 1: SEASONALITY -->
+            <div class="slide">
+              <div class="slide-head">
+                <div>
+                  <div class="slide-title" data-t="s1_title">Intra-Year Seasonality &amp; Analog Trajectory</div>
+                  <div class="slide-desc" data-t="s1_desc">Compare current-year cumulative path against 5Y / 10Y / 20Y averages and highest-correlation historical years.</div>
+                </div>
+                <span class="pill acc">Fit Seasonax</span>
+              </div>
+              <div class="m-grid-4">
+                <div class="m-card"><div class="m-k" data-t="s1_k1">Best Month</div><div class="m-v pos-t">Oct (+7.6%)</div><div class="m-s" data-t="s1_s1">Win rate 69.6%</div></div>
+                <div class="m-card"><div class="m-k" data-t="s1_k2">Worst Month</div><div class="m-v neg-t">Feb (-2.9%)</div><div class="m-s" data-t="s1_s2">Historical pullback</div></div>
+                <div class="m-card"><div class="m-k" data-t="s1_k3">Overall Win Rate</div><div class="m-v">60.1%</div><div class="m-s" data-t="s1_s3">20Y rolling window</div></div>
+                <div class="m-card"><div class="m-k" data-t="s1_k4">Analog Match</div><div class="m-v warn-t">+65.5%</div><div class="m-s" data-t="s1_s4">Best correlation year</div></div>
+              </div>
+              <div class="chart-box">
+                <svg viewBox="0 0 760 175" preserveAspectRatio="none" aria-label="Seasonality chart preview">
+                  <line x1="0" y1="35" x2="760" y2="35" stroke="currentColor" stroke-opacity="0.08" />
+                  <line x1="0" y1="88" x2="760" y2="88" stroke="currentColor" stroke-opacity="0.16" stroke-dasharray="4 4" />
+                  <line x1="0" y1="140" x2="760" y2="140" stroke="currentColor" stroke-opacity="0.08" />
+                  <path d="M0,126 C80,118 140,120 210,104 C280,92 340,86 410,74 C490,64 560,54 640,42 C690,36 730,30 760,26" fill="none" stroke="#a855f7" stroke-width="2.5" />
+                  <path d="M0,92 L50,82 L95,105 L145,76 L195,94 L245,58 L295,46 L350,69 L400,52 L455,78 L505,61 L560,48 L615,72 L660,58" fill="none" stroke="#38bdf8" stroke-width="2.8" />
+                  <path d="M0,108 L65,98 L130,112 L200,82 L275,70 L355,84 L430,62 L515,76 L600,66 L660,58 L710,49 L760,39" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="6 5" />
+                  <line x1="660" y1="12" x2="660" y2="165" stroke="#fb7185" stroke-width="1.6" stroke-dasharray="4 4" />
+                  <circle cx="660" cy="58" r="4.5" fill="#38bdf8" />
+                </svg>
+                <div class="legend">
+                  <span><i style="background:#38bdf8;"></i><b data-t="s1_l1">Current Year (YTD)</b></span>
+                  <span><i style="background:#a855f7;"></i><b data-t="s1_l2">20Y Historical Average</b></span>
+                  <span><i style="background:#f59e0b;"></i><b data-t="s1_l3">Best Analog Projection</b></span>
+                  <span><i style="background:#fb7185;"></i><b data-t="s1_l4">Today Split Line</b></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- SLIDE 2: OBOS MOMENTUM -->
+            <div class="slide">
+              <div class="slide-head">
+                <div>
+                  <div class="slide-title" data-t="s2_title">OBOS Momentum &amp; Mean-Reversion Scanner</div>
+                  <div class="slide-desc" data-t="s2_desc">True Wilder's smoothed RSI(14), Stochastic oscillators, heat score, and 5-day delta insight.</div>
+                </div>
+                <span class="pill pos" data-t="s2_badge">Wilder Smoothing</span>
+              </div>
+              <div class="m-grid-3">
+                <div class="m-card">
+                  <div class="m-k">RSI (14) · Wilder</div>
+                  <div class="m-v warn-t">52.4</div>
+                  <div class="gauge-bar"><span class="gauge-dot" style="left:52%;"></span></div>
+                  <div class="m-s" data-t="s2_s1">5d Delta: +3.8 · Neutral zone</div>
+                </div>
+                <div class="m-card">
+                  <div class="m-k">Stoch RSI</div>
+                  <div class="m-v acc-t">64.2</div>
+                  <div class="gauge-bar"><span class="gauge-dot" style="left:64%;"></span></div>
+                  <div class="m-s" data-t="s2_s2">Bullish crossover building</div>
+                </div>
+                <div class="m-card">
+                  <div class="m-k" data-t="s2_k3">Composite Heat Score</div>
+                  <div class="m-v pos-t">58 / 100</div>
+                  <div class="gauge-bar"><span class="gauge-dot" style="left:58%;"></span></div>
+                  <div class="m-s" data-t="s2_s3">Balanced risk-reward profile</div>
+                </div>
+              </div>
+              <div class="chart-box">
+                <svg viewBox="0 0 760 155" preserveAspectRatio="none" aria-label="RSI momentum chart preview">
+                  <rect x="0" y="18" width="760" height="32" fill="#fb7185" fill-opacity="0.09" />
+                  <rect x="0" y="108" width="760" height="32" fill="#10b981" fill-opacity="0.09" />
+                  <line x1="0" y1="50" x2="760" y2="50" stroke="#fb7185" stroke-opacity="0.45" stroke-dasharray="4 4" />
+                  <line x1="0" y1="108" x2="760" y2="108" stroke="#10b981" stroke-opacity="0.45" stroke-dasharray="4 4" />
+                  <path d="M0,118 C60,126 110,98 175,86 C230,76 285,38 350,44 C415,50 460,96 525,92 C590,88 655,66 760,72" fill="none" stroke="#38bdf8" stroke-width="2.8" />
+                </svg>
+                <div class="legend">
+                  <span><i style="background:#fb7185;"></i><b data-t="s2_l1">Overbought Band (&gt;70)</b></span>
+                  <span><i style="background:#38bdf8;"></i><b>Wilder RSI (14)</b></span>
+                  <span><i style="background:#10b981;"></i><b data-t="s2_l3">Oversold Band (&lt;30)</b></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- SLIDE 3: FAIR VALUE & FORENSICS -->
+            <div class="slide">
+              <div class="slide-head">
+                <div>
+                  <div class="slide-title" data-t="s3_title">SEC EDGAR Fair Value &amp; Quality Forensics</div>
+                  <div class="slide-desc" data-t="s3_desc">Zero hardcoded benchmarks. Every model skips invalid inputs explicitly and reports the median composite.</div>
+                </div>
+                <span class="pill acc" data-t="s3_badge">Real Filings Only</span>
+              </div>
+              <div class="m-grid-2">
+                <div class="m-card">
+                  <div class="m-k" style="margin-bottom:12px;" data-t="s3_left">Multi-Method Valuation (Normalized)</div>
+                  <div class="bar-row"><span class="bar-lbl">DCF (FCF)</span><div class="bar-track"><div class="bar-fill" style="width:76%;background:#38bdf8;"></div></div><span class="bar-val">1.08x</span></div>
+                  <div class="bar-row"><span class="bar-lbl">Peter Lynch</span><div class="bar-track"><div class="bar-fill" style="width:68%;background:#818cf8;"></div></div><span class="bar-val">0.98x</span></div>
+                  <div class="bar-row"><span class="bar-lbl">EVA Spread</span><div class="bar-track"><div class="bar-fill" style="width:82%;background:#10b981;"></div></div><span class="bar-val">1.15x</span></div>
+                  <div class="bar-row"><span class="bar-lbl">EV / Sales</span><div class="bar-track"><div class="bar-fill" style="width:64%;background:#f59e0b;"></div></div><span class="bar-val">0.94x</span></div>
+                  <div class="bar-row" style="margin-bottom:0;"><span class="bar-lbl" style="color:var(--text);">Median Fair Value</span><div class="bar-track"><div class="bar-fill" style="width:72%;background:linear-gradient(90deg,#38bdf8,#10b981);"></div></div><span class="bar-val pos-t">1.03x</span></div>
+                </div>
+                <div class="m-grid-3" style="grid-template-columns:1fr;gap:10px;">
+                  <div class="m-card" style="display:flex;justify-content:space-between;align-items:center;">
+                    <div><div class="m-k">Altman Z-Score</div><div class="m-s" data-t="s3_z">Bankruptcy distance test</div></div>
+                    <span class="pill pos">4.2 · SAFE</span>
+                  </div>
+                  <div class="m-card" style="display:flex;justify-content:space-between;align-items:center;">
+                    <div><div class="m-k">Piotroski F-Score</div><div class="m-s" data-t="s3_f">9-point financial strength</div></div>
+                    <span class="pill pos">7 / 9</span>
+                  </div>
+                  <div class="m-card" style="display:flex;justify-content:space-between;align-items:center;">
+                    <div><div class="m-k">Beneish M-Score</div><div class="m-s" data-t="s3_m">Earnings manipulation screen</div></div>
+                    <span class="pill acc">-2.4 · CLEAN</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SLIDE 4: UCITS FIRE -->
+            <div class="slide">
+              <div class="slide-head">
+                <div>
+                  <div class="slide-title" data-t="s4_title">European UCITS FIRE &amp; Monte Carlo Simulator</div>
+                  <div class="slide-desc" data-t="s4_desc">Model historical PAC contributions, dividend tax drag, inflation, and P10 / P50 / P90 retirement bands.</div>
+                </div>
+                <span class="pill pos">Monte Carlo</span>
+              </div>
+              <div class="m-grid-4">
+                <div class="m-card"><div class="m-k" data-t="s4_k1">P50 Horizon</div><div class="m-v pos-t">14.2 yrs</div><div class="m-s" data-t="s4_s1">Median FIRE target</div></div>
+                <div class="m-card"><div class="m-k" data-t="s4_k2">Implied SWR</div><div class="m-v acc-t">3.6%</div><div class="m-s" data-t="s4_s2">Safe withdrawal rate</div></div>
+                <div class="m-card"><div class="m-k" data-t="s4_k3">Div Tax Drag</div><div class="m-v warn-t">-0.45%</div><div class="m-s" data-t="s4_s3">Consistent across scenarios</div></div>
+                <div class="m-card"><div class="m-k" data-t="s4_k4">FRED 10Y-2Y</div><div class="m-v">+0.32%</div><div class="m-s" data-t="s4_s4">Macro regime overlay</div></div>
+              </div>
+              <div class="chart-box">
+                <svg viewBox="0 0 760 165" preserveAspectRatio="none" aria-label="Monte Carlo fan chart preview">
+                  <path d="M0,150 C180,128 380,82 760,18 L760,118 C420,136 200,148 0,150 Z" fill="#38bdf8" fill-opacity="0.14" />
+                  <path d="M0,150 C180,128 380,82 760,18" fill="none" stroke="#10b981" stroke-width="2.2" stroke-dasharray="5 4" />
+                  <path d="M0,150 C200,134 400,104 760,60" fill="none" stroke="#38bdf8" stroke-width="2.8" />
+                  <path d="M0,150 C200,142 420,130 760,118" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="5 4" />
+                </svg>
+                <div class="legend">
+                  <span><i style="background:#10b981;"></i><b>P90 (Optimistic)</b></span>
+                  <span><i style="background:#38bdf8;"></i><b>P50 (Median Path)</b></span>
+                  <span><i style="background:#f59e0b;"></i><b>P10 (Stress Case)</b></span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <div class="dots-row" id="dots-row">
+        <button class="dot-btn active" onclick="goSlide(0)" aria-label="Slide 1"></button>
+        <button class="dot-btn" onclick="goSlide(1)" aria-label="Slide 2"></button>
+        <button class="dot-btn" onclick="goSlide(2)" aria-label="Slide 3"></button>
+        <button class="dot-btn" onclick="goSlide(3)" aria-label="Slide 4"></button>
+        <button class="dot-btn" onclick="goSlide(4)" aria-label="Slide 5"></button>
+      </div>
+    </section>
+
+    <!-- CAPABILITIES -->
+    <section class="sec" id="modules">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker" data-t="mod_kicker">Built for Depth</div>
+          <h2 class="sec-title" data-t="mod_title">Everything you need in one cohesive terminal</h2>
+        </div>
+      </div>
+
+      <div class="info-grid">
+        <div class="info-card">
+          <div class="info-ico">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 5-6"/></svg>
+          </div>
+          <h3 data-t="c1t">Real SEC EDGAR Filings</h3>
+          <p data-t="c1p">Valuation and quality scores run directly on official financial statements. No fake benchmarks or hidden default prices.</p>
+          <div class="tag-row"><span class="mini-tag">DCF</span><span class="mini-tag">Altman Z</span><span class="mini-tag">Piotroski F</span><span class="mini-tag">Beneish M</span></div>
+        </div>
+        <div class="info-card">
+          <div class="info-ico">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18"/></svg>
+          </div>
+          <h3 data-t="c2t">Macro, Insider &amp; Congress</h3>
+          <p data-t="c2p">Track FRED Treasury yield curves, Fed Funds regimes, SEC insider activity, and US Congress STOCK Act disclosures side by side.</p>
+          <div class="tag-row"><span class="mini-tag">FRED</span><span class="mini-tag">STOCK Act</span><span class="mini-tag">Insider</span><span class="mini-tag">About Co.</span></div>
+        </div>
+        <div class="info-card">
+          <div class="info-ico">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <h3 data-t="c3t">Local-First Privacy</h3>
+          <p data-t="c3p">Accounts use PBKDF2-HMAC-SHA256 in local SQLite WAL with HttpOnly session cookies, zero telemetry, and GDPR self-delete.</p>
+          <div class="tag-row"><span class="mini-tag">SQLite WAL</span><span class="mini-tag">HttpOnly</span><span class="mini-tag">BYOK AI</span><span class="mini-tag">EN / IT</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FREE vs PRO -->
+    <section class="sec" id="access">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker" data-t="tier_kicker">Simple Access</div>
+          <h2 class="sec-title" data-t="tier_title">Start free, unlock Pro when ready</h2>
+        </div>
+      </div>
+
+      <div class="tier-grid">
+        <div class="tier">
+          <div class="tier-top">
+            <h3 data-t="t_free">Free Account &amp; Guest</h3>
+            <span class="pill pos">$0</span>
+          </div>
+          <p class="sec-sub" data-t="t_free_sub">Full access to the core research terminal with transparent data.</p>
+          <ul class="tier-list">
+            <li data-t="tf1">Equity Overview, About Company &amp; SEC EDGAR Fair Value</li>
+            <li data-t="tf2">Intra-Year Seasonality, Analog Curve &amp; Wilder OBOS</li>
+            <li data-t="tf3">Financials, Ratios, Insider &amp; US Congress trackers</li>
+            <li data-t="tf4">European UCITS FIRE Monte Carlo simulator</li>
+          </ul>
+        </div>
+        <div class="tier pro">
+          <div class="tier-top">
+            <h3 data-t="t_pro">WorldFin Pro</h3>
+            <span class="pill acc" data-t="t_soon">Coming Soon · Key Access</span>
+          </div>
+          <p class="sec-sub" data-t="t_pro_sub">Designed for power users who want contextual synthesis and deeper alerts.</p>
+          <ul class="tier-list">
+            <li data-t="tp1">WorldFin 360° Outlook (Macro + Geopolitics + Seasonality)</li>
+            <li data-t="tp2">Anti-spam contextual news sentiment scoring</li>
+            <li data-t="tp3">Field-aware anti-hallucination grounding verification</li>
+            <li data-t="tp4">Priority access to upcoming portfolio &amp; AI features</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="cta-bar">
+        <div>
+          <h3 data-t="cta_t">Ready to explore WorldFin?</h3>
+          <p data-t="cta_p">Jump straight in as a guest or create your local account in seconds.</p>
+        </div>
+        <div class="cta-actions">
+          <a class="guest-btn" href="/" data-t="guest">Continue as Guest to Terminal &rarr;</a>
+          <a class="cta-primary" href="#top-auth" onclick="switchTab('register')" data-t="btn_reg">Create Free Account</a>
+        </div>
+      </div>
     </section>
   </main>
 
-  <footer class="foot">WorldFin &middot; Dual-licensed AGPL-3.0 + Commercial &middot; For research and educational use only.</footer>
+  <footer class="foot">WorldFin &middot; Dual-licensed AGPL-3.0 + Commercial &middot; Built by todda98 &middot; For research and educational use only.</footer>
 
 <script>
   var I18N = {
     en: {
-      eyebrow: 'Zero Telemetry · Local-First · Grounded Data',
-      headline: 'Institutional equity research, without the $2,000/mo terminal.',
-      lead: 'Dynamic SEC EDGAR valuation, Wilder momentum analytics, FRED macro regimes, US Congress trades, and European UCITS FIRE simulations in one fast workspace.',
-      f1t: 'Real SEC EDGAR Fair Value & Forensics',
-      f1d: 'DCF, Lynch, EVA, Altman Z, Piotroski F & Beneish M computed transparently from actual filings.',
-      f2t: 'Macro Cycles & US Congress Alpha',
-      f2d: 'FRED Treasury yield curves, regime detection, and tracked STOCK Act disclosures.',
-      f3t: 'UCITS FIRE & Grounded BYOK AI',
-      f3d: 'Monte Carlo retirement planning and strict anti-hallucination field verification.',
-      guest: 'Continue as Guest to the Terminal \u2192',
-      tab_reg: 'Create Account', tab_log: 'Sign In', tab_key: 'Pro Key',
-      lbl_name: 'Display Name', lbl_email: 'Email', lbl_pass: 'Password (min 8 chars)',
-      lbl_pass_log: 'Password', lbl_key: 'Access / Pro Key',
-      btn_reg: 'Create Free Account', btn_log: 'Sign In', btn_key: 'Unlock Terminal',
-      note: 'Passwords are hashed with PBKDF2-HMAC-SHA256 and stored locally in SQLite. Zero third-party trackers.'
+      nav_preview:'Screens', nav_modules:'Capabilities', nav_access:'Free vs Pro',
+      eyebrow:'Zero Telemetry · Local-First · Grounded Data',
+      headline:'Institutional equity research, <span class="grad">without the $2,000/mo terminal.</span>',
+      lead:'Dynamic SEC EDGAR valuation, Wilder momentum analytics, seasonality analogs, FRED macro regimes, US Congress disclosures, and European UCITS FIRE simulations in one fast workspace.',
+      st1:'Official EDGAR filings', st2:'Live yield & macro data', st3:'210k iters local auth', st4:'Third-party trackers',
+      guest:'Continue as Guest to Terminal \u2192', see_screens:'See interactive screens \u2193',
+      tab_reg:'Create Account', tab_log:'Sign In', tab_key:'Pro Key',
+      lbl_name:'Display Name', lbl_email:'Email', lbl_pass:'Password (min 8 chars)',
+      lbl_pass_log:'Password', lbl_key:'Access / Pro Key',
+      btn_reg:'Create Free Account', btn_log:'Sign In', btn_key:'Unlock Terminal',
+      note:'Passwords are hashed with PBKDF2-HMAC-SHA256 and stored locally in SQLite. Zero third-party trackers.',
+      sc_kicker:'Live Workspace Tour', sc_title:'Inside the WorldFin Terminal',
+      sc_sub:'Browse the core modules below. Slides auto-advance and adapt to both Midnight Glass dark mode and Swiss Light mode.',
+      sc_badge:'Illustrative UI Preview',
+      s_tab0:'1. 360° Outlook', s_tab1:'2. Seasonality', s_tab2:'3. OBOS Momentum', s_tab3:'4. Fair Value & Forensics', s_tab4:'5. UCITS FIRE',
+      s0_desc:'Compact score bar that expands into Macro, Geopolitics, Seasonality & Anti-Noise News.',
+      s0_meta:'Sample Ticker · Fair Value Median vs Spot · ATR Stop',
+      s0_p1:'Macro Regime', s0_p1v:'Neutral', s0_p2:'Geopolitics', s0_p2v:'Low Risk', s0_p2s:'Tariff & export scan',
+      s0_p3:'Seasonality', s0_p3s:'10Y historical win rate', s0_p4:'Filtered News', s0_p4s:'Company-relevance filter',
+      s0_bull:'Why Yes (Bull) · Prevails 57%', s0_b1:'Wilder RSI(14) holds constructive trend momentum', s0_b2:'Trading below median SEC EDGAR composite value',
+      s0_bear:'What to Watch (Bear) · 43%', s0_r1:'Rate sensitivity if 10Y Treasury yields push higher', s0_r2:'ATR breakdown level invalidates short-term setup',
+      s1_title:'Intra-Year Seasonality & Analog Trajectory',
+      s1_desc:'Compare current-year cumulative path against 5Y / 10Y / 20Y averages and highest-correlation historical years.',
+      s1_k1:'Best Month', s1_s1:'Win rate 69.6%', s1_k2:'Worst Month', s1_s2:'Historical pullback',
+      s1_k3:'Overall Win Rate', s1_s3:'20Y rolling window', s1_k4:'Analog Match', s1_s4:'Best correlation year',
+      s1_l1:'Current Year (YTD)', s1_l2:'20Y Historical Average', s1_l3:'Best Analog Projection', s1_l4:'Today Split Line',
+      s2_title:'OBOS Momentum & Mean-Reversion Scanner',
+      s2_desc:"True Wilder's smoothed RSI(14), Stochastic oscillators, heat score, and 5-day delta insight.",
+      s2_badge:'Wilder Smoothing', s2_s1:'5d Delta: +3.8 · Neutral zone', s2_s2:'Bullish crossover building',
+      s2_k3:'Composite Heat Score', s2_s3:'Balanced risk-reward profile',
+      s2_l1:'Overbought Band (>70)', s2_l3:'Oversold Band (<30)',
+      s3_title:'SEC EDGAR Fair Value & Quality Forensics',
+      s3_desc:'Zero hardcoded benchmarks. Every model skips invalid inputs explicitly and reports the median composite.',
+      s3_badge:'Real Filings Only', s3_left:'Multi-Method Valuation (Normalized)',
+      s3_z:'Bankruptcy distance test', s3_f:'9-point financial strength', s3_m:'Earnings manipulation screen',
+      s4_title:'European UCITS FIRE & Monte Carlo Simulator',
+      s4_desc:'Model historical PAC contributions, dividend tax drag, inflation, and P10 / P50 / P90 retirement bands.',
+      s4_k1:'P50 Horizon', s4_s1:'Median FIRE target', s4_k2:'Implied SWR', s4_s2:'Safe withdrawal rate',
+      s4_k3:'Div Tax Drag', s4_s3:'Consistent across scenarios', s4_k4:'FRED 10Y-2Y', s4_s4:'Macro regime overlay',
+      mod_kicker:'Built for Depth', mod_title:'Everything you need in one cohesive terminal',
+      c1t:'Real SEC EDGAR Filings', c1p:'Valuation and quality scores run directly on official financial statements. No fake benchmarks or hidden default prices.',
+      c2t:'Macro, Insider & Congress', c2p:'Track FRED Treasury yield curves, Fed Funds regimes, SEC insider activity, and US Congress STOCK Act disclosures side by side.',
+      c3t:'Local-First Privacy', c3p:'Accounts use PBKDF2-HMAC-SHA256 in local SQLite WAL with HttpOnly session cookies, zero telemetry, and GDPR self-delete.',
+      tier_kicker:'Simple Access', tier_title:'Start free, unlock Pro when ready',
+      t_free:'Free Account & Guest', t_free_sub:'Full access to the core research terminal with transparent data.',
+      tf1:'Equity Overview, About Company & SEC EDGAR Fair Value', tf2:'Intra-Year Seasonality, Analog Curve & Wilder OBOS',
+      tf3:'Financials, Ratios, Insider & US Congress trackers', tf4:'European UCITS FIRE Monte Carlo simulator',
+      t_pro:'WorldFin Pro', t_soon:'Coming Soon · Key Access',
+      t_pro_sub:'Designed for power users who want contextual synthesis and deeper alerts.',
+      tp1:'WorldFin 360° Outlook (Macro + Geopolitics + Seasonality)', tp2:'Anti-spam contextual news sentiment scoring',
+      tp3:'Field-aware anti-hallucination grounding verification', tp4:'Priority access to upcoming portfolio & AI features',
+      cta_t:'Ready to explore WorldFin?', cta_p:'Jump straight in as a guest or create your local account in seconds.'
     },
     it: {
-      eyebrow: 'Zero Telemetria · Local-First · Dati Verificati',
-      headline: 'Ricerca azionaria istituzionale, senza il terminale da 2.000 $/mese.',
-      lead: 'Valutazioni dinamiche SEC EDGAR, indicatori Wilder, regimi macro FRED, operazioni del Congresso USA e simulazioni FIRE UCITS in un unico workspace.',
-      f1t: 'Fair Value & Bilanci SEC EDGAR reali',
-      f1d: 'DCF, Lynch, EVA, Altman Z, Piotroski F e Beneish M calcolati in modo trasparente dai filing ufficiali.',
-      f2t: 'Cicli Macro & Congresso USA',
-      f2d: 'Curva dei tassi FRED, regimi economici e tracker STOCK Act.',
-      f3t: 'FIRE UCITS & AI BYOK verificata',
-      f3d: 'Simulazione Monte Carlo per la pensione e controllo anti-allucinazione su ogni dato.',
-      guest: 'Continua come Ospite al Terminale \u2192',
-      tab_reg: 'Crea Account', tab_log: 'Accedi', tab_key: 'Chiave Pro',
-      lbl_name: 'Nome visualizzato', lbl_email: 'Email', lbl_pass: 'Password (min 8 caratteri)',
-      lbl_pass_log: 'Password', lbl_key: 'Chiave di Accesso / Pro',
-      btn_reg: 'Crea Account Gratuito', btn_log: 'Accedi', btn_key: 'Sblocca Terminale',
-      note: 'Password cifrate con PBKDF2-HMAC-SHA256 e salvate localmente in SQLite. Zero tracker di terze parti.'
+      nav_preview:'Schermate', nav_modules:'Funzionalità', nav_access:'Free vs Pro',
+      eyebrow:'Zero Telemetria · Local-First · Dati Verificati',
+      headline:'Ricerca azionaria istituzionale, <span class="grad">senza il terminale da 2.000 $/mese.</span>',
+      lead:'Valutazioni dinamiche SEC EDGAR, indicatori Wilder, stagionalità storica, regimi macro FRED, operazioni del Congresso USA e simulazioni FIRE UCITS in un unico workspace.',
+      st1:'Filing ufficiali EDGAR', st2:'Curva tassi e macro live', st3:'Auth locale 210k iterazioni', st4:'Tracker di terze parti',
+      guest:'Continua come Ospite al Terminale \u2192', see_screens:'Guarda le schermate \u2193',
+      tab_reg:'Crea Account', tab_log:'Accedi', tab_key:'Chiave Pro',
+      lbl_name:'Nome visualizzato', lbl_email:'Email', lbl_pass:'Password (min 8 caratteri)',
+      lbl_pass_log:'Password', lbl_key:'Chiave di Accesso / Pro',
+      btn_reg:'Crea Account Gratuito', btn_log:'Accedi', btn_key:'Sblocca Terminale',
+      note:'Password cifrate con PBKDF2-HMAC-SHA256 e salvate localmente in SQLite. Zero tracker di terze parti.',
+      sc_kicker:'Tour del Workspace', sc_title:'Dentro il Terminale WorldFin',
+      sc_sub:'Sfoglia i moduli principali qui sotto. Le schermate scorrono automaticamente e seguono sia il tema scuro Midnight Glass che il tema chiaro.',
+      sc_badge:'Anteprima UI Illustrativa',
+      s_tab0:'1. 360° Outlook', s_tab1:'2. Stagionalità', s_tab2:'3. Momentum OBOS', s_tab3:'4. Fair Value & Bilanci', s_tab4:'5. FIRE UCITS',
+      s0_desc:'Barra compatta che si espande in Macro, Geopolitica, Stagionalità e News filtrate dal rumore.',
+      s0_meta:'Ticker di esempio · Mediana Fair Value vs Spot · Stop ATR',
+      s0_p1:'Regime Macro', s0_p1v:'Neutrale', s0_p2:'Geopolitica', s0_p2v:'Basso Rischio', s0_p2s:'Analisi dazi ed export',
+      s0_p3:'Stagionalità', s0_p3s:'Win rate storico 10A', s0_p4:'News Filtrate', s0_p4s:'Filtro rilevanza azienda',
+      s0_bull:'Perché Sì (Bull) · Prevale 57%', s0_b1:'RSI Wilder (14) mantiene momentum costruttivo', s0_b2:'Prezzo sotto la mediana composita SEC EDGAR',
+      s0_bear:'Cosa Monitorare (Bear) · 43%', s0_r1:'Sensibilità ai tassi se il Treasury 10Y risale', s0_r2:'Livello ATR che invalida lo scenario di breve',
+      s1_title:'Stagionalità Intra-Annuale e Curva Analoga',
+      s1_desc:"Confronta l'andamento dell'anno corrente con le medie a 5/10/20 anni e con l'anno storico più correlato.",
+      s1_k1:'Mese Migliore', s1_s1:'Win rate 69.6%', s1_k2:'Mese Peggiore', s1_s2:'Storno storico medio',
+      s1_k3:'Win Rate Globale', s1_s3:'Finestra mobile 20A', s1_k4:'Anno Analogo', s1_s4:'Migliore correlazione',
+      s1_l1:'Anno Corrente (YTD)', s1_l2:'Media Storica 20A', s1_l3:'Proiezione Analoga', s1_l4:'Linea di Oggi',
+      s2_title:'Scanner Momentum OBOS & Ipercomprato/Ipervenduto',
+      s2_desc:'Vero RSI(14) con smoothing di Wilder, oscillatore stocastico, heat score e delta a 5 giorni.',
+      s2_badge:'Smoothing Wilder', s2_s1:'Delta 5gg: +3.8 · Zona neutrale', s2_s2:'Incrocio rialzista in formazione',
+      s2_k3:'Heat Score Composito', s2_s3:'Profilo rischio-rendimento bilanciato',
+      s2_l1:'Fascia Ipercomprato (>70)', s2_l3:'Fascia Ipervenduto (<30)',
+      s3_title:'Fair Value SEC EDGAR & Forensics di Qualità',
+      s3_desc:'Zero benchmark cablati a mano. Ogni modello salta esplicitamente i dati mancanti e calcola la mediana.',
+      s3_badge:'Solo Bilanci Reali', s3_left:'Valutazione Multi-Metodo (Normalizzata)',
+      s3_z:'Test distanza dal fallimento', s3_f:'Solidità finanziaria su 9 punti', s3_m:'Controllo qualità degli utili',
+      s4_title:'Simulatore FIRE UCITS Europeo & Monte Carlo',
+      s4_desc:'Simula PAC storico, fiscalità dividendi, inflazione e bande P10 / P50 / P90 per la pensione.',
+      s4_k1:'Orizzonte P50', s4_s1:'Target FIRE mediano', s4_k2:'SWR Implicito', s4_s2:'Tasso prelievo sicuro',
+      s4_k3:'Drag Fiscale Div.', s4_s3:'Coerente tra scenari', s4_k4:'FRED 10Y-2Y', s4_s4:'Overlay regime macro',
+      mod_kicker:'Pensato per andare a fondo', mod_title:'Tutto ciò che serve in un unico terminale',
+      c1t:'Bilanci SEC EDGAR Reali', c1p:'Valutazioni e punteggi di qualità calcolati sui filing ufficiali. Nessun numero inventato o prezzo di default nascosto.',
+      c2t:'Macro, Insider & Congresso', c2p:'Curva dei tassi FRED, regimi Fed Funds, movimenti insider e dichiarazioni STOCK Act del Congresso USA.',
+      c3t:'Privacy Local-First', c3p:'Account con PBKDF2-HMAC-SHA256 in SQLite WAL locale, cookie HttpOnly, zero telemetria e cancellazione GDPR.',
+      tier_kicker:'Accesso Semplice', tier_title:'Inizia gratis, passa a Pro quando vuoi',
+      t_free:'Account Free & Ospite', t_free_sub:'Accesso completo al terminale di ricerca principale con dati trasparenti.',
+      tf1:'Overview azioni, scheda azienda e Fair Value SEC EDGAR', tf2:'Stagionalità intra-annuale, curva analoga e OBOS Wilder',
+      tf3:'Bilanci, Ratios, tracker Insider e Congresso USA', tf4:'Simulatore Monte Carlo FIRE UCITS europeo',
+      t_pro:'WorldFin Pro', t_soon:'In arrivo · Accesso con chiave',
+      t_pro_sub:'Pensato per chi vuole sintesi contestuale e filtri avanzati.',
+      tp1:'WorldFin 360° Outlook (Macro + Geopolitica + Stagionalità)', tp2:'Punteggio news contestuale anti-spam',
+      tp3:'Verifica grounding anti-allucinazione sui singoli campi', tp4:'Accesso prioritario alle nuove funzioni portafoglio e AI',
+      cta_t:'Pronto a provare WorldFin?', cta_p:'Entra subito come ospite oppure crea il tuo account locale in pochi secondi.'
     }
   };
+
   var lang = (localStorage.getItem('wf_lang') || 'en').indexOf('it') === 0 ? 'it' : 'en';
   function applyLang(){
     var d = I18N[lang];
     document.querySelectorAll('[data-t]').forEach(function(el){
       var k = el.getAttribute('data-t');
       if (d[k]) el.textContent = d[k];
+    });
+    document.querySelectorAll('[data-t-html]').forEach(function(el){
+      var k = el.getAttribute('data-t-html');
+      if (d[k]) el.innerHTML = d[k];
     });
     document.getElementById('btn-lang').textContent = lang === 'en' ? 'IT' : 'EN';
     document.documentElement.lang = lang;
@@ -338,6 +959,60 @@
     var r = document.documentElement;
     r.setAttribute('data-theme', r.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
   }
+
+  /* Sliding Showcase */
+  var SLIDE_URLS = [
+    'worldfin.local / overview / 360-outlook',
+    'worldfin.local / seasonality / intra-year',
+    'worldfin.local / obos / wilder-momentum',
+    'worldfin.local / fundamentals / sec-edgar',
+    'worldfin.local / fire / ucits-monte-carlo'
+  ];
+  var TOTAL_SLIDES = 5;
+  var curSlide = 0;
+  var AUTO_MS = 5500;
+  var elapsed = 0;
+  var paused = false;
+
+  function renderSlide(){
+    var track = document.getElementById('slides-track');
+    track.style.transform = 'translateX(' + (-curSlide * 100) + '%)';
+    document.getElementById('win-url').textContent = SLIDE_URLS[curSlide];
+    document.querySelectorAll('.sc-tab').forEach(function(b, i){ b.classList.toggle('active', i === curSlide); });
+    document.querySelectorAll('.dot-btn').forEach(function(b, i){ b.classList.toggle('active', i === curSlide); });
+    elapsed = 0;
+    document.getElementById('progress-fill').style.width = '0%';
+  }
+  function goSlide(i){ curSlide = (i + TOTAL_SLIDES) % TOTAL_SLIDES; renderSlide(); }
+  function nextSlide(){ goSlide(curSlide + 1); }
+  function prevSlide(){ goSlide(curSlide - 1); }
+  function pauseAuto(state){ paused = state; }
+
+  setInterval(function(){
+    if (paused) return;
+    elapsed += 100;
+    var pct = Math.min(100, (elapsed / AUTO_MS) * 100);
+    document.getElementById('progress-fill').style.width = pct + '%';
+    if (elapsed >= AUTO_MS) nextSlide();
+  }, 100);
+
+  // Touch swipe & keyboard navigation
+  (function(){
+    var el = document.getElementById('carousel-win');
+    var startX = 0;
+    el.addEventListener('touchstart', function(e){ startX = e.touches[0].clientX; }, { passive:true });
+    el.addEventListener('touchend', function(e){
+      var dx = e.changedTouches[0].clientX - startX;
+      if (Math.abs(dx) > 45){ if (dx < 0) nextSlide(); else prevSlide(); }
+    }, { passive:true });
+    document.addEventListener('keydown', function(e){
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      if (e.key === 'ArrowRight') nextSlide();
+      if (e.key === 'ArrowLeft') prevSlide();
+    });
+  })();
+
+  /* Auth Tabs & Requests */
   function switchTab(id){
     document.querySelectorAll('.tab').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-tab') === id); });
     document.querySelectorAll('.panel').forEach(function(p){ p.classList.toggle('active', p.id === 'panel-' + id); });
