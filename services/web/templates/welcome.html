@@ -275,7 +275,35 @@
     display:flex; transition:transform .52s cubic-bezier(.22,.61,.36,1); will-change:transform;
   }
   .slide{
-    min-width:100%; padding:24px; display:flex; flex-direction:column; gap:16px;
+    min-width:100%; padding:14px; display:flex; flex-direction:column; gap:10px;
+  }
+  .shot-frame{
+    width:100%; border-radius:12px; overflow:hidden; border:1px solid var(--border);
+    background:#050811; cursor:zoom-in; position:relative;
+    aspect-ratio:1440 / 840;
+  }
+  .shot-frame img{
+    width:100%; height:100%; object-fit:cover; object-position:top center; display:block;
+    transition:transform .35s ease;
+  }
+  .shot-frame:hover img{ transform:scale(1.012); }
+  .shot-caption{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    padding:4px 6px 2px; flex-wrap:wrap;
+  }
+  .shot-caption b{ font-size:14px; font-weight:750; letter-spacing:-.01em; color:var(--text); }
+  .shot-caption span{ font-size:12.5px; color:var(--text-3); }
+  .zoom-hint{
+    font-size:11px; color:var(--accent); font-weight:650; white-space:nowrap;
+  }
+  .lightbox{
+    position:fixed; inset:0; z-index:100; display:none; align-items:center; justify-content:center;
+    background:rgba(2,6,14,.9); backdrop-filter:blur(10px); padding:24px; cursor:zoom-out;
+  }
+  .lightbox.open{ display:flex; }
+  .lightbox img{
+    max-width:96vw; max-height:90vh; border-radius:14px; border:1px solid var(--border-hi);
+    box-shadow:0 32px 90px rgba(0,0,0,.85);
   }
   .slide-head{
     display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
@@ -505,25 +533,26 @@
     <section class="sec" id="preview">
       <div class="sec-head">
         <div>
-          <div class="sec-kicker" data-t="sc_kicker">Live Workspace Tour</div>
+          <div class="sec-kicker" data-t="sc_kicker">Real Terminal Screenshots</div>
           <h2 class="sec-title" data-t="sc_title">Inside the WorldFin Terminal</h2>
-          <p class="sec-sub" data-t="sc_sub">Browse the core modules below. Slides auto-advance and adapt to both Midnight Glass dark mode and Swiss Light mode.</p>
+          <p class="sec-sub" data-t="sc_sub">Browse real captures from the live workspace. Click any screenshot to inspect it full-screen.</p>
         </div>
-        <span class="preview-badge" data-t="sc_badge">Illustrative UI Preview</span>
+        <span class="preview-badge" style="color:var(--pos);background:var(--pos-s);border-color:rgba(16,185,129,.28);" data-t="sc_badge">Live App Captures</span>
       </div>
 
       <div class="showcase-tabs" role="tablist">
-        <button class="sc-tab active" onclick="goSlide(0)" data-t="s_tab0">1. 360° Outlook</button>
+        <button class="sc-tab active" onclick="goSlide(0)" data-t="s_tab0">1. Dashboard</button>
         <button class="sc-tab" onclick="goSlide(1)" data-t="s_tab1">2. Seasonality</button>
         <button class="sc-tab" onclick="goSlide(2)" data-t="s_tab2">3. OBOS Momentum</button>
-        <button class="sc-tab" onclick="goSlide(3)" data-t="s_tab3">4. Fair Value &amp; Forensics</button>
-        <button class="sc-tab" onclick="goSlide(4)" data-t="s_tab4">5. UCITS FIRE</button>
+        <button class="sc-tab" onclick="goSlide(3)" data-t="s_tab3">4. Fair Value</button>
+        <button class="sc-tab" onclick="goSlide(4)" data-t="s_tab4">5. Macro Cycles</button>
+        <button class="sc-tab" onclick="goSlide(5)" data-t="s_tab5">6. UCITS FIRE</button>
       </div>
 
       <div class="window" id="carousel-win" onmouseenter="pauseAuto(true)" onmouseleave="pauseAuto(false)">
         <div class="win-bar">
           <div class="win-dots"><i></i><i></i><i></i></div>
-          <div class="win-url" id="win-url">worldfin.local / overview / 360-outlook</div>
+          <div class="win-url" id="win-url">worldfin.local / dashboard</div>
           <div class="win-nav">
             <button class="arrow-btn" onclick="prevSlide()" aria-label="Previous slide">&larr;</button>
             <button class="arrow-btn" onclick="nextSlide()" aria-label="Next slide">&rarr;</button>
@@ -534,194 +563,63 @@
         <div class="slides-viewport">
           <div class="slides-track" id="slides-track">
 
-            <!-- SLIDE 0: 360° OUTLOOK -->
             <div class="slide">
-              <div class="slide-head">
-                <div>
-                  <div class="slide-title">WorldFin 360° Outlook <span class="pill acc">PRO</span></div>
-                  <div class="slide-desc" data-t="s0_desc">Compact score bar that expands into Macro, Geopolitics, Seasonality &amp; Anti-Noise News.</div>
-                </div>
-                <div style="display:flex;gap:8px;align-items:center;">
-                  <span class="pill pos">Grounding 9/9</span>
-                  <span class="pill warn">HOLD</span>
-                </div>
+              <div class="shot-frame" onclick="openLightbox('/static/welcome_shots/01_dashboard.png')">
+                <img src="/static/welcome_shots/01_dashboard.png" alt="WorldFin Markets and Algorithms Dashboard" loading="eager" />
               </div>
-              <div class="m-card">
-                <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;">
-                  <span style="font-family:var(--mono);font-weight:700;font-size:18px;" class="warn-t">+14 <span style="font-size:12px;color:var(--text-4);">/ 100</span></span>
-                  <span style="color:var(--text-3);font-family:var(--mono);" data-t="s0_meta">Sample Ticker · Fair Value Median vs Spot · ATR Stop</span>
-                </div>
-                <div class="gauge-bar"><span class="gauge-dot" style="left:57%;"></span></div>
-                <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--text-4);font-family:var(--mono);">
-                  <span>-100 BEAR</span><span>0 NEUTRAL</span><span>+100 BULL</span>
-                </div>
-              </div>
-              <div class="m-grid-4">
-                <div class="m-card"><div class="m-k" data-t="s0_p1">Macro Regime</div><div class="m-v acc-t" data-t="s0_p1v">Neutral</div><div class="m-s">FRED 10Y-2Y &amp; Fed Funds</div></div>
-                <div class="m-card"><div class="m-k" data-t="s0_p2">Geopolitics</div><div class="m-v pos-t" data-t="s0_p2v">Low Risk</div><div class="m-s" data-t="s0_p2s">Tariff &amp; export scan</div></div>
-                <div class="m-card"><div class="m-k" data-t="s0_p3">Seasonality</div><div class="m-v">58%</div><div class="m-s" data-t="s0_p3s">10Y historical win rate</div></div>
-                <div class="m-card"><div class="m-k" data-t="s0_p4">Filtered News</div><div class="m-v warn-t">+0.18</div><div class="m-s" data-t="s0_p4s">Company-relevance filter</div></div>
-              </div>
-              <div class="m-grid-2">
-                <div class="m-card bull-box">
-                  <div class="m-k pos-t" data-t="s0_bull">Why Yes (Bull) · Prevails 57%</div>
-                  <ul class="m-list">
-                    <li data-t="s0_b1">Wilder RSI(14) holds constructive trend momentum</li>
-                    <li data-t="s0_b2">Trading below median SEC EDGAR composite value</li>
-                  </ul>
-                </div>
-                <div class="m-card bear-box">
-                  <div class="m-k neg-t" data-t="s0_bear">What to Watch (Bear) · 43%</div>
-                  <ul class="m-list">
-                    <li data-t="s0_r1">Rate sensitivity if 10Y Treasury yields push higher</li>
-                    <li data-t="s0_r2">ATR breakdown level invalidates short-term setup</li>
-                  </ul>
-                </div>
+              <div class="shot-caption">
+                <div><b data-t="sc0_t">Markets &amp; Algorithms Dashboard</b> — <span data-t="sc0_d">Live indices, VIX, US 10Y yield, Fear &amp; Greed gauge, and active algorithmic strategies.</span></div>
+                <span class="zoom-hint" data-t="zoom_hint">Click to enlarge</span>
               </div>
             </div>
 
-            <!-- SLIDE 1: SEASONALITY -->
             <div class="slide">
-              <div class="slide-head">
-                <div>
-                  <div class="slide-title" data-t="s1_title">Intra-Year Seasonality &amp; Analog Trajectory</div>
-                  <div class="slide-desc" data-t="s1_desc">Compare current-year cumulative path against 5Y / 10Y / 20Y averages and highest-correlation historical years.</div>
-                </div>
-                <span class="pill acc">Fit Seasonax</span>
+              <div class="shot-frame" onclick="openLightbox('/static/welcome_shots/02_seasonality.png')">
+                <img src="/static/welcome_shots/02_seasonality.png" alt="WorldFin Intra-Year Seasonality Curve" loading="lazy" />
               </div>
-              <div class="m-grid-4">
-                <div class="m-card"><div class="m-k" data-t="s1_k1">Best Month</div><div class="m-v pos-t">Oct (+7.6%)</div><div class="m-s" data-t="s1_s1">Win rate 69.6%</div></div>
-                <div class="m-card"><div class="m-k" data-t="s1_k2">Worst Month</div><div class="m-v neg-t">Feb (-2.9%)</div><div class="m-s" data-t="s1_s2">Historical pullback</div></div>
-                <div class="m-card"><div class="m-k" data-t="s1_k3">Overall Win Rate</div><div class="m-v">60.1%</div><div class="m-s" data-t="s1_s3">20Y rolling window</div></div>
-                <div class="m-card"><div class="m-k" data-t="s1_k4">Analog Match</div><div class="m-v warn-t">+65.5%</div><div class="m-s" data-t="s1_s4">Best correlation year</div></div>
-              </div>
-              <div class="chart-box">
-                <svg viewBox="0 0 760 175" preserveAspectRatio="none" aria-label="Seasonality chart preview">
-                  <line x1="0" y1="35" x2="760" y2="35" stroke="currentColor" stroke-opacity="0.08" />
-                  <line x1="0" y1="88" x2="760" y2="88" stroke="currentColor" stroke-opacity="0.16" stroke-dasharray="4 4" />
-                  <line x1="0" y1="140" x2="760" y2="140" stroke="currentColor" stroke-opacity="0.08" />
-                  <path d="M0,126 C80,118 140,120 210,104 C280,92 340,86 410,74 C490,64 560,54 640,42 C690,36 730,30 760,26" fill="none" stroke="#a855f7" stroke-width="2.5" />
-                  <path d="M0,92 L50,82 L95,105 L145,76 L195,94 L245,58 L295,46 L350,69 L400,52 L455,78 L505,61 L560,48 L615,72 L660,58" fill="none" stroke="#38bdf8" stroke-width="2.8" />
-                  <path d="M0,108 L65,98 L130,112 L200,82 L275,70 L355,84 L430,62 L515,76 L600,66 L660,58 L710,49 L760,39" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="6 5" />
-                  <line x1="660" y1="12" x2="660" y2="165" stroke="#fb7185" stroke-width="1.6" stroke-dasharray="4 4" />
-                  <circle cx="660" cy="58" r="4.5" fill="#38bdf8" />
-                </svg>
-                <div class="legend">
-                  <span><i style="background:#38bdf8;"></i><b data-t="s1_l1">Current Year (YTD)</b></span>
-                  <span><i style="background:#a855f7;"></i><b data-t="s1_l2">20Y Historical Average</b></span>
-                  <span><i style="background:#f59e0b;"></i><b data-t="s1_l3">Best Analog Projection</b></span>
-                  <span><i style="background:#fb7185;"></i><b data-t="s1_l4">Today Split Line</b></span>
-                </div>
+              <div class="shot-caption">
+                <div><b data-t="sc1_t">Intra-Year Seasonality &amp; Analog Curve</b> — <span data-t="sc1_d">Current YTD path vs 25Y historical average, best-correlated analog year, and monthly return matrix.</span></div>
+                <span class="zoom-hint" data-t="zoom_hint">Click to enlarge</span>
               </div>
             </div>
 
-            <!-- SLIDE 2: OBOS MOMENTUM -->
             <div class="slide">
-              <div class="slide-head">
-                <div>
-                  <div class="slide-title" data-t="s2_title">OBOS Momentum &amp; Mean-Reversion Scanner</div>
-                  <div class="slide-desc" data-t="s2_desc">True Wilder's smoothed RSI(14), Stochastic oscillators, heat score, and 5-day delta insight.</div>
-                </div>
-                <span class="pill pos" data-t="s2_badge">Wilder Smoothing</span>
+              <div class="shot-frame" onclick="openLightbox('/static/welcome_shots/03_obos.png')">
+                <img src="/static/welcome_shots/03_obos.png" alt="WorldFin OBOS Momentum Scanner" loading="lazy" />
               </div>
-              <div class="m-grid-3">
-                <div class="m-card">
-                  <div class="m-k">RSI (14) · Wilder</div>
-                  <div class="m-v warn-t">52.4</div>
-                  <div class="gauge-bar"><span class="gauge-dot" style="left:52%;"></span></div>
-                  <div class="m-s" data-t="s2_s1">5d Delta: +3.8 · Neutral zone</div>
-                </div>
-                <div class="m-card">
-                  <div class="m-k">Stoch RSI</div>
-                  <div class="m-v acc-t">64.2</div>
-                  <div class="gauge-bar"><span class="gauge-dot" style="left:64%;"></span></div>
-                  <div class="m-s" data-t="s2_s2">Bullish crossover building</div>
-                </div>
-                <div class="m-card">
-                  <div class="m-k" data-t="s2_k3">Composite Heat Score</div>
-                  <div class="m-v pos-t">58 / 100</div>
-                  <div class="gauge-bar"><span class="gauge-dot" style="left:58%;"></span></div>
-                  <div class="m-s" data-t="s2_s3">Balanced risk-reward profile</div>
-                </div>
-              </div>
-              <div class="chart-box">
-                <svg viewBox="0 0 760 155" preserveAspectRatio="none" aria-label="RSI momentum chart preview">
-                  <rect x="0" y="18" width="760" height="32" fill="#fb7185" fill-opacity="0.09" />
-                  <rect x="0" y="108" width="760" height="32" fill="#10b981" fill-opacity="0.09" />
-                  <line x1="0" y1="50" x2="760" y2="50" stroke="#fb7185" stroke-opacity="0.45" stroke-dasharray="4 4" />
-                  <line x1="0" y1="108" x2="760" y2="108" stroke="#10b981" stroke-opacity="0.45" stroke-dasharray="4 4" />
-                  <path d="M0,118 C60,126 110,98 175,86 C230,76 285,38 350,44 C415,50 460,96 525,92 C590,88 655,66 760,72" fill="none" stroke="#38bdf8" stroke-width="2.8" />
-                </svg>
-                <div class="legend">
-                  <span><i style="background:#fb7185;"></i><b data-t="s2_l1">Overbought Band (&gt;70)</b></span>
-                  <span><i style="background:#38bdf8;"></i><b>Wilder RSI (14)</b></span>
-                  <span><i style="background:#10b981;"></i><b data-t="s2_l3">Oversold Band (&lt;30)</b></span>
-                </div>
+              <div class="shot-caption">
+                <div><b data-t="sc2_t">OBOS Momentum Scanner</b> — <span data-t="sc2_d">Wilder's smoothed RSI(14), Stochastic %K/%D, Williams %R, CCI(20), and 6-month overbought/oversold bands.</span></div>
+                <span class="zoom-hint" data-t="zoom_hint">Click to enlarge</span>
               </div>
             </div>
 
-            <!-- SLIDE 3: FAIR VALUE & FORENSICS -->
             <div class="slide">
-              <div class="slide-head">
-                <div>
-                  <div class="slide-title" data-t="s3_title">SEC EDGAR Fair Value &amp; Quality Forensics</div>
-                  <div class="slide-desc" data-t="s3_desc">Zero hardcoded benchmarks. Every model skips invalid inputs explicitly and reports the median composite.</div>
-                </div>
-                <span class="pill acc" data-t="s3_badge">Real Filings Only</span>
+              <div class="shot-frame" onclick="openLightbox('/static/welcome_shots/04_fundamentals.png')">
+                <img src="/static/welcome_shots/04_fundamentals.png" alt="WorldFin Fair Value and Quality Forensics" loading="lazy" />
               </div>
-              <div class="m-grid-2">
-                <div class="m-card">
-                  <div class="m-k" style="margin-bottom:12px;" data-t="s3_left">Multi-Method Valuation (Normalized)</div>
-                  <div class="bar-row"><span class="bar-lbl">DCF (FCF)</span><div class="bar-track"><div class="bar-fill" style="width:76%;background:#38bdf8;"></div></div><span class="bar-val">1.08x</span></div>
-                  <div class="bar-row"><span class="bar-lbl">Peter Lynch</span><div class="bar-track"><div class="bar-fill" style="width:68%;background:#818cf8;"></div></div><span class="bar-val">0.98x</span></div>
-                  <div class="bar-row"><span class="bar-lbl">EVA Spread</span><div class="bar-track"><div class="bar-fill" style="width:82%;background:#10b981;"></div></div><span class="bar-val">1.15x</span></div>
-                  <div class="bar-row"><span class="bar-lbl">EV / Sales</span><div class="bar-track"><div class="bar-fill" style="width:64%;background:#f59e0b;"></div></div><span class="bar-val">0.94x</span></div>
-                  <div class="bar-row" style="margin-bottom:0;"><span class="bar-lbl" style="color:var(--text);">Median Fair Value</span><div class="bar-track"><div class="bar-fill" style="width:72%;background:linear-gradient(90deg,#38bdf8,#10b981);"></div></div><span class="bar-val pos-t">1.03x</span></div>
-                </div>
-                <div class="m-grid-3" style="grid-template-columns:1fr;gap:10px;">
-                  <div class="m-card" style="display:flex;justify-content:space-between;align-items:center;">
-                    <div><div class="m-k">Altman Z-Score</div><div class="m-s" data-t="s3_z">Bankruptcy distance test</div></div>
-                    <span class="pill pos">4.2 · SAFE</span>
-                  </div>
-                  <div class="m-card" style="display:flex;justify-content:space-between;align-items:center;">
-                    <div><div class="m-k">Piotroski F-Score</div><div class="m-s" data-t="s3_f">9-point financial strength</div></div>
-                    <span class="pill pos">7 / 9</span>
-                  </div>
-                  <div class="m-card" style="display:flex;justify-content:space-between;align-items:center;">
-                    <div><div class="m-k">Beneish M-Score</div><div class="m-s" data-t="s3_m">Earnings manipulation screen</div></div>
-                    <span class="pill acc">-2.4 · CLEAN</span>
-                  </div>
-                </div>
+              <div class="shot-caption">
+                <div><b data-t="sc3_t">Fair Value &amp; Quality Forensics</b> — <span data-t="sc3_d">Peter Lynch, EVA, EV/Sales composite plus Altman Z, Piotroski F, and Beneish M quality scores.</span></div>
+                <span class="zoom-hint" data-t="zoom_hint">Click to enlarge</span>
               </div>
             </div>
 
-            <!-- SLIDE 4: UCITS FIRE -->
             <div class="slide">
-              <div class="slide-head">
-                <div>
-                  <div class="slide-title" data-t="s4_title">European UCITS FIRE &amp; Monte Carlo Simulator</div>
-                  <div class="slide-desc" data-t="s4_desc">Model historical PAC contributions, dividend tax drag, inflation, and P10 / P50 / P90 retirement bands.</div>
-                </div>
-                <span class="pill pos">Monte Carlo</span>
+              <div class="shot-frame" onclick="openLightbox('/static/welcome_shots/05_macro.png')">
+                <img src="/static/welcome_shots/05_macro.png" alt="WorldFin Economic Cycles and Macro Regime" loading="lazy" />
               </div>
-              <div class="m-grid-4">
-                <div class="m-card"><div class="m-k" data-t="s4_k1">P50 Horizon</div><div class="m-v pos-t">14.2 yrs</div><div class="m-s" data-t="s4_s1">Median FIRE target</div></div>
-                <div class="m-card"><div class="m-k" data-t="s4_k2">Implied SWR</div><div class="m-v acc-t">3.6%</div><div class="m-s" data-t="s4_s2">Safe withdrawal rate</div></div>
-                <div class="m-card"><div class="m-k" data-t="s4_k3">Div Tax Drag</div><div class="m-v warn-t">-0.45%</div><div class="m-s" data-t="s4_s3">Consistent across scenarios</div></div>
-                <div class="m-card"><div class="m-k" data-t="s4_k4">FRED 10Y-2Y</div><div class="m-v">+0.32%</div><div class="m-s" data-t="s4_s4">Macro regime overlay</div></div>
+              <div class="shot-caption">
+                <div><b data-t="sc4_t">Economic Cycles &amp; Macro Regime</b> — <span data-t="sc4_d">Merrill Lynch Investment Clock, Ray Dalio quadrant, 10Y-2Y yield curve, CPI, and Fed Funds rate.</span></div>
+                <span class="zoom-hint" data-t="zoom_hint">Click to enlarge</span>
               </div>
-              <div class="chart-box">
-                <svg viewBox="0 0 760 165" preserveAspectRatio="none" aria-label="Monte Carlo fan chart preview">
-                  <path d="M0,150 C180,128 380,82 760,18 L760,118 C420,136 200,148 0,150 Z" fill="#38bdf8" fill-opacity="0.14" />
-                  <path d="M0,150 C180,128 380,82 760,18" fill="none" stroke="#10b981" stroke-width="2.2" stroke-dasharray="5 4" />
-                  <path d="M0,150 C200,134 400,104 760,60" fill="none" stroke="#38bdf8" stroke-width="2.8" />
-                  <path d="M0,150 C200,142 420,130 760,118" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="5 4" />
-                </svg>
-                <div class="legend">
-                  <span><i style="background:#10b981;"></i><b>P90 (Optimistic)</b></span>
-                  <span><i style="background:#38bdf8;"></i><b>P50 (Median Path)</b></span>
-                  <span><i style="background:#f59e0b;"></i><b>P10 (Stress Case)</b></span>
-                </div>
+            </div>
+
+            <div class="slide">
+              <div class="shot-frame" onclick="openLightbox('/static/welcome_shots/06_fire.png')">
+                <img src="/static/welcome_shots/06_fire.png" alt="WorldFin FIRE and ETF Portfolio Planner" loading="lazy" />
+              </div>
+              <div class="shot-caption">
+                <div><b data-t="sc5_t">FIRE &amp; UCITS ETF Portfolio Planner</b> — <span data-t="sc5_d">ISIN search, weighted TER, expected CAGR, annual volatility, and aggregate top-holdings look-through.</span></div>
+                <span class="zoom-hint" data-t="zoom_hint">Click to enlarge</span>
               </div>
             </div>
 
@@ -735,6 +633,11 @@
         <button class="dot-btn" onclick="goSlide(2)" aria-label="Slide 3"></button>
         <button class="dot-btn" onclick="goSlide(3)" aria-label="Slide 4"></button>
         <button class="dot-btn" onclick="goSlide(4)" aria-label="Slide 5"></button>
+        <button class="dot-btn" onclick="goSlide(5)" aria-label="Slide 6"></button>
+      </div>
+
+      <div class="lightbox" id="lightbox" onclick="closeLightbox()">
+        <img id="lightbox-img" src="" alt="WorldFin enlarged screenshot" />
       </div>
     </section>
 
@@ -842,34 +745,16 @@
       lbl_pass_log:'Password', lbl_key:'Access / Pro Key',
       btn_reg:'Create Free Account', btn_log:'Sign In', btn_key:'Unlock Terminal',
       note:'Passwords are hashed with PBKDF2-HMAC-SHA256 and stored locally in SQLite. Zero third-party trackers.',
-      sc_kicker:'Live Workspace Tour', sc_title:'Inside the WorldFin Terminal',
-      sc_sub:'Browse the core modules below. Slides auto-advance and adapt to both Midnight Glass dark mode and Swiss Light mode.',
-      sc_badge:'Illustrative UI Preview',
-      s_tab0:'1. 360° Outlook', s_tab1:'2. Seasonality', s_tab2:'3. OBOS Momentum', s_tab3:'4. Fair Value & Forensics', s_tab4:'5. UCITS FIRE',
-      s0_desc:'Compact score bar that expands into Macro, Geopolitics, Seasonality & Anti-Noise News.',
-      s0_meta:'Sample Ticker · Fair Value Median vs Spot · ATR Stop',
-      s0_p1:'Macro Regime', s0_p1v:'Neutral', s0_p2:'Geopolitics', s0_p2v:'Low Risk', s0_p2s:'Tariff & export scan',
-      s0_p3:'Seasonality', s0_p3s:'10Y historical win rate', s0_p4:'Filtered News', s0_p4s:'Company-relevance filter',
-      s0_bull:'Why Yes (Bull) · Prevails 57%', s0_b1:'Wilder RSI(14) holds constructive trend momentum', s0_b2:'Trading below median SEC EDGAR composite value',
-      s0_bear:'What to Watch (Bear) · 43%', s0_r1:'Rate sensitivity if 10Y Treasury yields push higher', s0_r2:'ATR breakdown level invalidates short-term setup',
-      s1_title:'Intra-Year Seasonality & Analog Trajectory',
-      s1_desc:'Compare current-year cumulative path against 5Y / 10Y / 20Y averages and highest-correlation historical years.',
-      s1_k1:'Best Month', s1_s1:'Win rate 69.6%', s1_k2:'Worst Month', s1_s2:'Historical pullback',
-      s1_k3:'Overall Win Rate', s1_s3:'20Y rolling window', s1_k4:'Analog Match', s1_s4:'Best correlation year',
-      s1_l1:'Current Year (YTD)', s1_l2:'20Y Historical Average', s1_l3:'Best Analog Projection', s1_l4:'Today Split Line',
-      s2_title:'OBOS Momentum & Mean-Reversion Scanner',
-      s2_desc:"True Wilder's smoothed RSI(14), Stochastic oscillators, heat score, and 5-day delta insight.",
-      s2_badge:'Wilder Smoothing', s2_s1:'5d Delta: +3.8 · Neutral zone', s2_s2:'Bullish crossover building',
-      s2_k3:'Composite Heat Score', s2_s3:'Balanced risk-reward profile',
-      s2_l1:'Overbought Band (>70)', s2_l3:'Oversold Band (<30)',
-      s3_title:'SEC EDGAR Fair Value & Quality Forensics',
-      s3_desc:'Zero hardcoded benchmarks. Every model skips invalid inputs explicitly and reports the median composite.',
-      s3_badge:'Real Filings Only', s3_left:'Multi-Method Valuation (Normalized)',
-      s3_z:'Bankruptcy distance test', s3_f:'9-point financial strength', s3_m:'Earnings manipulation screen',
-      s4_title:'European UCITS FIRE & Monte Carlo Simulator',
-      s4_desc:'Model historical PAC contributions, dividend tax drag, inflation, and P10 / P50 / P90 retirement bands.',
-      s4_k1:'P50 Horizon', s4_s1:'Median FIRE target', s4_k2:'Implied SWR', s4_s2:'Safe withdrawal rate',
-      s4_k3:'Div Tax Drag', s4_s3:'Consistent across scenarios', s4_k4:'FRED 10Y-2Y', s4_s4:'Macro regime overlay',
+      sc_kicker:'Real Terminal Screenshots', sc_title:'Inside the WorldFin Terminal',
+      sc_sub:'Browse real captures from the live workspace. Click any screenshot to inspect it full-screen.',
+      sc_badge:'Live App Captures', zoom_hint:'Click to enlarge',
+      s_tab0:'1. Dashboard', s_tab1:'2. Seasonality', s_tab2:'3. OBOS Momentum', s_tab3:'4. Fair Value', s_tab4:'5. Macro Cycles', s_tab5:'6. UCITS FIRE',
+      sc0_t:'Markets & Algorithms Dashboard', sc0_d:'Live indices, VIX, US 10Y yield, Fear & Greed gauge, and active algorithmic strategies.',
+      sc1_t:'Intra-Year Seasonality & Analog Curve', sc1_d:'Current YTD path vs 25Y historical average, best-correlated analog year, and monthly return matrix.',
+      sc2_t:'OBOS Momentum Scanner', sc2_d:"Wilder's smoothed RSI(14), Stochastic %K/%D, Williams %R, CCI(20), and 6-month overbought/oversold bands.",
+      sc3_t:'Fair Value & Quality Forensics', sc3_d:'Peter Lynch, EVA, EV/Sales composite plus Altman Z, Piotroski F, and Beneish M quality scores.',
+      sc4_t:'Economic Cycles & Macro Regime', sc4_d:'Merrill Lynch Investment Clock, Ray Dalio quadrant, 10Y-2Y yield curve, CPI, and Fed Funds rate.',
+      sc5_t:'FIRE & UCITS ETF Portfolio Planner', sc5_d:'ISIN search, weighted TER, expected CAGR, annual volatility, and aggregate top-holdings look-through.',
       mod_kicker:'Built for Depth', mod_title:'Everything you need in one cohesive terminal',
       c1t:'Real SEC EDGAR Filings', c1p:'Valuation and quality scores run directly on official financial statements. No fake benchmarks or hidden default prices.',
       c2t:'Macro, Insider & Congress', c2p:'Track FRED Treasury yield curves, Fed Funds regimes, SEC insider activity, and US Congress STOCK Act disclosures side by side.',
@@ -896,34 +781,16 @@
       lbl_pass_log:'Password', lbl_key:'Chiave di Accesso / Pro',
       btn_reg:'Crea Account Gratuito', btn_log:'Accedi', btn_key:'Sblocca Terminale',
       note:'Password cifrate con PBKDF2-HMAC-SHA256 e salvate localmente in SQLite. Zero tracker di terze parti.',
-      sc_kicker:'Tour del Workspace', sc_title:'Dentro il Terminale WorldFin',
-      sc_sub:'Sfoglia i moduli principali qui sotto. Le schermate scorrono automaticamente e seguono sia il tema scuro Midnight Glass che il tema chiaro.',
-      sc_badge:'Anteprima UI Illustrativa',
-      s_tab0:'1. 360° Outlook', s_tab1:'2. Stagionalità', s_tab2:'3. Momentum OBOS', s_tab3:'4. Fair Value & Bilanci', s_tab4:'5. FIRE UCITS',
-      s0_desc:'Barra compatta che si espande in Macro, Geopolitica, Stagionalità e News filtrate dal rumore.',
-      s0_meta:'Ticker di esempio · Mediana Fair Value vs Spot · Stop ATR',
-      s0_p1:'Regime Macro', s0_p1v:'Neutrale', s0_p2:'Geopolitica', s0_p2v:'Basso Rischio', s0_p2s:'Analisi dazi ed export',
-      s0_p3:'Stagionalità', s0_p3s:'Win rate storico 10A', s0_p4:'News Filtrate', s0_p4s:'Filtro rilevanza azienda',
-      s0_bull:'Perché Sì (Bull) · Prevale 57%', s0_b1:'RSI Wilder (14) mantiene momentum costruttivo', s0_b2:'Prezzo sotto la mediana composita SEC EDGAR',
-      s0_bear:'Cosa Monitorare (Bear) · 43%', s0_r1:'Sensibilità ai tassi se il Treasury 10Y risale', s0_r2:'Livello ATR che invalida lo scenario di breve',
-      s1_title:'Stagionalità Intra-Annuale e Curva Analoga',
-      s1_desc:"Confronta l'andamento dell'anno corrente con le medie a 5/10/20 anni e con l'anno storico più correlato.",
-      s1_k1:'Mese Migliore', s1_s1:'Win rate 69.6%', s1_k2:'Mese Peggiore', s1_s2:'Storno storico medio',
-      s1_k3:'Win Rate Globale', s1_s3:'Finestra mobile 20A', s1_k4:'Anno Analogo', s1_s4:'Migliore correlazione',
-      s1_l1:'Anno Corrente (YTD)', s1_l2:'Media Storica 20A', s1_l3:'Proiezione Analoga', s1_l4:'Linea di Oggi',
-      s2_title:'Scanner Momentum OBOS & Ipercomprato/Ipervenduto',
-      s2_desc:'Vero RSI(14) con smoothing di Wilder, oscillatore stocastico, heat score e delta a 5 giorni.',
-      s2_badge:'Smoothing Wilder', s2_s1:'Delta 5gg: +3.8 · Zona neutrale', s2_s2:'Incrocio rialzista in formazione',
-      s2_k3:'Heat Score Composito', s2_s3:'Profilo rischio-rendimento bilanciato',
-      s2_l1:'Fascia Ipercomprato (>70)', s2_l3:'Fascia Ipervenduto (<30)',
-      s3_title:'Fair Value SEC EDGAR & Forensics di Qualità',
-      s3_desc:'Zero benchmark cablati a mano. Ogni modello salta esplicitamente i dati mancanti e calcola la mediana.',
-      s3_badge:'Solo Bilanci Reali', s3_left:'Valutazione Multi-Metodo (Normalizzata)',
-      s3_z:'Test distanza dal fallimento', s3_f:'Solidità finanziaria su 9 punti', s3_m:'Controllo qualità degli utili',
-      s4_title:'Simulatore FIRE UCITS Europeo & Monte Carlo',
-      s4_desc:'Simula PAC storico, fiscalità dividendi, inflazione e bande P10 / P50 / P90 per la pensione.',
-      s4_k1:'Orizzonte P50', s4_s1:'Target FIRE mediano', s4_k2:'SWR Implicito', s4_s2:'Tasso prelievo sicuro',
-      s4_k3:'Drag Fiscale Div.', s4_s3:'Coerente tra scenari', s4_k4:'FRED 10Y-2Y', s4_s4:'Overlay regime macro',
+      sc_kicker:'Screenshot Reali del Terminale', sc_title:'Dentro il Terminale WorldFin',
+      sc_sub:"Sfoglia le schermate reali dell'app dal vivo. Clicca su qualsiasi immagine per ingrandirla.",
+      sc_badge:'Schermate Reali', zoom_hint:'Clicca per ingrandire',
+      s_tab0:'1. Dashboard', s_tab1:'2. Stagionalità', s_tab2:'3. Momentum OBOS', s_tab3:'4. Fair Value', s_tab4:'5. Cicli Macro', s_tab5:'6. FIRE UCITS',
+      sc0_t:'Dashboard Mercati & Algoritmi', sc0_d:'Indici live, VIX, rendimento Treasury 10Y, indice Fear & Greed e strategie algoritmiche attive.',
+      sc1_t:'Stagionalità Intra-Annuale & Curva Analoga', sc1_d:"Andamento YTD rispetto alla media storica a 25 anni, anno analogo più correlato e matrice mensile.",
+      sc2_t:'Scanner Momentum OBOS', sc2_d:'RSI(14) con smoothing di Wilder, Stocastico %K/%D, Williams %R, CCI(20) e bande a 6 mesi.',
+      sc3_t:'Fair Value & Forensics di Qualità', sc3_d:'Composito Peter Lynch, EVA e EV/Sales insieme a Altman Z, Piotroski F e Beneish M.',
+      sc4_t:'Cicli Economici & Regime Macro', sc4_d:'Orologio Merrill Lynch, quadrante Ray Dalio, curva 10Y-2Y, inflazione CPI e tassi Fed Funds.',
+      sc5_t:'Pianificatore FIRE & ETF UCITS', sc5_d:'Ricerca ISIN, TER pesato, CAGR atteso, volatilità annua e look-through dei principali titoli.',
       mod_kicker:'Pensato per andare a fondo', mod_title:'Tutto ciò che serve in un unico terminale',
       c1t:'Bilanci SEC EDGAR Reali', c1p:'Valutazioni e punteggi di qualità calcolati sui filing ufficiali. Nessun numero inventato o prezzo di default nascosto.',
       c2t:'Macro, Insider & Congresso', c2p:'Curva dei tassi FRED, regimi Fed Funds, movimenti insider e dichiarazioni STOCK Act del Congresso USA.',
@@ -962,17 +829,28 @@
 
   /* Sliding Showcase */
   var SLIDE_URLS = [
-    'worldfin.local / overview / 360-outlook',
-    'worldfin.local / seasonality / intra-year',
-    'worldfin.local / obos / wilder-momentum',
-    'worldfin.local / fundamentals / sec-edgar',
-    'worldfin.local / fire / ucits-monte-carlo'
+    'worldfin.local / dashboard',
+    'worldfin.local / nvda / seasonality',
+    'worldfin.local / nvda / obos',
+    'worldfin.local / nvda / fundamentals',
+    'worldfin.local / macro-cycles',
+    'worldfin.local / fire-etf-planner'
   ];
-  var TOTAL_SLIDES = 5;
+  var TOTAL_SLIDES = 6;
   var curSlide = 0;
   var AUTO_MS = 5500;
   var elapsed = 0;
   var paused = false;
+
+  function openLightbox(src){
+    document.getElementById('lightbox-img').src = src;
+    document.getElementById('lightbox').classList.add('open');
+    pauseAuto(true);
+  }
+  function closeLightbox(){
+    document.getElementById('lightbox').classList.remove('open');
+    pauseAuto(false);
+  }
 
   function renderSlide(){
     var track = document.getElementById('slides-track');
@@ -1007,6 +885,7 @@
     }, { passive:true });
     document.addEventListener('keydown', function(e){
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      if (e.key === 'Escape') closeLightbox();
       if (e.key === 'ArrowRight') nextSlide();
       if (e.key === 'ArrowLeft') prevSlide();
     });
