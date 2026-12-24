@@ -1,0 +1,63 @@
+"""Unit & API tests for PBKDF2 email/password accounts and the /welcome page."""
+from __future__ import annotations
+
+import os
+import tempfile
+
+import pytest
+
+
+def test_welcome_page_served():
+    from fastapi.testclient import TestClient
+    from services.web.app import app
+
+    client = TestClient(app)
+    r = client.get("/welcome")
+    assert r.status_code == 200
+    assert "Create Account" in r.text
+    assert "Continue as Guest" in r.text
+
+
+def test_user_register_login_and_status(monkeypatch):
+    from fastapi.testclient import TestClient
+    from services.web import auth_waitlist as aw
+    from services.web.app import app
+
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        db_path = os.path.join(tmp, "test_access.db")
+        monkeypatch.setattr(aw, "_DB_PATH", db_path)
+        aw._FAILED_REDEEMS.clear()
+        aw.init_auth_db()
+
+        client = TestClient(app)
+
+        # Short password rejected
+        r_bad = client.post("/api/auth/register", json={"email": "new@example.com", "password": "123", "display_name": "New"})
+        assert r_bad.status_code == 400
+
+        # Valid registration succeeds and issues wf_session cookie
+        r_reg = client.post("/api/auth/register", json={"email": "new@example.com", "password": "StrongPassword123!", "display_name": "Alex"})
+        assert r_reg.status_code == 200
+        assert r_reg.json()["ok"] is True
+        assert r_reg.json()["is_admin"] is False
+        assert "wf_session" in r_reg.cookies
+
+        # Duplicate email rejected
+        r_dup = client.post("/api/auth/register", json={"email": "new@example.com", "password": "StrongPassword123!"})
+        assert r_dup.status_code == 409
+
+        # Status confirms authenticated member
+        r_st = client.get("/api/auth/status")
+        assert r_st.status_code == 200
+        assert r_st.json()["authenticated"] is True
+        assert r_st.json()["is_admin"] is False
+
+        # Wrong password rejected
+        r_wrong = client.post("/api/auth/login", json={"email": "new@example.com", "password": "WrongPassword!"})
+        assert r_wrong.status_code == 401
+
+        # Correct password succeeds
+        r_ok = client.post("/api/auth/login", json={"email": "new@example.com", "password": "StrongPassword123!"})
+        assert r_ok.status_code == 200
+        assert r_ok.json()["ok"] is True
+        aw._FAILED_REDEEMS.clear()

@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WorldFin — Create Account or Sign In</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --font:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    --mono:"JetBrains Mono","SF Mono",ui-monospace,Menlo,monospace;
+    --bg:#050811;
+    --surface:rgba(13,19,34,.92);
+    --surface-2:rgba(20,28,48,.96);
+    --border:rgba(148,163,184,.16);
+    --border-hi:rgba(148,163,184,.3);
+    --text:#f8fafc;
+    --text-2:#cbd5e1;
+    --text-3:#94a3b8;
+    --text-4:#64748b;
+    --accent:#38bdf8;
+    --accent-s:rgba(56,189,248,.14);
+    --pos:#10b981;
+    --pos-s:rgba(16,185,129,.14);
+    --neg:#fb7185;
+    --neg-s:rgba(251,113,133,.14);
+    --shadow:0 32px 72px -20px rgba(0,0,0,.9), 0 8px 24px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.12);
+  }
+  [data-theme="light"]{
+    --bg:#eaeef5;
+    --surface:#ffffff;
+    --surface-2:#f4f6fa;
+    --border:rgba(15,23,42,.09);
+    --border-hi:rgba(15,23,42,.18);
+    --text:#0b1220;
+    --text-2:#334155;
+    --text-3:#5b667a;
+    --text-4:#8490a3;
+    --accent:#1d4ed8;
+    --accent-s:rgba(29,78,216,.1);
+    --pos:#047857;
+    --pos-s:rgba(4,120,87,.1);
+    --neg:#be123c;
+    --neg-s:rgba(190,18,60,.1);
+    --shadow:0 24px 60px -18px rgba(15,23,42,.16), 0 6px 18px rgba(15,23,42,.06);
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  body{
+    font-family:var(--font);
+    background-color:var(--bg);
+    background-image:
+      radial-gradient(ellipse 78% 52% at 14% 0%, rgba(56,189,248,.22), transparent 56%),
+      radial-gradient(ellipse 68% 48% at 90% 4%, rgba(129,140,248,.2), transparent 54%),
+      radial-gradient(rgba(148,163,184,.08) 1px, transparent 1px);
+    background-size:100% 820px, 100% 820px, 28px 28px;
+    background-repeat:no-repeat, no-repeat, repeat;
+    color:var(--text);
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    -webkit-font-smoothing:antialiased;
+    transition:background-color .2s, color .2s;
+  }
+  [data-theme="light"] body, body[data-theme="light"]{
+    background-image:
+      radial-gradient(ellipse 60% 42% at 10% 0%, rgba(29,78,216,.08), transparent 56%),
+      radial-gradient(ellipse 50% 38% at 92% 6%, rgba(4,120,87,.055), transparent 54%);
+    background-size:100% 780px, 100% 780px;
+  }
+
+  .top{
+    width:100%; max-width:1180px; margin:0 auto; padding:20px 24px;
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+  }
+  .brand{ display:flex; align-items:center; gap:10px; text-decoration:none; color:var(--text); }
+  .logo-mark{
+    width:34px; height:34px; border-radius:10px;
+    background:linear-gradient(135deg,#38bdf8,#6366f1);
+    display:grid; place-items:center; font-weight:800; font-size:14px; color:#fff;
+    box-shadow:0 8px 24px -6px rgba(56,189,248,.6), inset 0 1px 0 rgba(255,255,255,.35);
+  }
+  .brand-name{ font-size:15.5px; font-weight:750; letter-spacing:-.02em; }
+  .brand-name span{ color:var(--text-3); font-weight:500; }
+  .top-actions{ display:flex; align-items:center; gap:8px; }
+  .chip-btn{
+    padding:6px 12px; border-radius:999px; font-size:12px; font-weight:600;
+    background:var(--surface); border:1px solid var(--border); color:var(--text-2);
+    cursor:pointer; font-family:var(--font); transition:.15s;
+  }
+  .chip-btn:hover{ border-color:var(--accent); color:var(--text); }
+
+  .main{
+    flex:1; width:100%; max-width:1180px; margin:0 auto; padding:24px 24px 64px;
+    display:grid; grid-template-columns:1.15fr 0.85fr; gap:48px; align-items:center;
+  }
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:7px; padding:5px 12px; border-radius:999px;
+    background:var(--pos-s); border:1px solid rgba(16,185,129,.28); color:var(--pos);
+    font-size:11.5px; font-weight:700; letter-spacing:.02em; margin-bottom:18px;
+  }
+  .dot{ width:6px; height:6px; border-radius:50%; background:currentColor; box-shadow:0 0 8px currentColor; }
+  h1{
+    font-size:clamp(32px,4.2vw,48px); font-weight:800; letter-spacing:-.038em; line-height:1.08;
+    margin-bottom:16px;
+  }
+  .lead{ font-size:15.5px; color:var(--text-3); line-height:1.6; max-width:520px; margin-bottom:28px; }
+
+  .features{ display:flex; flex-direction:column; gap:12px; margin-bottom:28px; }
+  .feat{
+    display:flex; align-items:flex-start; gap:13px; padding:13px 15px; border-radius:14px;
+    background:var(--surface); border:1px solid var(--border);
+  }
+  .feat-ico{
+    width:32px; height:32px; flex-shrink:0; border-radius:9px; display:grid; place-items:center;
+    background:var(--accent-s); color:var(--accent);
+  }
+  .feat b{ font-size:13.5px; display:block; margin-bottom:2px; }
+  .feat span{ font-size:12px; color:var(--text-3); line-height:1.4; }
+
+  .guest-link{
+    display:inline-flex; align-items:center; gap:8px; color:var(--accent);
+    text-decoration:none; font-size:13.5px; font-weight:700; padding:8px 0;
+  }
+  .guest-link:hover{ text-decoration:underline; }
+
+  /* Auth Card */
+  .auth-card{
+    background:var(--surface);
+    background-image:linear-gradient(160deg, rgba(255,255,255,.05), transparent 42%);
+    border:1px solid var(--border); border-radius:22px; box-shadow:var(--shadow);
+    padding:26px;
+  }
+  [data-theme="light"] .auth-card{ background-image:none; }
+  .tabs{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:5px; padding:5px;
+    border-radius:12px; background:var(--surface-2); border:1px solid var(--border);
+    margin-bottom:22px;
+  }
+  .tab{
+    border:none; background:none; color:var(--text-3); font-size:12.5px; font-weight:650;
+    padding:9px 8px; border-radius:8px; cursor:pointer; font-family:var(--font); transition:.15s;
+  }
+  .tab.active{
+    background:var(--surface); color:var(--text);
+    box-shadow:0 2px 8px rgba(0,0,0,.22), inset 0 0 0 1px var(--border-hi);
+  }
+  .panel{ display:none; flex-direction:column; gap:14px; }
+  .panel.active{ display:flex; }
+  .field{ display:flex; flex-direction:column; gap:6px; }
+  label{ font-size:11.5px; font-weight:650; color:var(--text-2); letter-spacing:.02em; }
+  input{
+    width:100%; padding:11px 13px; border-radius:11px; font-size:13.5px;
+    background:var(--surface-2); border:1px solid var(--border); color:var(--text);
+    font-family:var(--font); outline:none; transition:border-color .15s, box-shadow .15s;
+  }
+  input:focus{ border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-s); }
+  .submit{
+    width:100%; margin-top:4px; padding:12px 16px; border-radius:11px; border:none;
+    background:linear-gradient(135deg,#38bdf8,#6366f1); color:#fff;
+    font-size:13.5px; font-weight:700; cursor:pointer; font-family:var(--font);
+    box-shadow:0 10px 26px -8px rgba(56,189,248,.6), inset 0 1px 0 rgba(255,255,255,.32);
+    transition:transform .12s ease, opacity .15s;
+  }
+  .submit:hover{ transform:translateY(-1px); }
+  .submit:disabled{ opacity:.6; cursor:not-allowed; }
+  .msg{
+    display:none; padding:10px 12px; border-radius:10px; font-size:12.5px; line-height:1.4;
+  }
+  .msg.err{ display:block; background:var(--neg-s); color:var(--neg); border:1px solid rgba(251,113,133,.32); }
+  .msg.ok{ display:block; background:var(--pos-s); color:var(--pos); border:1px solid rgba(16,185,129,.32); }
+  .note{ font-size:11.5px; color:var(--text-4); text-align:center; line-height:1.45; margin-top:14px; }
+
+  .foot{
+    text-align:center; padding:18px 20px; font-size:11.5px; color:var(--text-4);
+    border-top:1px solid var(--border);
+  }
+  @media(max-width:920px){
+    .main{ grid-template-columns:1fr; gap:30px; padding-top:14px; }
+  }
+</style>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/">
+      <div class="logo-mark">W</div>
+      <div class="brand-name">WorldFin <span>/ Terminal</span></div>
+    </a>
+    <div class="top-actions">
+      <button class="chip-btn" id="btn-lang" onclick="toggleLang()">IT</button>
+      <button class="chip-btn" onclick="toggleTheme()">Dark / Light</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <section>
+      <div class="eyebrow"><span class="dot"></span><span data-t="eyebrow">Zero Telemetry · Local-First · Grounded Data</span></div>
+      <h1 data-t="headline">Institutional equity research, without the $2,000/mo terminal.</h1>
+      <p class="lead" data-t="lead">Dynamic SEC EDGAR valuation, Wilder momentum analytics, FRED macro regimes, US Congress trades, and European UCITS FIRE simulations in one fast workspace.</p>
+
+      <div class="features">
+        <div class="feat">
+          <div class="feat-ico">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 5-6"/></svg>
+          </div>
+          <div>
+            <b data-t="f1t">Real SEC EDGAR Fair Value &amp; Forensics</b>
+            <span data-t="f1d">DCF, Lynch, EVA, Altman Z, Piotroski F &amp; Beneish M computed transparently from actual filings.</span>
+          </div>
+        </div>
+        <div class="feat">
+          <div class="feat-ico">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18"/></svg>
+          </div>
+          <div>
+            <b data-t="f2t">Macro Cycles &amp; US Congress Alpha</b>
+            <span data-t="f2d">FRED Treasury yield curves, regime detection, and tracked STOCK Act disclosures.</span>
+          </div>
+        </div>
+        <div class="feat">
+          <div class="feat-ico">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <div>
+            <b data-t="f3t">UCITS FIRE &amp; Grounded BYOK AI</b>
+            <span data-t="f3d">Monte Carlo retirement planning and strict anti-hallucination field verification.</span>
+          </div>
+        </div>
+      </div>
+
+      <a class="guest-link" href="/" data-t="guest">Continue as Guest to the Terminal &rarr;</a>
+    </section>
+
+    <section class="auth-card">
+      <div class="tabs">
+        <button class="tab active" data-tab="register" onclick="switchTab('register')" data-t="tab_reg">Create Account</button>
+        <button class="tab" data-tab="login" onclick="switchTab('login')" data-t="tab_log">Sign In</button>
+        <button class="tab" data-tab="key" onclick="switchTab('key')" data-t="tab_key">Pro Key</button>
+      </div>
+
+      <div id="auth-msg" class="msg"></div>
+
+      <!-- REGISTER -->
+      <form class="panel active" id="panel-register" onsubmit="handleRegister(event)">
+        <div class="field">
+          <label for="reg-name" data-t="lbl_name">Display Name</label>
+          <input id="reg-name" type="text" placeholder="Alex" autocomplete="name" />
+        </div>
+        <div class="field">
+          <label for="reg-email" data-t="lbl_email">Email</label>
+          <input id="reg-email" type="email" required placeholder="you@example.com" autocomplete="email" />
+        </div>
+        <div class="field">
+          <label for="reg-pass" data-t="lbl_pass">Password (min 8 chars)</label>
+          <input id="reg-pass" type="password" required minlength="8" placeholder="••••••••" autocomplete="new-password" />
+        </div>
+        <button class="submit" type="submit" id="btn-reg" data-t="btn_reg">Create Free Account</button>
+      </form>
+
+      <!-- LOGIN -->
+      <form class="panel" id="panel-login" onsubmit="handleLogin(event)">
+        <div class="field">
+          <label for="log-email" data-t="lbl_email">Email</label>
+          <input id="log-email" type="email" required placeholder="you@example.com" autocomplete="email" />
+        </div>
+        <div class="field">
+          <label for="log-pass" data-t="lbl_pass_log">Password</label>
+          <input id="log-pass" type="password" required placeholder="••••••••" autocomplete="current-password" />
+        </div>
+        <button class="submit" type="submit" id="btn-log" data-t="btn_log">Sign In</button>
+      </form>
+
+      <!-- PRO KEY -->
+      <form class="panel" id="panel-key" onsubmit="handleKey(event)">
+        <div class="field">
+          <label for="pro-key" data-t="lbl_key">Access / Pro Key</label>
+          <input id="pro-key" type="text" required placeholder="WF-PRO-..." autocomplete="off" style="font-family:var(--mono);" />
+        </div>
+        <button class="submit" type="submit" id="btn-key" data-t="btn_key">Unlock Terminal</button>
+      </form>
+
+      <p class="note" data-t="note">Passwords are hashed with PBKDF2-HMAC-SHA256 and stored locally in SQLite. Zero third-party trackers.</p>
+    </section>
+  </main>
+
+  <footer class="foot">WorldFin &middot; Dual-licensed AGPL-3.0 + Commercial &middot; For research and educational use only.</footer>
+
+<script>
+  var I18N = {
+    en: {
+      eyebrow: 'Zero Telemetry · Local-First · Grounded Data',
+      headline: 'Institutional equity research, without the $2,000/mo terminal.',
+      lead: 'Dynamic SEC EDGAR valuation, Wilder momentum analytics, FRED macro regimes, US Congress trades, and European UCITS FIRE simulations in one fast workspace.',
+      f1t: 'Real SEC EDGAR Fair Value & Forensics',
+      f1d: 'DCF, Lynch, EVA, Altman Z, Piotroski F & Beneish M computed transparently from actual filings.',
+      f2t: 'Macro Cycles & US Congress Alpha',
+      f2d: 'FRED Treasury yield curves, regime detection, and tracked STOCK Act disclosures.',
+      f3t: 'UCITS FIRE & Grounded BYOK AI',
+      f3d: 'Monte Carlo retirement planning and strict anti-hallucination field verification.',
+      guest: 'Continue as Guest to the Terminal \u2192',
+      tab_reg: 'Create Account', tab_log: 'Sign In', tab_key: 'Pro Key',
+      lbl_name: 'Display Name', lbl_email: 'Email', lbl_pass: 'Password (min 8 chars)',
+      lbl_pass_log: 'Password', lbl_key: 'Access / Pro Key',
+      btn_reg: 'Create Free Account', btn_log: 'Sign In', btn_key: 'Unlock Terminal',
+      note: 'Passwords are hashed with PBKDF2-HMAC-SHA256 and stored locally in SQLite. Zero third-party trackers.'
+    },
+    it: {
+      eyebrow: 'Zero Telemetria · Local-First · Dati Verificati',
+      headline: 'Ricerca azionaria istituzionale, senza il terminale da 2.000 $/mese.',
+      lead: 'Valutazioni dinamiche SEC EDGAR, indicatori Wilder, regimi macro FRED, operazioni del Congresso USA e simulazioni FIRE UCITS in un unico workspace.',
+      f1t: 'Fair Value & Bilanci SEC EDGAR reali',
+      f1d: 'DCF, Lynch, EVA, Altman Z, Piotroski F e Beneish M calcolati in modo trasparente dai filing ufficiali.',
+      f2t: 'Cicli Macro & Congresso USA',
+      f2d: 'Curva dei tassi FRED, regimi economici e tracker STOCK Act.',
+      f3t: 'FIRE UCITS & AI BYOK verificata',
+      f3d: 'Simulazione Monte Carlo per la pensione e controllo anti-allucinazione su ogni dato.',
+      guest: 'Continua come Ospite al Terminale \u2192',
+      tab_reg: 'Crea Account', tab_log: 'Accedi', tab_key: 'Chiave Pro',
+      lbl_name: 'Nome visualizzato', lbl_email: 'Email', lbl_pass: 'Password (min 8 caratteri)',
+      lbl_pass_log: 'Password', lbl_key: 'Chiave di Accesso / Pro',
+      btn_reg: 'Crea Account Gratuito', btn_log: 'Accedi', btn_key: 'Sblocca Terminale',
+      note: 'Password cifrate con PBKDF2-HMAC-SHA256 e salvate localmente in SQLite. Zero tracker di terze parti.'
+    }
+  };
+  var lang = (localStorage.getItem('wf_lang') || 'en').indexOf('it') === 0 ? 'it' : 'en';
+  function applyLang(){
+    var d = I18N[lang];
+    document.querySelectorAll('[data-t]').forEach(function(el){
+      var k = el.getAttribute('data-t');
+      if (d[k]) el.textContent = d[k];
+    });
+    document.getElementById('btn-lang').textContent = lang === 'en' ? 'IT' : 'EN';
+    document.documentElement.lang = lang;
+  }
+  function toggleLang(){ lang = lang === 'en' ? 'it' : 'en'; localStorage.setItem('wf_lang', lang); applyLang(); }
+  function toggleTheme(){
+    var r = document.documentElement;
+    r.setAttribute('data-theme', r.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
+  }
+  function switchTab(id){
+    document.querySelectorAll('.tab').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-tab') === id); });
+    document.querySelectorAll('.panel').forEach(function(p){ p.classList.toggle('active', p.id === 'panel-' + id); });
+    showMsg('', '');
+  }
+  function showMsg(text, kind){
+    var el = document.getElementById('auth-msg');
+    el.className = 'msg' + (kind ? ' ' + kind : '');
+    el.textContent = text || '';
+  }
+  async function postJson(url, body, btnId){
+    var btn = document.getElementById(btnId);
+    if (btn) btn.disabled = true;
+    showMsg('', '');
+    try {
+      var res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      var data = await res.json().catch(function(){ return {}; });
+      if (!res.ok || data.ok === false){
+        showMsg(data.detail || data.error || 'Request failed.', 'err');
+        return;
+      }
+      if (data.token) localStorage.setItem('wf_auth_token', data.token);
+      showMsg(data.message || 'Success! Redirecting...', 'ok');
+      setTimeout(function(){ window.location.href = '/'; }, 650);
+    } catch(e){
+      showMsg('Network error. Please try again.', 'err');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+  function handleRegister(e){
+    e.preventDefault();
+    postJson('/api/auth/register', {
+      display_name: document.getElementById('reg-name').value.trim(),
+      email: document.getElementById('reg-email').value.trim(),
+      password: document.getElementById('reg-pass').value
+    }, 'btn-reg');
+  }
+  function handleLogin(e){
+    e.preventDefault();
+    postJson('/api/auth/login', {
+      email: document.getElementById('log-email').value.trim(),
+      password: document.getElementById('log-pass').value
+    }, 'btn-log');
+  }
+  function handleKey(e){
+    e.preventDefault();
+    postJson('/api/auth/redeem-key', {
+      key: document.getElementById('pro-key').value.trim()
+    }, 'btn-key');
+  }
+  applyLang();
+</script>
+</body>
+</html>

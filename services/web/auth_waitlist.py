@@ -10,6 +10,8 @@ Provides:
 from __future__ import annotations
 
 import csv
+import hashlib
+import hmac
 import io
 import logging
 import os
@@ -86,6 +88,18 @@ def init_auth_db():
                 created_at INTEGER NOT NULL,
                 expires_at INTEGER NOT NULL
             );
+
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                email TEXT UNIQUE NOT NULL COLLATE NOCASE,
+                display_name TEXT NOT NULL,
+                password_hash TEXT NOT NULL,
+                password_salt TEXT NOT NULL,
+                role TEXT NOT NULL DEFAULT 'member',
+                is_active INTEGER NOT NULL DEFAULT 1,
+                created_at INTEGER NOT NULL,
+                last_login_at INTEGER
+            );
         """)
 
         # Ensure Master Admin Key exists (never seed a hardcoded public default key)
@@ -135,6 +149,58 @@ class RedeemKeyRequest(BaseModel):
     key: str
 
 
+class RegisterRequest(BaseModel):
+    email: str
+    password: str
+    display_name: Optional[str] = None
+
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+
+_PBKDF2_ITERS = 210_000
+
+
+def _hash_password(password: str, salt_hex: Optional[str] = None) -> tuple[str, str]:
+    salt = bytes.fromhex(salt_hex) if salt_hex else os.urandom(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, _PBKDF2_ITERS)
+    return digest.hex(), salt.hex()
+
+
+def _verify_password(password: str, pwd_hash: str, salt_hex: str) -> bool:
+    try:
+        calc, _ = _hash_password(password, salt_hex)
+        return hmac.compare_digest(calc, pwd_hash)
+    except Exception:
+        return False
+
+
+def _issue_session(conn: sqlite3.Connection, key_code: str, is_admin: int, label: str, request: Request, response: Response) -> str:
+    token = secrets.token_urlsafe(32)
+    now = int(time.time())
+    expires_at = now + (30 * 24 * 3600)
+    conn.execute(
+        "INSERT INTO sessions (token, key_code, is_admin, label, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)",
+        (token, key_code, int(is_admin), label, now, expires_at),
+    )
+    is_https = (
+        request.url.scheme == "https"
+        or (request.headers.get("x-forwarded-proto") or "").lower() == "https"
+    )
+    response.set_cookie(
+        key="wf_session",
+        value=token,
+        max_age=30 * 24 * 3600,
+        httponly=True,
+        secure=is_https,
+        samesite="lax",
+        path="/",
+    )
+    return token
+
+
 class CreateKeyRequest(BaseModel):
     key_code: Optional[str] = None
     label: str
@@ -169,11 +235,23 @@ def _verify_session(token: Optional[str]) -> Optional[Dict[str, Any]]:
         if not row:
             return None
         now = time.time()
-        key_expired = bool(row["key_expires_at"] and now > row["key_expires_at"])
-        if now > row["expires_at"] or not row["key_active"] or key_expired:
-            conn.execute("DELETE FROM sessions WHERE token = ?", (token,))
-            conn.commit()
-            return None
+        key_code = str(row["key_code"] or "")
+        if key_code.startswith("user:"):
+            try:
+                uid = int(key_code.split(":", 1)[1])
+            except ValueError:
+                uid = -1
+            urow = conn.execute("SELECT is_active FROM users WHERE id = ?", (uid,)).fetchone()
+            if now > row["expires_at"] or not urow or not urow["is_active"]:
+                conn.execute("DELETE FROM sessions WHERE token = ?", (token,))
+                conn.commit()
+                return None
+        else:
+            key_expired = bool(row["key_expires_at"] and now > row["key_expires_at"])
+            if now > row["expires_at"] or not row["key_active"] or key_expired:
+                conn.execute("DELETE FROM sessions WHERE token = ?", (token,))
+                conn.commit()
+                return None
         return {
             "token": row["token"],
             "key_code": row["key_code"],
@@ -347,6 +425,80 @@ def redeem_key(req: RedeemKeyRequest, response: Response, request: Request):
         }
 
 
+@router.post("/auth/register")
+def auth_register(req: RegisterRequest, response: Response, request: Request):
+    """Create a standard member account (PBKDF2-HMAC-SHA256) and sign in immediately."""
+    client_ip = _get_client_ip(request)
+    _check_rate_limit(client_ip)
+
+    email = str(req.email or "").strip().lower()
+    if not _EMAIL_RE.match(email):
+        raise HTTPException(status_code=400, detail="Please enter a valid email address.")
+    password = str(req.password or "")
+    if len(password) < 8 or len(password) > 128:
+        raise HTTPException(status_code=400, detail="Password must be between 8 and 128 characters.")
+    display_name = str(req.display_name or "").strip()[:60] or email.split("@")[0][:40]
+
+    pwd_hash, salt_hex = _hash_password(password)
+    now = int(time.time())
+    with _get_db() as conn:
+        exists = conn.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone()
+        if exists:
+            raise HTTPException(status_code=409, detail="An account with this email already exists.")
+        cur = conn.execute(
+            "INSERT INTO users (email, display_name, password_hash, password_salt, role, is_active, created_at, last_login_at) VALUES (?, ?, ?, ?, 'member', 1, ?, ?)",
+            (email, display_name, pwd_hash, salt_hex, now, now),
+        )
+        user_id = cur.lastrowid
+        token = _issue_session(conn, f"user:{user_id}", 0, display_name, request, response)
+        conn.commit()
+    return {
+        "ok": True,
+        "token": token,
+        "is_admin": False,
+        "label": display_name,
+        "email": email,
+        "message": "Account created successfully.",
+    }
+
+
+@router.post("/auth/login")
+def auth_login(req: LoginRequest, response: Response, request: Request):
+    """Authenticate an existing email+password account with timing-safe verification."""
+    client_ip = _get_client_ip(request)
+    _check_rate_limit(client_ip)
+
+    email = str(req.email or "").strip().lower()
+    password = str(req.password or "")
+    if not email or not password:
+        raise HTTPException(status_code=400, detail="Email and password are required.")
+
+    with _get_db() as conn:
+        row = conn.execute(
+            "SELECT id, email, display_name, password_hash, password_salt, role, is_active FROM users WHERE email = ?",
+            (email,),
+        ).fetchone()
+        if not row or not _verify_password(password, row["password_hash"], row["password_salt"]):
+            _record_failed_attempt(client_ip)
+            raise HTTPException(status_code=401, detail="Invalid email or password.")
+        if not row["is_active"]:
+            raise HTTPException(status_code=403, detail="This account has been deactivated.")
+
+        now = int(time.time())
+        conn.execute("UPDATE users SET last_login_at = ? WHERE id = ?", (now, row["id"]))
+        is_admin = 1 if str(row["role"]).lower() == "admin" else 0
+        token = _issue_session(conn, f"user:{row['id']}", is_admin, row["display_name"], request, response)
+        conn.commit()
+    return {
+        "ok": True,
+        "token": token,
+        "is_admin": bool(is_admin),
+        "label": row["display_name"],
+        "email": row["email"],
+        "message": "Signed in successfully.",
+    }
+
+
 @router.get("/auth/status")
 def auth_status(request: Request, authorization: Optional[str] = Header(None)):
     """Check whether the current visitor is authenticated and whether they have admin rights."""
@@ -391,8 +543,16 @@ def auth_delete_account(request: Request, response: Response, authorization: Opt
     with _get_db() as conn:
         # Delete session
         conn.execute("DELETE FROM sessions WHERE token = ?", (token,))
+        # If email+password user account, delete user record and all their sessions
+        if key_code and str(key_code).startswith("user:"):
+            try:
+                uid = int(str(key_code).split(":", 1)[1])
+                conn.execute("DELETE FROM users WHERE id = ?", (uid,))
+                conn.execute("DELETE FROM sessions WHERE key_code = ?", (key_code,))
+            except ValueError:
+                pass
         # Delete single-use personal access key if not admin (do not revoke shared multi-use keys)
-        if key_code and not session.get("is_admin"):
+        elif key_code and not session.get("is_admin"):
             krow = conn.execute("SELECT max_uses FROM access_keys WHERE key_code = ?", (key_code,)).fetchone()
             if krow and krow["max_uses"] == 1:
                 conn.execute("DELETE FROM access_keys WHERE key_code = ?", (key_code,))

@@ -70,7 +70,7 @@ async def _auth(request, call_next):
         return await call_next(request)
     path = request.url.path
     if (
-        path in {"/", "/health", "/favicon.ico", "/robots.txt", "/sitemap.xml", "/og-image.svg", "/political-trades", "/methodology", "/evidence"}
+        path in {"/", "/welcome", "/health", "/favicon.ico", "/robots.txt", "/sitemap.xml", "/og-image.svg", "/political-trades", "/methodology", "/evidence"}
         or path.startswith(("/static/", "/api/auth/", "/api/waitlist/", "/stock/", "/t/", "/google"))
     ):
         return await call_next(request)
@@ -1535,6 +1535,13 @@ def _find_spa_html() -> str | None:
         if os.path.exists(p):
             return p
     return None
+
+
+@app.get("/welcome", response_class=HTMLResponse)
+def welcome_page():
+    from fastapi.responses import FileResponse
+    tpl = os.path.join(os.path.dirname(__file__), "templates", "welcome.html")
+    return FileResponse(tpl, media_type="text/html")
 
 
 @app.get("/", response_class=HTMLResponse)
