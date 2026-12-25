@@ -1605,7 +1605,7 @@
                 </div>
               </div>
               <div class="fv-value">—</div>
-              <div style="font-size:11px;color:var(--text-3);">—</div>
+              <div class="fv-delta" style="font-size:11px;color:var(--text-3);">—</div>
             </div>
             <div class="fv-card active" data-fv="lynch">
               <div style="display:flex;justify-content:space-between;align-items:flex-start;">
@@ -1615,7 +1615,7 @@
                 </div>
               </div>
               <div class="fv-value">—</div>
-              <div style="font-size:11px;color:var(--text-3);">—</div>
+              <div class="fv-delta" style="font-size:11px;color:var(--text-3);">—</div>
             </div>
             <div class="fv-card active" data-fv="eva">
               <div style="display:flex;justify-content:space-between;align-items:flex-start;">
@@ -1625,7 +1625,7 @@
                 </div>
               </div>
               <div class="fv-value">—</div>
-              <div style="font-size:11px;color:var(--text-3);">—</div>
+              <div class="fv-delta" style="font-size:11px;color:var(--text-3);">—</div>
             </div>
             <div class="fv-card active" data-fv="evsales">
               <div style="display:flex;justify-content:space-between;align-items:flex-start;">
@@ -1635,7 +1635,7 @@
                 </div>
               </div>
               <div class="fv-value">—</div>
-              <div style="font-size:11px;color:var(--text-3);">—</div>
+              <div class="fv-delta" style="font-size:11px;color:var(--text-3);">—</div>
             </div>
           </div>
 
@@ -5624,6 +5624,7 @@ function _blankDynamic(){
   // blanking totale: nessun valore del simbolo precedente sopravvive al cambio ticker
   document.querySelectorAll('#page-instrument .kpi-v').forEach(function(v){ v.textContent = 'N/D'; v.style.color = ''; });
   document.querySelectorAll('#page-instrument #fv-grid .fv-value').forEach(function(v){ v.textContent = 'N/D'; });
+  document.querySelectorAll('#page-instrument #fv-grid .fv-delta').forEach(function(d){ d.textContent = '—'; d.style.color = 'var(--text-3)'; });
   
   // Blanking stagionalità
   var insEl = document.getElementById('inst-season-insight-text'); if (insEl) insEl.textContent = 'Caricamento stagionalità in corso...';
@@ -5686,7 +5687,7 @@ function _loadFV(sym){
     cards.forEach(function(c){
       var fvKey = String(c.getAttribute('data-fv') || '').toLowerCase().replace(/[^a-z0-9]/g, '');
       var m = methMap[fvKey] || methMap[fvKey.replace('sales', '_sales')];
-      var vEl = c.querySelector('.fv-value'), dEl = c.querySelector('div[style*="font-size:11px"]');
+      var vEl = c.querySelector('.fv-value'), dEl = c.querySelector('.fv-delta') || c.querySelector('div[style*="font-size:11px"]');
       if (m && m.value != null){
         c.style.display = '';
         var lab = c.querySelector('.fv-label'); if (lab && m.label) lab.textContent = m.label;
@@ -5696,20 +5697,23 @@ function _loadFV(sym){
           var pr = Number(d.price || 0);
           if (pr > 0){
             var dp = ((val - pr) / pr) * 100;
+            var isIt = (localStorage.getItem('wf_lang') || 'en').indexOf('it') === 0;
             if (dp >= 0){
-              dEl.textContent = '+' + dp.toFixed(1) + '% vs prezzo (a sconto)';
+              dEl.textContent = '+' + dp.toFixed(1) + (isIt ? '% potenziale rialzo' : '% implied upside');
               dEl.style.color = 'var(--pos)';
             } else {
-              dEl.textContent = dp.toFixed(1) + '% vs prezzo (a premio)';
+              dEl.textContent = dp.toFixed(1) + (isIt ? '% rispetto al prezzo' : '% vs current price');
               dEl.style.color = 'var(--neg)';
             }
           } else {
             dEl.textContent = '—';
+            dEl.style.color = 'var(--text-3)';
           }
         }
       } else {
         if (vEl) vEl.textContent = 'N/D';
-        if (dEl){ dEl.textContent = 'metodo non computabile per questo ticker'; dEl.style.color = 'var(--text-3)'; }
+        var isItNa = (localStorage.getItem('wf_lang') || 'en').indexOf('it') === 0;
+        if (dEl){ dEl.textContent = isItNa ? 'non calcolabile per questo ticker' : 'not computable for this ticker'; dEl.style.color = 'var(--text-3)'; }
       }
     });
 
@@ -5747,15 +5751,16 @@ function _loadFV(sym){
       if (note){
         if (fvVal > 0 && curPrice > 0){
           if (curPrice >= fvVal){
-            var pctAbove = ((curPrice - fvVal) / curPrice) * 100;
+            var pctAbove = ((curPrice - fvVal) / fvVal) * 100;
             note.innerHTML = 'Current price $' + curPrice.toFixed(2) + ' is <b>' + pctAbove.toFixed(2) + '% above</b> the Fair Value.';
           } else {
-            var pctBelow = ((fvVal - curPrice) / curPrice) * 100;
-            note.innerHTML = 'Current price $' + curPrice.toFixed(2) + ' is <b>' + pctBelow.toFixed(2) + '% below</b> the Fair Value.';
+            var pctBelow = ((fvVal - curPrice) / fvVal) * 100;
+            var pctUpside = ((fvVal - curPrice) / curPrice) * 100;
+            note.innerHTML = 'Current price $' + curPrice.toFixed(2) + ' is <b>' + pctBelow.toFixed(2) + '% below</b> Fair Value (<b>+' + pctUpside.toFixed(1) + '% upside</b>).';
           }
           note.style.color = 'var(--text-2)';
         } else {
-          note.innerHTML = 'Fair Value non computabile per questo ticker — dati fondamentali non disponibili';
+          note.innerHTML = 'Fair Value not computable for this ticker — fundamental data unavailable';
           note.style.color = 'var(--text-3)';
         }
       }
