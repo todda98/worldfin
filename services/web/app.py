@@ -70,7 +70,7 @@ async def _auth(request, call_next):
         return await call_next(request)
     path = request.url.path
     if (
-        path in {"/", "/welcome", "/auth", "/health", "/favicon.ico", "/robots.txt", "/sitemap.xml", "/og-image.svg", "/political-trades", "/methodology", "/evidence"}
+        path in {"/", "/welcome", "/auth", "/download/windows", "/health", "/favicon.ico", "/robots.txt", "/sitemap.xml", "/og-image.svg", "/political-trades", "/methodology", "/evidence"}
         or path.startswith(("/static/", "/api/auth/", "/api/waitlist/", "/stock/", "/t/", "/google"))
     ):
         return await call_next(request)
@@ -1549,6 +1549,15 @@ def auth_page():
     from fastapi.responses import FileResponse
     tpl = os.path.join(os.path.dirname(__file__), "templates", "auth.html")
     return FileResponse(tpl, media_type="text/html")
+
+
+@app.get("/download/windows")
+def download_windows():
+    from fastapi.responses import RedirectResponse
+    return RedirectResponse(
+        url="https://github.com/todda98/worldfin/releases/latest/download/WorldFin.exe",
+        status_code=302,
+    )
 
 
 @app.get("/", response_class=HTMLResponse)

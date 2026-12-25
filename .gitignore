@@ -46,6 +46,8 @@ services/connect_telegram.py
 services/sync_precision_data.py
 
 # ---- cache / build / IDE ----
+# Build & scratch artifacts
+desktop/dist/
 __pycache__/
 *.pyc
 *.pyo

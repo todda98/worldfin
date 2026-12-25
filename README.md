@@ -4,6 +4,7 @@ Local-first quantitative equity research and wealth terminal: SEC EDGAR fair val
 Runs locally on CPU with DuckDB, Parquet, and SQLite (`WAL` mode); zero third-party trackers.
 
 [![CI](https://github.com/todda98/worldfin/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/todda98/worldfin/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/todda98/worldfin)](https://github.com/todda98/worldfin/releases)
 [![License: AGPL-3.0 + Commercial](https://img.shields.io/badge/license-AGPL--3.0%20%2B%20Commercial-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB.svg)](requirements.txt)
 [![Live](https://img.shields.io/badge/live-worldfin.space-0ea5e9.svg)](https://worldfin.space)
@@ -29,6 +30,7 @@ Real captures from the live terminal (Midnight Glass dark theme):
 
 ## Quick start
 
+- **Windows Launcher (`.exe`)**: download [`WorldFin.exe`](https://github.com/todda98/worldfin/releases/latest/download/WorldFin.exe) from the latest [release](https://github.com/todda98/worldfin/releases), verify `SHA256SUMS.txt`, and run it (requires Python 3.11+ on PATH; source in [`desktop/WorldFinLauncher.cs`](desktop/WorldFinLauncher.cs)).
 - **Windows (PowerShell)**:
   ```powershell
   git clone https://github.com/todda98/worldfin.git
