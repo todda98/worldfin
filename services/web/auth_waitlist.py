@@ -105,6 +105,15 @@ def init_auth_db():
                 created_at INTEGER NOT NULL,
                 last_login_at INTEGER
             );
+
+            CREATE TABLE IF NOT EXISTS license_activations (
+                key_code TEXT NOT NULL COLLATE NOCASE,
+                machine_id TEXT NOT NULL,
+                app_version TEXT DEFAULT '',
+                first_seen_at INTEGER NOT NULL,
+                last_seen_at INTEGER NOT NULL,
+                PRIMARY KEY (key_code, machine_id)
+            );
         """)
 
         # Ensure Master Admin Key exists (never seed a hardcoded public default key)
@@ -133,11 +142,15 @@ def init_auth_db():
 # Initialize schema on load
 def _migrate_auth_db():
     with _get_db() as conn:
-        try:
-            conn.execute("ALTER TABLE access_keys ADD COLUMN expires_at INTEGER DEFAULT 0")
-            conn.commit()
-        except Exception:
-            pass
+        for stmt in (
+            "ALTER TABLE access_keys ADD COLUMN expires_at INTEGER DEFAULT 0",
+            "ALTER TABLE access_keys ADD COLUMN max_devices INTEGER DEFAULT 2",
+        ):
+            try:
+                conn.execute(stmt)
+                conn.commit()
+            except Exception:
+                pass
 _migrate_auth_db()
 init_auth_db()
 
@@ -163,6 +176,34 @@ class RegisterRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: str
     password: str
+
+
+class LicenseVerifyRequest(BaseModel):
+    key: str
+    machine_id: str
+    app_version: Optional[str] = "1.1.0"
+
+
+def _license_signing_secret() -> bytes:
+    env_sec = (
+        os.environ.get("WORLDFIN_LICENSE_SECRET", "").strip()
+        or os.environ.get("WORLDFIN_ADMIN_KEY", "").strip()
+    )
+    if env_sec:
+        return env_sec.encode("utf-8")
+    # Deterministic per-installation secret derived from the admin key stored locally
+    with _get_db() as conn:
+        row = conn.execute(
+            "SELECT key_code FROM access_keys WHERE is_admin = 1 ORDER BY created_at ASC LIMIT 1"
+        ).fetchone()
+    base = row["key_code"] if row else "worldfin-local-license"
+    return hashlib.sha256(f"wf-license:{base}".encode("utf-8")).digest()
+
+
+def _sign_license_lease(key_code: str, machine_id: str, tier: str, expires_at: int) -> str:
+    payload = f"{key_code}|{machine_id}|{tier}|{expires_at}"
+    sig = hmac.new(_license_signing_secret(), payload.encode("utf-8"), hashlib.sha256).hexdigest()
+    return f"{expires_at}.{sig}"
 
 
 _PBKDF2_ITERS = 210_000
@@ -506,6 +547,85 @@ def auth_login(req: LoginRequest, response: Response, request: Request):
         "label": row["display_name"],
         "email": row["email"],
         "message": "Signed in successfully.",
+    }
+
+
+@router.post("/license/verify")
+def verify_license(req: LicenseVerifyRequest, request: Request):
+    """Verify a WorldFin Pro / Access key for a desktop install and bind an anonymous machine_id."""
+    client_ip = _get_client_ip(request)
+    _check_rate_limit(client_ip)
+
+    key = str(req.key or "").strip().upper()
+    machine_id = re.sub(r"[^a-zA-Z0-9_-]", "", str(req.machine_id or "").strip())[:128]
+    if not key or not machine_id:
+        raise HTTPException(status_code=400, detail="License key and machine_id are required.")
+
+    app_ver = re.sub(r"[^a-zA-Z0-9._-]", "", str(req.app_version or "").strip())[:32]
+    now = int(time.time())
+
+    with _get_db() as conn:
+        row = conn.execute(
+            "SELECT key_code, label, is_admin, is_active, expires_at, max_devices FROM access_keys WHERE key_code = ?",
+            (key,),
+        ).fetchone()
+        if not row:
+            _record_failed_attempt(client_ip)
+            raise HTTPException(status_code=401, detail="Invalid license key.")
+
+        row_d = dict(row)
+        if not row_d.get("is_active"):
+            raise HTTPException(status_code=403, detail="This license key has been revoked.")
+        key_exp = int(row_d.get("expires_at") or 0)
+        if key_exp and now > key_exp:
+            raise HTTPException(status_code=403, detail="This license key has expired.")
+
+        max_dev = int(row_d.get("max_devices") if row_d.get("max_devices") is not None else 2)
+        existing = conn.execute(
+            "SELECT 1 FROM license_activations WHERE key_code = ? AND machine_id = ?",
+            (key, machine_id),
+        ).fetchone()
+        if existing:
+            conn.execute(
+                "UPDATE license_activations SET last_seen_at = ?, app_version = ? WHERE key_code = ? AND machine_id = ?",
+                (now, app_ver, key, machine_id),
+            )
+        else:
+            used_dev = conn.execute(
+                "SELECT COUNT(*) FROM license_activations WHERE key_code = ?",
+                (key,),
+            ).fetchone()[0]
+            if max_dev != -1 and used_dev >= max_dev:
+                raise HTTPException(
+                    status_code=403,
+                    detail=f"Device activation limit reached ({used_dev}/{max_dev}).",
+                )
+            conn.execute(
+                "INSERT INTO license_activations (key_code, machine_id, app_version, first_seen_at, last_seen_at) VALUES (?, ?, ?, ?, ?)",
+                (key, machine_id, app_ver, now, now),
+            )
+        used_after = conn.execute(
+            "SELECT COUNT(*) FROM license_activations WHERE key_code = ?",
+            (key,),
+        ).fetchone()[0]
+        conn.commit()
+
+    tier = "admin" if row_d.get("is_admin") else "pro"
+    lease_expires = now + (7 * 24 * 3600)
+    if key_exp:
+        lease_expires = min(lease_expires, key_exp)
+    lease_token = _sign_license_lease(key, machine_id, tier, lease_expires)
+
+    return {
+        "ok": True,
+        "valid": True,
+        "tier": tier,
+        "label": row_d.get("label") or "Pro User",
+        "expires_at": key_exp,
+        "lease_token": lease_token,
+        "lease_expires_at": lease_expires,
+        "max_devices": max_dev,
+        "used_devices": used_after,
     }
 
 

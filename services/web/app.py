@@ -71,7 +71,7 @@ async def _auth(request, call_next):
     path = request.url.path
     if (
         path in {"/", "/welcome", "/auth", "/download/windows", "/health", "/favicon.ico", "/robots.txt", "/sitemap.xml", "/og-image.svg", "/political-trades", "/methodology", "/evidence"}
-        or path.startswith(("/static/", "/api/auth/", "/api/waitlist/", "/stock/", "/t/", "/google"))
+        or path.startswith(("/static/", "/api/auth/", "/api/license/", "/api/waitlist/", "/stock/", "/t/", "/google"))
     ):
         return await call_next(request)
     import hmac as _hmac

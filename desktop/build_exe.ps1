@@ -7,7 +7,11 @@ $distDir = Join-Path $PSScriptRoot "dist"
 New-Item -ItemType Directory -Force -Path $distDir | Out-Null
 $out = Join-Path $distDir "WorldFin.exe"
 
-& $csc /nologo /target:exe /optimize+ /reference:System.IO.Compression.FileSystem.dll /out:$out $src
+& $csc /nologo /target:winexe /optimize+ `
+  /reference:System.Windows.Forms.dll `
+  /reference:System.Drawing.dll `
+  /reference:System.IO.Compression.FileSystem.dll `
+  /out:$out $src
 if ($LASTEXITCODE -ne 0) { throw "Compilation failed" }
 
 $hash = (Get-FileHash -Path $out -Algorithm SHA256).Hash.ToLower()
