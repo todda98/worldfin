@@ -417,20 +417,6 @@ def _fast_jev_screen(universe: List[str], strategy: str, allow_server_keys: bool
     for sym in eval_universe:
         data = candidates_data[sym]
 
-        # Official TypeSafe Jev API
-        if is_official:
-            official_res = _call_official_jev_api(endpoint, api_key, data, strategy)
-            if official_res:
-                candidates.append({
-                    "symbol": sym,
-                    "score": round(min(98.0, max(10.0, official_res["score"])), 1),
-                    "action": official_res["action"],
-                    "data": data,
-                    "key_drivers": official_res["key_drivers"],
-                    "engine": "jev_official"
-                })
-                continue
-
         # Local Laya Neural Router integration
         if sym in laya_predictions:
             l_info = laya_predictions[sym]
@@ -448,20 +434,6 @@ def _fast_jev_screen(universe: List[str], strategy: str, allow_server_keys: bool
                 "engine": "laya_neural_local"
             })
             continue
-
-        # Embedded Deterministic Engine (Zero-dependency fallback)
-        if is_official:
-            official_res = _call_official_jev_api(endpoint, api_key, data, strategy)
-            if official_res:
-                candidates.append({
-                    "symbol": sym,
-                    "score": round(min(98.0, max(10.0, official_res["score"])), 1),
-                    "action": official_res["action"],
-                    "data": data,
-                    "key_drivers": official_res["key_drivers"],
-                    "engine": "jev_official"
-                })
-                continue
 
         # 2. Local Embedded Jev Engine (deterministic fallback)
         score = 50.0
@@ -1385,7 +1357,7 @@ def run_council_deliberation(portfolio_id: str, allow_server_keys: bool = False,
             "avg_score": round(sum(m.get("grounding_score", 1.0) for m in member_votes) / max(len(member_votes), 1), 2),
             "all_grounded": all(m.get("grounded", True) for m in member_votes),
         },
-        "macro_cycle": macro_info if "macro_info" in locals() else None,
+        "macro_cycle": locals().get("macro_info"),
         "auto_pilot": cfg.get("auto_pilot", False)
     }
 
