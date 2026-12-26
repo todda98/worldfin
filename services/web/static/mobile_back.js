@@ -1,4 +1,6 @@
 /* WorldFin Mobile Back Navigation & Edge Swipe-Back Gesture
+ * Copyright (c) 2026 todda98 — SPDX: AGPL-3.0-only OR Commercial
+ * WorldFin-Origin: github.com/todda98/worldfin | worldfin.space
  * - Closes open sidebar, command palette, or modal on Back before changing pages
  * - Navigates back through SPA routes without accidentally exiting the APK/WebView
  * - Adds native-feeling left-edge swipe-right gesture (ignores tables & horizontal tabs)
