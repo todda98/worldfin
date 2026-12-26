@@ -29,10 +29,12 @@ jobs:
       - name: Lint (ruff fatal errors)
         run: ruff check --select E9,F63,F7,F82 schema services scripts tests
 
-      - name: Run smoke tests
+      - name: Run smoke tests (Open-Source Core mode)
         env:
+          PYTHONPATH: .
+          WORLDFIN_DISABLE_PRO: "1"
           WORLDFIN_LAKE: ${{ runner.temp }}/worldfin_lake
-        run: pytest -q
+        run: python -m pytest -q
 
   docker-build:
     runs-on: ubuntu-latest
