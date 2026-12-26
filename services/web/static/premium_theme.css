@@ -525,3 +525,161 @@ html, body {
   .wf360-compact { grid-template-columns: 1fr; gap: 12px; }
   .wf360-pillars { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* ---------------- Complete Mobile / APK Responsive Fix ---------------- */
+@media (max-width: 850px) {
+  html, body {
+    overflow-x: hidden !important;
+    max-width: 100vw !important;
+  }
+  .app, .main, .content, .grid, .card {
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+  .topbar {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 120 !important;
+    padding: 10px 12px !important;
+    gap: 8px !important;
+    border-bottom: 1px solid var(--border) !important;
+  }
+  .content {
+    padding: 12px 10px 72px !important;
+  }
+  .card {
+    padding: 14px 14px !important;
+    border-radius: 14px !important;
+  }
+  .card:hover { transform: none !important; }
+  .page-head {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 10px !important;
+  }
+  .page-head h1 {
+    font-size: 22px !important;
+    line-height: 1.15 !important;
+  }
+
+  /* Dashboard Algo Card */
+  #widget-algo-recs { min-height: 0 !important; }
+  #widget-algo-recs .card-title {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+  }
+  .dash-strat-bar {
+    width: 100% !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    flex-wrap: nowrap !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+  }
+  .dash-strat-bar::-webkit-scrollbar { display: none; }
+  .dash-strat-bar .btn {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+  .dash-algo-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px 10px !important;
+    padding: 12px !important;
+  }
+  .dash-algo-kpis > div > div:last-child {
+    flex-wrap: wrap !important;
+    gap: 4px 6px !important;
+  }
+  .dash-algo-tabs-bar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 6px !important;
+  }
+  .dash-algo-tabs-scroll {
+    width: 100% !important;
+    overflow-x: auto !important;
+    flex-wrap: nowrap !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .dash-algo-tabs-scroll::-webkit-scrollbar { display: none; }
+  .dash-algo-tabs-scroll .btn {
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+  }
+  #dash-algo-updated-at {
+    text-align: left !important;
+    font-size: 10px !important;
+  }
+  .dash-council-members,
+  .dash-council-stats {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Tables: smooth swipe instead of breaking layout */
+  .card table {
+    min-width: 600px;
+  }
+  #dash-view-picks > div,
+  #dash-view-positions > div,
+  #dash-view-history > div {
+    -webkit-overflow-scrolling: touch;
+    max-width: 100% !important;
+  }
+
+  /* Instrument header & action buttons */
+  .inst-header {
+    width: 100% !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+  .inst-logo {
+    align-self: flex-start !important;
+    width: 52px !important;
+    height: 52px !important;
+    flex-shrink: 0 !important;
+  }
+  .inst-actions-block {
+    margin-left: 0 !important;
+    width: 100% !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+  .inst-actions-block .btn {
+    min-width: 0 !important;
+    flex: 1 1 calc(50% - 4px) !important;
+    padding: 9px 10px !important;
+    font-size: 12px !important;
+  }
+  #ask-ai-btn {
+    flex: 1 1 100% !important;
+  }
+  .inst-tabs {
+    scrollbar-width: none;
+    flex-wrap: nowrap !important;
+  }
+  .inst-tabs::-webkit-scrollbar { display: none; }
+
+  /* Macro clock quadrants */
+  .macro-clock-grid {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+  .macro-clock-grid > div > div:first-child {
+    flex-wrap: wrap !important;
+    gap: 4px 8px !important;
+  }
+
+  /* Fair Value & Modals */
+  .fv-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .modal {
+    width: calc(100vw - 20px) !important;
+    max-height: 92vh !important;
+  }
+}

@@ -40,7 +40,7 @@
 </script>
 <script src="/static/apexcharts.min.js"></script>
 <script>if (typeof ApexCharts === 'undefined') { var _ac = document.createElement('script'); _ac.src = 'https://cdn.jsdelivr.net/npm/apexcharts'; _ac.defer = true; document.head.appendChild(_ac); }</script>
-<link rel="stylesheet" href="/static/fire.css?v=20261125-5" />
+<link rel="stylesheet" href="/static/fire.css?v=20261226-1" />
 <script src="/static/fire.js?v=20261125-5" defer></script>
 <script src="/static/i18n_all.js?v=20261222-12"></script>
 <script src="https://s3.tradingview.com/tv.js" defer></script>
@@ -771,7 +771,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="/static/premium_theme.css?v=20261223-7" />
+<link rel="stylesheet" href="/static/premium_theme.css?v=20261226-2" />
 </head>
 <body>
 
@@ -993,7 +993,7 @@
                   <h3 style="margin:0; font-size:15px; font-weight:700;">🤖 Ticker Consigliati &amp; Posizioni Algoritmiche</h3>
                   <span class="badge pos" style="font-size:10px; font-weight:700;"><span class="dot"></span>Sistema Autonomo</span>
                 </div>
-                <div style="display:flex; align-items:center; gap:6px;">
+                <div class="dash-strat-bar" style="display:flex; align-items:center; gap:6px;">
                   <button class="btn sm primary" id="dash-strat-btn-momentum_precision_35" onclick="switchDashStrategy('momentum_precision_35')" title="Catalyst Inception Momentum (SL -3.5%, BE +4.0%, Leva 2.0x, Telegram Bot)">⚡ Precision Momentum (SL -3.5%)</button>
                   <button class="btn sm secondary" id="dash-strat-btn-port_momentum" onclick="switchDashStrategy('port_momentum')">⚡ Momentum</button>
                   <button class="btn sm secondary" id="dash-strat-btn-port_value" onclick="switchDashStrategy('port_value')">💎 Value DCF</button>
@@ -1021,7 +1021,7 @@
         </div>
 
         <!-- TELEMETRY / KPI STRIP -->
-              <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin:10px 0 12px 0; background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:10px 12px;">
+              <div class="dash-algo-kpis" style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin:10px 0 12px 0; background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:10px 12px;">
                 <div>
                   <div style="font-size:10px; color:var(--text-3); text-transform:uppercase; font-weight:600; letter-spacing:0.04em;">Consensus Comitato</div>
                   <div style="display:flex; align-items:baseline; gap:6px; margin-top:2px;">
@@ -1053,8 +1053,8 @@
               </div>
 
               <!-- VIEW TABS -->
-              <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:10px;">
-                <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+              <div class="dash-algo-tabs-bar" style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:10px;">
+                <div class="dash-algo-tabs-scroll" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
                   <button class="btn sm" id="dash-tab-picks-btn" onclick="switchDashAlgoTab('picks')" style="background:var(--surface-3); font-weight:700; border-color:var(--border-strong); white-space:nowrap; padding:6px 10px;">
                     🎯 Ticker Consigliati (<span id="dash-recs-count">5</span>)
                   </button>
@@ -1141,7 +1141,7 @@
 
               <!-- VIEW 3: DELIBERA COMITATO AI -->
               <div id="dash-view-council" style="display:none;">
-                <div id="dash-algo-council-members" style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; margin-bottom:10px;">
+                <div id="dash-algo-council-members" class="dash-council-members" style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; margin-bottom:10px;">
                   <!-- Popolato dinamicamente con le schede dei 4 membri -->
                 </div>
                 <div id="dash-algo-council-summary" style="background:var(--surface-2); border:1px solid var(--border); border-radius:8px; padding:10px 12px; font-size:11.5px; color:var(--text-2); line-height:1.45;">
@@ -2305,7 +2305,7 @@
               <span class="hint" id="macro-cycle-clock-hint">Coordinata Ciclica Attuale: 285°</span>
             </div>
             
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:12px 0;">
+            <div class="macro-clock-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:12px 0;">
               <!-- Quadrant 1: Reflation / Ripresa -->
               <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:12px 14px; opacity:.65;">
                 <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -4894,7 +4894,7 @@ window.loadDashAlgoPortfolio = function(portId){
         if (councilSummaryEl && parsed.stats_2026) {
           var s26 = parsed.stats_2026;
           var sall = parsed.stats_all_years || {};
-          councilSummaryEl.innerHTML = '<div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:12px;">' +
+          councilSummaryEl.innerHTML = '<div class="dash-council-stats" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:12px;">' +
             '<div style="background:var(--surface-3); padding:8px 10px; border-radius:6px; border:1px solid var(--border);">' +
               '<div style="font-size:10px; color:var(--text-3); text-transform:uppercase;">Rendimento Netto 2026</div>' +
               '<div style="font-size:16px; font-weight:800; color:var(--pos);">' + s26.net_return + '</div>' +

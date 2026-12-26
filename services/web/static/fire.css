@@ -260,3 +260,29 @@
   gap: 12px;
 }
 @media (max-width: 950px) { .fire-lt-grid { grid-template-columns: 1fr; } }
+
+/* Mobile & APK refinements */
+@media (max-width: 680px) {
+  .fire-head-actions { width: 100%; }
+  .fire-select { max-width: 100%; width: 100%; }
+  .fire-etf-item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .fire-etf-name {
+    white-space: normal;
+    line-height: 1.35;
+  }
+  .fire-etf-actions {
+    width: 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+  .fire-bar-label { width: 102px; font-size: 11px; }
+  .fire-field { flex-wrap: wrap; }
+  .fire-field input, .fire-field select { width: 100%; max-width: 150px; }
+  .fire-alloc-slider { width: 64px; }
+  .fire-modal { max-height: 94vh; border-radius: 12px; }
+  .fire-modal-head, .fire-modal-body { padding: 14px; }
+}
