@@ -171,7 +171,9 @@ def test_grounding_field_aware_rejects_unrelated_match():
 
 
 def test_bull_bear_360_real_signals_and_oversold_accuracy(monkeypatch):
-    from services.web import ai_advisor as aa
+    from services.web import pro_bridge
+    pro_bridge.install_pro_aliases()
+    aa = pytest.importorskip("services.web.ai_advisor")
 
     monkeypatch.setattr(aa, "_gather_asset_intelligence", lambda sym: {
         "price": 150.0, "change_pct": -2.5, "rsi": 18.0, "fair_value_discount": 10.0, "season_win_rate": 65.0, "trend_30d": "DOWN"

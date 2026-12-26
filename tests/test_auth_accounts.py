@@ -8,10 +8,11 @@ import pytest
 
 
 def test_welcome_page_served():
+    import pytest
     from fastapi.testclient import TestClient
-    from services.web.app import app
+    from services.web import app as app_mod
 
-    client = TestClient(app)
+    client = TestClient(app_mod.app)
     r = client.get("/welcome")
     assert r.status_code == 200
     assert "Create Free Account" in r.text
@@ -23,6 +24,9 @@ def test_welcome_page_served():
     assert r_auth.status_code == 200
     assert "Create Account" in r_auth.text
     assert "Sign In" in r_auth.text
+
+    if not getattr(app_mod, "_HAS_PRO_AUTH", False):
+        pytest.skip("Pro auth module not installed in Open-Source Core")
 
     # Root and ?guest=1 both redirect unauthenticated visitors to /welcome
     r_root = client.get("/", follow_redirects=False)
@@ -36,7 +40,9 @@ def test_welcome_page_served():
 
 def test_user_register_login_and_status(monkeypatch):
     from fastapi.testclient import TestClient
-    from services.web import auth_waitlist as aw
+    from services.web import pro_bridge
+    pro_bridge.install_pro_aliases()
+    aw = pytest.importorskip("services.web.auth_waitlist")
     from services.web.app import app
 
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:

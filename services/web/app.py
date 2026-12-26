@@ -52,8 +52,16 @@ _STATIC_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "static"))
 if os.path.isdir(_STATIC_DIR):
     app.mount("/static", StaticFiles(directory=_STATIC_DIR), name="static")
 
-from services.web.auth_waitlist import router as auth_router
-app.include_router(auth_router)
+from services.web.pro_bridge import install_pro_aliases, has_pro_module
+install_pro_aliases()
+
+_HAS_PRO_AUTH = False
+try:
+    from services.web.auth_waitlist import router as auth_router
+    app.include_router(auth_router)
+    _HAS_PRO_AUTH = True
+except Exception:
+    pass
 
 from services.web.fire_routes import router as fire_router
 app.include_router(fire_router)
@@ -1563,14 +1571,15 @@ def download_windows():
 @app.get("/", response_class=HTMLResponse)
 def dashboard(request: Request):
     from fastapi.responses import RedirectResponse
-    has_session = False
-    try:
-        from services.web.auth_waitlist import _verify_session
-        has_session = bool(_verify_session(request.cookies.get("wf_session")))
-    except Exception:
+    if _HAS_PRO_AUTH:
         has_session = False
-    if not has_session:
-        return RedirectResponse(url="/welcome", status_code=302)
+        try:
+            from services.web.auth_waitlist import _verify_session
+            has_session = bool(_verify_session(request.cookies.get("wf_session")))
+        except Exception:
+            has_session = False
+        if not has_session:
+            return RedirectResponse(url="/welcome", status_code=302)
 
     spa_path = _find_spa_html()
     if spa_path and os.path.exists(spa_path):

@@ -6,8 +6,11 @@ import tempfile
 
 
 def test_license_verify_flow(monkeypatch):
+    import pytest
     from fastapi.testclient import TestClient
-    from services.web import auth_waitlist as aw
+    from services.web import pro_bridge
+    pro_bridge.install_pro_aliases()
+    aw = pytest.importorskip("services.web.auth_waitlist")
     from services.web.app import app
 
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
