@@ -14,7 +14,9 @@ def _write_fund_fixture(folder: str, sym: str, payload: dict) -> None:
 
 
 def test_fair_value_is_dynamic_and_no_benchmark_bypass(monkeypatch):
-    from services.web import fair_value as fv
+    from services.web import pro_bridge
+    pro_bridge.install_pro_aliases()
+    fv = pytest.importorskip("services.web.fair_value")
 
     with tempfile.TemporaryDirectory() as tmp:
         _write_fund_fixture(tmp, "AAPL", {
@@ -58,7 +60,9 @@ def test_fair_value_is_dynamic_and_no_benchmark_bypass(monkeypatch):
 
 
 def test_fair_value_missing_price_returns_unavailable(monkeypatch):
-    from services.web import fair_value as fv
+    from services.web import pro_bridge
+    pro_bridge.install_pro_aliases()
+    fv = pytest.importorskip("services.web.fair_value")
 
     monkeypatch.setattr(fv, "_last_close", lambda sym, allow_network=True: None)
     res = fv.fair_value("TSLA")
@@ -68,7 +72,9 @@ def test_fair_value_missing_price_returns_unavailable(monkeypatch):
 
 
 def test_fair_value_skips_unprofitable_methods_instead_of_fabricating(monkeypatch):
-    from services.web import fair_value as fv
+    from services.web import pro_bridge
+    pro_bridge.install_pro_aliases()
+    fv = pytest.importorskip("services.web.fair_value")
 
     with tempfile.TemporaryDirectory() as tmp:
         _write_fund_fixture(tmp, "LOSSCO", {
@@ -103,7 +109,9 @@ def test_fair_value_skips_unprofitable_methods_instead_of_fabricating(monkeypatc
 
 
 def test_solidity_golden_altman_and_piotroski(monkeypatch):
-    from services.web import solidity as sol
+    from services.web import pro_bridge
+    pro_bridge.install_pro_aliases()
+    sol = pytest.importorskip("services.web.solidity")
 
     with tempfile.TemporaryDirectory() as tmp:
         _write_fund_fixture(tmp, "GOODCO", {

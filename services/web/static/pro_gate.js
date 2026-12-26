@@ -39,6 +39,50 @@
         "Historical filing-delay & disclosure analytics",
       ],
     },
+    seasonality: {
+      title: "Intra-Year Seasonality & Analogs",
+      titleIt: "Stagionalità Intra-Annuale & Analoghi",
+      desc: "Compare current YTD path against 5Y / 10Y / 20Y / 25Y historical averages, monthly return matrices, and best-correlated analog years.",
+      descIt: "Confronta il percorso YTD con le medie storiche a 5/10/20/25 anni, la matrice dei rendimenti mensili e gli anni analoghi più correlati.",
+      items: [
+        "5Y / 10Y / 20Y / Since 2000 seasonal curves",
+        "Best-correlation historical analog projection",
+        "Monthly win-rate heatmap & insight summary",
+      ],
+    },
+    pattern: {
+      title: "Historical Pattern & Fractal Analogs",
+      titleIt: "Analisi Pattern & Analoghi Storici",
+      desc: "Shape-matching engine that scans historical price windows for top-correlated analogs and projects forward return distributions.",
+      descIt: "Motore di shape-matching che cerca nella storia i pattern più correlati e proietta la distribuzione dei rendimenti attesi.",
+      items: [
+        "Cosine-similarity historical window matching",
+        "Forward 21d / 30d bull/bear outcome statistics",
+        "Expected return & upside probability bands",
+      ],
+    },
+    fundamentals: {
+      title: "Fair Value & Quality Forensics",
+      titleIt: "Fair Value & Solidità di Bilancio",
+      desc: "Dynamic SEC EDGAR valuation (DCF, Peter Lynch, EVA, EV/Sales) with Altman Z, Piotroski F (0-9), and Beneish M forensic scores.",
+      descIt: "Valutazione dinamica SEC EDGAR (DCF, Peter Lynch, EVA, EV/Sales) con punteggi di solidità Altman Z, Piotroski F (0-9) e Beneish M.",
+      items: [
+        "4-model composite Fair Value (zero hardcoded benchmarks)",
+        "Altman Z-Score, Piotroski F-Score & Beneish M-Score",
+        "Transparent skipped-method diagnostics when filings lack CapEx",
+      ],
+    },
+    financials: {
+      title: "Fundamentals & Financial Statements",
+      titleIt: "Fondamentali & Bilanci SEC EDGAR",
+      desc: "Full SEC EDGAR income statements, balance sheets, cash flows, ratios, and dynamic Fair Value / solidity forensics.",
+      descIt: "Conto economico, stato patrimoniale, flussi di cassa, ratios e valutazione Fair Value / solidità da bilanci ufficiali SEC EDGAR.",
+      items: [
+        "Multi-year TTM & annual SEC EDGAR statements",
+        "Dynamic DCF, Peter Lynch, EVA & EV/Sales valuation",
+        "Altman Z, Piotroski F & Beneish M forensic scores",
+      ],
+    },
   };
 
   function isIt() {
@@ -105,7 +149,8 @@
 
   function applyCoreOnlyLocks() {
     Object.keys(PRO_INFO).forEach(function (viewKey) {
-      document.querySelectorAll('[data-page="' + viewKey + '"], [data-view="' + viewKey + '"]').forEach(function (el) {
+      var sel = '[data-page="' + viewKey + '"], [data-view="' + viewKey + '"], .inst-tab[data-tab="' + viewKey + '"]';
+      document.querySelectorAll(sel).forEach(function (el) {
         if (el.dataset.wfProLocked === "1") return;
         el.dataset.wfProLocked = "1";
         el.classList.add("wf-pro-locked-nav");

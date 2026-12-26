@@ -26,6 +26,11 @@ PRO_MODULES = (
     "political_trades",
     "ai_advisor",
     "auth_waitlist",
+    "fundamentals",
+    "fair_value",
+    "solidity",
+    "seasonality",
+    "pattern",
 )
 
 _INSTALLED = False

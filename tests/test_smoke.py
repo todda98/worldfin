@@ -110,8 +110,10 @@ def test_frontend_ux_polish_present():
 
 
 def test_obos_wilder_and_seasonality_meta():
+    import pytest
     from services.web.obos import obos
-    from services.web.seasonality import compute_seasonality
+    from services.web import pro_bridge
+    pro_bridge.install_pro_aliases()
 
     d = obos("AAPL")
     if d.get("available"):
@@ -122,12 +124,13 @@ def test_obos_wilder_and_seasonality_meta():
     else:
         assert d.get("reason") in {"insufficient_history", "no_data", "missing"}
 
+    seasonality = pytest.importorskip("services.web.seasonality")
     sample = [
         {"ymd": "2024-01", "close": 100.0},
         {"ymd": "2024-02", "close": 105.0},
         {"ymd": "2024-03", "close": 102.0},
     ]
-    s = compute_seasonality(sample, years=10)
+    s = seasonality.compute_seasonality(sample, years=10)
     assert s["ok"] is True
     assert "meta" in s
     assert s["meta"]["last_sync_ymd"] == "2024-03"
