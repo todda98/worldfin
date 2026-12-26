@@ -105,10 +105,13 @@
 
   function applyCoreOnlyLocks() {
     Object.keys(PRO_INFO).forEach(function (viewKey) {
-      document.querySelectorAll('[data-view="' + viewKey + '"]').forEach(function (el) {
+      document.querySelectorAll('[data-page="' + viewKey + '"], [data-view="' + viewKey + '"]').forEach(function (el) {
         if (el.dataset.wfProLocked === "1") return;
         el.dataset.wfProLocked = "1";
         el.classList.add("wf-pro-locked-nav");
+        el.querySelectorAll(".count, .badge:not(.wf-pro-badge)").forEach(function (oldB) {
+          oldB.style.display = "none";
+        });
         var badge = document.createElement("span");
         badge.className = "badge wf-pro-badge";
         badge.textContent = "🔒 PRO";

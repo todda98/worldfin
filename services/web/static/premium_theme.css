@@ -693,6 +693,12 @@ html, body {
 .wf-pro-locked-nav:hover {
   opacity: 0.96 !important;
 }
+.sidebar .wf-pro-locked-nav .badge:not(.wf-pro-badge),
+.sidebar .wf-pro-locked-nav .count,
+.sidebar:hover .wf-pro-locked-nav .badge:not(.wf-pro-badge),
+.sidebar:hover .wf-pro-locked-nav .count {
+  display: none !important;
+}
 .wf-pro-badge {
   margin-left: auto;
   font-size: 9.5px !important;
