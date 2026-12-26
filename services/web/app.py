@@ -52,7 +52,7 @@ _STATIC_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "static"))
 if os.path.isdir(_STATIC_DIR):
     app.mount("/static", StaticFiles(directory=_STATIC_DIR), name="static")
 
-from services.web.pro_bridge import install_pro_aliases, has_pro_module
+from services.web.pro_bridge import install_pro_aliases, has_pro_module, get_pro_capabilities
 install_pro_aliases()
 
 _HAS_PRO_AUTH = False
@@ -78,7 +78,7 @@ async def _auth(request, call_next):
         return await call_next(request)
     path = request.url.path
     if (
-        path in {"/", "/welcome", "/auth", "/download/windows", "/health", "/favicon.ico", "/robots.txt", "/sitemap.xml", "/og-image.svg", "/political-trades", "/methodology", "/evidence"}
+        path in {"/", "/welcome", "/auth", "/download/windows", "/health", "/api/capabilities", "/favicon.ico", "/robots.txt", "/sitemap.xml", "/og-image.svg", "/political-trades", "/methodology", "/evidence"}
         or path.startswith(("/static/", "/api/auth/", "/api/license/", "/api/waitlist/", "/stock/", "/t/", "/google"))
     ):
         return await call_next(request)
@@ -1557,6 +1557,12 @@ def auth_page():
     from fastapi.responses import FileResponse
     tpl = os.path.join(os.path.dirname(__file__), "templates", "auth.html")
     return FileResponse(tpl, media_type="text/html")
+
+
+@app.get("/api/capabilities")
+def api_capabilities():
+    """Return runtime Open-Core capability flags (Pro availability per module)."""
+    return get_pro_capabilities()
 
 
 @app.get("/download/windows")

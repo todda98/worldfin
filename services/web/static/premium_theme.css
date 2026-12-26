@@ -685,3 +685,36 @@ html, body {
     max-height: 92vh !important;
   }
 }
+
+/* ---------------- Open-Core Pro Gate (shown ONLY when pro_available === false) ---------------- */
+.wf-pro-locked-nav {
+  opacity: 0.68 !important;
+}
+.wf-pro-locked-nav:hover {
+  opacity: 0.96 !important;
+}
+.wf-pro-badge {
+  margin-left: auto;
+  font-size: 9.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.04em;
+  padding: 2px 6px !important;
+  border-radius: 999px !important;
+  background: rgba(56, 189, 248, 0.14) !important;
+  color: #38bdf8 !important;
+  border: 1px solid rgba(56, 189, 248, 0.35) !important;
+  white-space: nowrap;
+}
+.wf-pro-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  background: rgba(56, 189, 248, 0.15);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.38);
+}

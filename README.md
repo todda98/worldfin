@@ -104,4 +104,5 @@ Ports `8001` and `8002` bind strictly to `127.0.0.1`. Port `8003` binds to `127.
 
 - [Live terminal](https://worldfin.space) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 - [Open-source license (AGPL-3.0)](LICENSE) · [Commercial license](LICENSE-COMMERCIAL.md)
-- Tests: `pytest -q` (smoke, quant golden, and auth account suites)
+- **Open-Core mode**: Public repository ships the open-source core (`services/web/pro_bridge.py`). Private Pro modules live in `todda98/worldfin-pro` (gitignored `worldfin_pro/`). Run Core-only locally with `WORLDFIN_DISABLE_PRO=1`; runtime status is exposed at `GET /api/capabilities`.
+- **Tests**: `pytest -q` (smoke, quant golden, Open-Core bridge, and optional Pro suites)

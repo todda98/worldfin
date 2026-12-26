@@ -41,4 +41,4 @@ The names **WorldFin**, **worldfin.space**, and the WorldFin logo remain the exc
 ## Contact
 
 - **GitHub:** [todda98/worldfin](https://github.com/todda98/worldfin) (open an issue or reach out via maintainer profile)
-- **Official licensing email:** *to be published shortly (e.g. `licensing@worldfin.space`)*
+- **Official licensing email:** [licensing@worldfin.space](mailto:licensing@worldfin.space) *(activate alias via Cloudflare Email Routing)*
