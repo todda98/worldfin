@@ -10,8 +10,10 @@ All network I/O flows through two seams (_http_get / _llm_post) so tests can run
 hermetically; parsing/validation of model output is pure (_parse_sentiments).
 """
 import datetime as dt
+import email.utils
 import json
 import os
+import re
 import xml.etree.ElementTree as ET
 
 from services._util import retry_get, sanitize_sym
@@ -22,8 +24,17 @@ _LLM_KEY = os.environ.get("WORLDFIN_LLM_API_KEY", "")
 _LLM_TIMEOUT = 8   # directive A6/A8: hard timeout per LLM call
 _BATCH_MAX = 5     # directive A6/A8: at most five items per sentiment call
 _MACRO_FEEDS = [
-    ("WSJ Markets", "https://feeds.a.dj.com/rss/RSSMarketsMain.xml"),
+    ("CNBC Markets", "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664"),
+    ("Yahoo Finance", "https://feeds.finance.yahoo.com/rss/2.0/headline?s=%5EGSPC&region=US&lang=en-US"),
 ]
+_BULL_RE = re.compile(
+    r"\b(surge|soar|rally|jump|gain|beat|beats|record|upgrade|bullish|buy|growth|outperform|boost|recover|pay off|boom|breakout)\b",
+    re.IGNORECASE,
+)
+_BEAR_RE = re.compile(
+    r"\b(sink|slump|plunge|drop|fall|miss|misses|downgrade|bearish|sell|risk|shock|rout|warn|warning|cut|cuts|lawsuit|fraud|avoid|crash|decline)\b",
+    re.IGNORECASE,
+)
 _SYS_PROMPT = (
     "You are a financial-news sentiment classifier for macro/commodity decision support."
     " Reply with ONLY a minified JSON array, no prose, no markdown fences."
@@ -51,11 +62,22 @@ def _llm_post(messages):
 
 
 def _iso(x):
-    """Epoch seconds -> 'YYYY-MM-DD HH:MM'; anything else passes through as text/None."""
+    """Epoch seconds or RFC-822 RSS date -> 'YYYY-MM-DD HH:MM' (UTC)."""
+    if x in (None, ""):
+        return None
     try:
         return dt.datetime.utcfromtimestamp(float(x)).strftime("%Y-%m-%d %H:%M")
     except Exception:
-        return str(x) if x not in (None, "") else None
+        pass
+    try:
+        parsed = email.utils.parsedate_to_datetime(str(x))
+        if parsed is not None:
+            if parsed.tzinfo is not None:
+                parsed = parsed.astimezone(dt.timezone.utc)
+            return parsed.strftime("%Y-%m-%d %H:%M")
+    except Exception:
+        pass
+    return str(x)
 
 
 def fetch_ticker_news(sym, limit=8):
@@ -160,9 +182,19 @@ def _sentiment_batch(items):
         ])
         parsed = _parse_sentiments(text, n)
         available = True
-    except Exception:  # noqa: BLE001 - server down / timeout / shape drift
-        parsed = [{"i": k, "s": "neutral", "reason": "llm_unavailable", "driver": None}
-                  for k in range(n)]
+    except Exception:  # noqa: BLE01 - server down / timeout / shape drift
+        parsed = []
+        for k, it in enumerate(items):
+            t = str(it.get("title") or "")
+            b_hits = len(_BULL_RE.findall(t))
+            r_hits = len(_BEAR_RE.findall(t))
+            if b_hits > r_hits:
+                sent = "bull"
+            elif r_hits > b_hits:
+                sent = "bear"
+            else:
+                sent = "neutral"
+            parsed.append({"i": k, "s": sent, "reason": "keyword_fallback", "driver": None})
         available = False
     for it, p in zip(items, parsed):
         it["sentiment"] = p["s"]

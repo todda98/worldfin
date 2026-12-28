@@ -2699,14 +2699,19 @@
       <!-- ===================== NEWS (standalone) ===================== -->
       <section id="page-news" class="page">
         <div class="page-head">
-          <div><h1>News & Sentiment</h1><p>Feed notizie con analisi di sentiment automatica</p></div>
-          <div class="segmented"><button class="active">Tutte</button><button>Bullish</button><button>Bearish</button><button>Macro</button></div>
+          <div><h1>News &amp; Sentiment</h1><p>Live ticker and macro headlines with sentiment classification</p></div>
+          <div class="segmented" id="news-filter-bar">
+            <button class="active" data-news-filter="all">All</button>
+            <button data-news-filter="bull">Bullish</button>
+            <button data-news-filter="bear">Bearish</button>
+            <button data-news-filter="macro">Macro</button>
+          </div>
         </div>
         <div class="grid" style="margin-bottom:16px;">
-          <div class="card c3"><div class="kpi"><div class="kpi-label">Sentiment 24h</div><div class="kpi-v" style="color:var(--pos)">Bullish</div><div class="kpi-sub">Su 42 notizie</div></div></div>
-          <div class="card c3"><div class="kpi"><div class="kpi-label">Notizie oggi</div><div class="kpi-v">14</div><div class="kpi-sub"><span class="up">▲ 3</span> vs media</div></div></div>
-          <div class="card c3"><div class="kpi"><div class="kpi-label">Volatilità news</div><div class="kpi-v" style="color:var(--warn)">Alta</div></div></div>
-          <div class="card c3"><div class="kpi"><div class="kpi-label">Prossimo evento</div><div class="kpi-v small">Q3 Earnings</div><div class="kpi-sub">03 Nov · ~48 giorni</div></div></div>
+          <div class="card c3"><div class="kpi"><div class="kpi-label">Net Sentiment</div><div class="kpi-v" id="news-kpi-sentiment">—</div><div class="kpi-sub" id="news-kpi-sentiment-sub">Loading headlines...</div></div></div>
+          <div class="card c3"><div class="kpi"><div class="kpi-label">Ticker News</div><div class="kpi-v" id="news-kpi-total">—</div><div class="kpi-sub" id="news-kpi-total-sub">Recent articles</div></div></div>
+          <div class="card c3"><div class="kpi"><div class="kpi-label">Macro RSS</div><div class="kpi-v" id="news-kpi-macro">—</div><div class="kpi-sub">CNBC &amp; Yahoo Finance</div></div></div>
+          <div class="card c3"><div class="kpi"><div class="kpi-label">Classifier</div><div class="kpi-v small" id="news-kpi-mode">—</div><div class="kpi-sub" id="news-kpi-updated">—</div></div></div>
         </div>
         <div class="card"><div id="news-feed-page"></div></div>
       </section>
@@ -9287,33 +9292,94 @@ if(document.querySelector('#chart-political-page')){
 function loadNewsFeedPage(sym){
   const newsFeedPage = document.getElementById('news-feed-page');
   if(!newsFeedPage) return;
-  sym = sym || (typeof _getActiveSym === 'function' ? _getActiveSym() : 'AMD');
-  function renderNewsItems(items){
-    newsFeedPage.innerHTML = items.map(function(n){
-      var timeStr = String(n.ts || '').slice(11, 16) || String(n.ts || '').slice(0, 10);
-      var tag = n.sentiment === 'bull' ? 'pos' : (n.sentiment === 'bear' ? 'neg' : 'neutral');
-      var lbl = n.sentiment === 'bull' ? 'Bullish' : (n.sentiment === 'bear' ? 'Bearish' : 'Neutral');
-      return '<div class="news-item"><div class="news-time">'+timeStr+'</div><div class="news-body"><div class="news-title"><a href="'+(n.url||'#')+'" target="_blank" rel="noopener">'+(n.title||'')+'</a></div><div class="news-meta"><span class="src">'+(n.source||'Yahoo Finance')+'</span><span class="dot"></span><span class="badge '+tag+'"><span class="dot"></span>'+lbl+'</span></div></div></div>';
-    }).join('');
+  sym = sym || (typeof _getActiveSym === 'function' ? _getActiveSym() : 'AAPL');
+  function escHtml(s){
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   }
-  fetch('/tick/' + encodeURIComponent(sym) + '/news?limit=10').then(function(r){ return r.json(); }).then(function(d){
-    var items = (d && d.items) || [];
-    if (!items.length){
-      newsFeedPage.innerHTML = '<div style="padding:16px;color:var(--text-3);">Nessun titolo recente per ' + sym + '</div>';
+  function safeUrl(u){
+    var s = String(u || '').trim();
+    return /^https?:\/\//i.test(s) ? s : '#';
+  }
+  function updateNewsKpis(tickerItems, macroItems, llmOk){
+    var all = tickerItems.concat(macroItems);
+    var bulls = all.filter(function(n){ return n.sentiment === 'bull'; }).length;
+    var bears = all.filter(function(n){ return n.sentiment === 'bear'; }).length;
+    var neus = all.length - bulls - bears;
+    var sEl = document.getElementById('news-kpi-sentiment');
+    var sSub = document.getElementById('news-kpi-sentiment-sub');
+    if (sEl){
+      if (bulls > bears){ sEl.textContent = 'Bullish'; sEl.style.color = 'var(--pos)'; }
+      else if (bears > bulls){ sEl.textContent = 'Bearish'; sEl.style.color = 'var(--neg)'; }
+      else { sEl.textContent = 'Neutral'; sEl.style.color = 'var(--text)'; }
+    }
+    if (sSub) sSub.textContent = bulls + ' bull · ' + bears + ' bear · ' + neus + ' neutral';
+    var tEl = document.getElementById('news-kpi-total');
+    var tSub = document.getElementById('news-kpi-total-sub');
+    if (tEl) tEl.textContent = String(tickerItems.length);
+    if (tSub) tSub.textContent = 'For ' + sym;
+    var mEl = document.getElementById('news-kpi-macro');
+    if (mEl) mEl.textContent = String(macroItems.length);
+    var modeEl = document.getElementById('news-kpi-mode');
+    if (modeEl) modeEl.textContent = llmOk ? 'Local LLM' : 'Keyword Rules';
+    var uEl = document.getElementById('news-kpi-updated');
+    var latest = all.map(function(n){ return String(n.ts || ''); }).filter(Boolean).sort().pop() || '—';
+    if (uEl) uEl.textContent = latest !== '—' ? ('Latest: ' + latest.slice(0, 16)) : '—';
+  }
+  function renderNewsItems(items){
+    var filter = window.__wfNewsFilter || 'all';
+    var shown = items.filter(function(n){
+      if (filter === 'bull') return n.sentiment === 'bull';
+      if (filter === 'bear') return n.sentiment === 'bear';
+      if (filter === 'macro') return n._kind === 'macro';
+      return true;
+    });
+    if (!shown.length){
+      newsFeedPage.innerHTML = '<div style="padding:18px;color:var(--text-3);">No matching headlines for this filter.</div>';
       return;
     }
-    renderNewsItems(items);
-    // Live-translate English news headlines for non-EN/IT UI languages (cached)
+    newsFeedPage.innerHTML = shown.map(function(n){
+      var rawTs = String(n.ts || '');
+      var timeStr = rawTs.length >= 16 && rawTs.charAt(10) === ' ' ? rawTs.slice(0, 16) : (rawTs.slice(0, 10) || '—');
+      var tag = n.sentiment === 'bull' ? 'pos' : (n.sentiment === 'bear' ? 'neg' : 'neutral');
+      var lbl = n.sentiment === 'bull' ? 'Bullish' : (n.sentiment === 'bear' ? 'Bearish' : 'Neutral');
+      var kindBadge = n._kind === 'macro' ? '<span class="badge accent">Macro</span>' : '';
+      return '<div class="news-item"><div class="news-time">' + escHtml(timeStr) + '</div><div class="news-body"><div class="news-title"><a href="' + escHtml(safeUrl(n.url)) + '" target="_blank" rel="noopener">' + escHtml(n.title || '') + '</a></div><div class="news-meta"><span class="src">' + escHtml(n.source || 'Yahoo Finance') + '</span><span class="dot"></span><span class="badge ' + tag + '"><span class="dot"></span>' + lbl + '</span>' + kindBadge + '</div></div></div>';
+    }).join('');
+  }
+  // Bind filter buttons once
+  var fbar = document.getElementById('news-filter-bar');
+  if (fbar && !fbar.dataset.wfBound){
+    fbar.dataset.wfBound = '1';
+    fbar.querySelectorAll('button[data-news-filter]').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        fbar.querySelectorAll('button').forEach(function(b){ b.classList.remove('active'); });
+        btn.classList.add('active');
+        window.__wfNewsFilter = btn.getAttribute('data-news-filter') || 'all';
+        if (window.__wfLastNewsItems) renderNewsItems(window.__wfLastNewsItems);
+      });
+    });
+  }
+  fetch('/tick/' + encodeURIComponent(sym) + '/news?limit=10').then(function(r){ return r.json(); }).then(function(d){
+    var tickerItems = ((d && d.items) || []).map(function(x){ return Object.assign({_kind:'ticker'}, x); });
+    var macroItems = ((d && d.macro) || []).map(function(x){ return Object.assign({_kind:'macro'}, x); });
+    var allItems = tickerItems.concat(macroItems);
+    window.__wfLastNewsItems = allItems;
+    updateNewsKpis(tickerItems, macroItems, Boolean(d && d.llm && d.llm.available));
+    if (!allItems.length){
+      newsFeedPage.innerHTML = '<div style="padding:16px;color:var(--text-3);">No recent headlines available for ' + escHtml(sym) + '</div>';
+      return;
+    }
+    renderNewsItems(allItems);
     var _lang = (window.__wfUiLang ? window.__wfUiLang() : 'EN');
     if (_lang !== 'EN' && _lang !== 'IT' && window.__wfTranslateFree){
-      window.__wfTranslateFree(items.map(function(n){ return n.title || ''; }), _lang).then(function(tr){
+      window.__wfTranslateFree(allItems.map(function(n){ return n.title || ''; }), _lang).then(function(tr){
         var changed = false;
-        items.forEach(function(n, i){ if (tr[i] && tr[i] !== n.title){ n.title = tr[i]; changed = true; } });
-        if (changed) renderNewsItems(items);
+        allItems.forEach(function(n, i){ if (tr[i] && tr[i] !== n.title){ n.title = tr[i]; changed = true; } });
+        if (changed) renderNewsItems(allItems);
       });
     }
   }).catch(function(){
-    newsFeedPage.innerHTML = '<div style="padding:16px;color:var(--text-3);">Feed notizie non raggiungibile</div>';
+    newsFeedPage.innerHTML = '<div style="padding:16px;color:var(--text-3);">News feed temporarily unavailable.</div>';
   });
 }
 loadNewsFeedPage();
