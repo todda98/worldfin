@@ -10641,12 +10641,12 @@ document.addEventListener('DOMContentLoaded', function(){ setTimeout(bootstrapIn
       var parts = dStr.split('-');
       if (parts.length === 3){
         var d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-        var lang = (window.__wfUiLang ? window.__wfUiLang() : 'it').toLowerCase();
-        var loc = ({it:'it-IT', en:'en-GB', es:'es-ES', fr:'fr-FR', de:'de-DE', zh:'zh-CN', ja:'ja-JP', pt:'pt-BR'})[lang] || 'it-IT';
+        var lang = (window.__wfUiLang ? window.__wfUiLang() : 'en').toLowerCase();
+        var loc = ({it:'it-IT', en:'en-GB', es:'es-ES', fr:'fr-FR', de:'de-DE', zh:'zh-CN', ja:'ja-JP', pt:'pt-BR'})[lang] || 'en-GB';
         var s = d.toLocaleDateString(loc, {weekday:'long', day:'numeric', month:'long', year:'numeric'});
         var now = new Date();
         var todayYMD = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);
-        var oggi = ({it:'— OGGI', en:'— TODAY', es:'— HOY', fr:'— AUJOURD\u2019HUI', de:'— HEUTE', zh:'— 今天', ja:'— 今日', pt:'— HOJE'})[lang] || '— OGGI';
+        var oggi = ({it:'— OGGI', en:'— TODAY', es:'— HOY', fr:'— AUJOURD\u2019HUI', de:'— HEUTE', zh:'— 今天', ja:'— 今日', pt:'— HOJE'})[lang] || '— TODAY';
         return s + (dStr === todayYMD ? ' ' + oggi : '');
       }
     } catch(e){}
@@ -10671,8 +10671,8 @@ document.addEventListener('DOMContentLoaded', function(){ setTimeout(bootstrapIn
     });
 
     if (hint) {
-      var _lg = (window.__wfUiLang ? window.__wfUiLang() : 'it').toLowerCase();
-      var _w = ({it:'eventi', en:'events', es:'eventos', fr:'événements', de:'Ereignisse', zh:'个事件', ja:'件のイベント', pt:'eventos'})[_lg] || 'eventi';
+      var _lg = (window.__wfUiLang ? window.__wfUiLang() : 'en').toLowerCase();
+      var _w = ({it:'eventi', en:'events', es:'eventos', fr:'événements', de:'Ereignisse', zh:'个事件', ja:'件のイベント', pt:'eventos'})[_lg] || 'events';
       hint.textContent = filtered.length + ' ' + _w;
     }
     if (!filtered.length){
@@ -10848,7 +10848,7 @@ document.addEventListener('DOMContentLoaded', function(){ setTimeout(bootstrapIn
   function ldMacroCalendar(){
     window.__macroLoaded = true;
     var tb = document.getElementById('calendar-macro-tbody');
-    var p = wfFetch('/calendar/macro?days=7&lang=' + encodeURIComponent((window.__wfUiLang ? window.__wfUiLang() : 'it').toLowerCase()));
+    var p = wfFetch('/calendar/macro?days=7&lang=' + encodeURIComponent((window.__wfUiLang ? window.__wfUiLang() : 'en').toLowerCase()));
     if (!p) return;
     p.then(function(d){
       if (!d || !d.ok){
@@ -11084,7 +11084,7 @@ document.addEventListener('DOMContentLoaded', function(){ setTimeout(bootstrapIn
   // ===================== PERFORMANCE ATTRIBUTION & BUSINESS COMPONENTS =====================
   function _loadPerformanceAttribution(sym){
     sym = String(sym || 'AMD').toUpperCase();
-    var p = wfFetch('/tick/' + encodeURIComponent(sym) + '/performance-attribution?lang=' + encodeURIComponent((window.__wfUiLang ? window.__wfUiLang() : 'it').toLowerCase()));
+    var p = wfFetch('/tick/' + encodeURIComponent(sym) + '/performance-attribution?lang=' + encodeURIComponent((window.__wfUiLang ? window.__wfUiLang() : 'en').toLowerCase()));
     if (!p) return;
     p.then(function(d){
       if (!d || !d.ok) return;
@@ -15798,6 +15798,6 @@ window.closePrivacyModal = function(){
 })();
 </script>
 <script src="/static/mobile_back.js?v=20261226-1"></script>
-<script src="/static/pro_gate.js?v=20261228-1"></script>
+<script src="/static/pro_gate.js?v=20261228-2"></script>
 </body>
 </html>

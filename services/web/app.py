@@ -96,6 +96,44 @@ async def _auth(request, call_next):
     return await call_next(request)
 
 
+import threading as _threading
+import time as _time
+
+_YAHOO_RATE: dict = {}
+_YAHOO_RATE_LOCK = _threading.Lock()
+_YAHOO_RATE_LIMIT = 60  # max live requests per IP per 60s
+
+
+@app.middleware("http")
+async def _yahoo_rate_limit(request, call_next):
+    path = request.url.path
+    is_live = (
+        path == "/search"
+        or path.startswith("/quote")
+        or (path.startswith("/tick/") and (path.endswith("/news") or path.endswith("/quote")))
+    )
+    if is_live:
+        host = request.client.host if request.client else "unknown"
+        if host in ("127.0.0.1", "::1", "localhost"):
+            cf_ip = (request.headers.get("cf-connecting-ip") or "").strip()
+            xff = (request.headers.get("x-forwarded-for") or "").strip()
+            client_ip = (cf_ip or (xff.split(",")[0].strip() if xff else host))[:64]
+        else:
+            client_ip = host
+        now = _time.monotonic()
+        with _YAHOO_RATE_LOCK:
+            hits = [t for t in _YAHOO_RATE.get(client_ip, []) if now - t < 60.0]
+            if len(hits) >= _YAHOO_RATE_LIMIT:
+                from fastapi.responses import JSONResponse
+                return JSONResponse(
+                    {"ok": False, "error": "rate_limited", "detail": "Too many live requests. Please slow down."},
+                    status_code=429,
+                )
+            hits.append(now)
+            _YAHOO_RATE[client_ip] = hits
+    return await call_next(request)
+
+
 @app.middleware("http")
 async def _security_headers(request, call_next):
     response = await call_next(request)

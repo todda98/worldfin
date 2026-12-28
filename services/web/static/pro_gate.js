@@ -213,6 +213,38 @@
     }
   }
 
+  function showBetaBanner() {
+    if (document.getElementById("wf-beta-banner")) return;
+    try {
+      if (sessionStorage.getItem("wf_beta_banner_closed") === "1") return;
+    } catch (e) {}
+    var it = isIt();
+    var bar = document.createElement("div");
+    bar.id = "wf-beta-banner";
+    bar.style.cssText =
+      "display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;" +
+      "padding:8px 14px;margin:0 0 12px 0;border-radius:12px;" +
+      "background:linear-gradient(135deg,rgba(56,189,248,0.14),rgba(129,140,248,0.12));" +
+      "border:1px solid rgba(56,189,248,0.34);font-size:12.5px;color:var(--text,#f8fafc);";
+    bar.innerHTML =
+      '<span>✨ <b>' + (it ? "Pro gratis in Beta:" : "Free Pro Beta:") + "</b> " +
+      (it
+        ? "crea un account gratuito per sbloccare Fair Value, Stagionalità, Pattern, Congresso USA e AI Council."
+        : "create a free account to unlock Fair Value, Seasonality, Pattern, US Congress &amp; AI Council.") +
+      "</span>" +
+      '<a href="/auth?tab=register" class="btn sm primary" style="text-decoration:none;font-size:11.5px;padding:4px 11px;">' +
+      (it ? "Registrati gratis →" : "Sign up free →") + "</a>" +
+      '<button type="button" id="wf-beta-banner-x" aria-label="Close" style="background:none;border:none;color:var(--text-3,#94a3b8);cursor:pointer;font-size:14px;padding:2px 6px;">✕</button>';
+    var host = document.querySelector(".content") || document.body;
+    host.insertBefore(bar, host.firstChild);
+    bar.querySelector("#wf-beta-banner-x").addEventListener("click", function () {
+      bar.remove();
+      try {
+        sessionStorage.setItem("wf_beta_banner_closed", "1");
+      } catch (e) {}
+    });
+  }
+
   function init() {
     fetch("/api/capabilities", { cache: "no-store" })
       .then(function (r) {
@@ -224,6 +256,9 @@
           return; // Full Pro active: zero locks, zero banners.
         }
         applyCoreOnlyLocks();
+        if (caps && caps.unlock_required === true) {
+          showBetaBanner();
+        }
       })
       .catch(function () {
         // Silent fail: do not disrupt UI on transient network error
