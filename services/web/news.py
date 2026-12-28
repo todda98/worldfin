@@ -14,7 +14,29 @@ import email.utils
 import json
 import os
 import re
+import threading
+import time
 import xml.etree.ElementTree as ET
+
+_NEWS_CACHE = {}
+_NEWS_CACHE_LOCK = threading.Lock()
+_NEWS_CACHE_TTL = 300.0  # 5 minutes shared cache to protect Yahoo rate limits
+
+
+def _cache_get(key):
+    with _NEWS_CACHE_LOCK:
+        entry = _NEWS_CACHE.get(key)
+        if not entry:
+            return None, None
+        ts, val = entry
+        if (time.monotonic() - ts) < _NEWS_CACHE_TTL:
+            return val, val
+        return None, val
+
+
+def _cache_set(key, val):
+    with _NEWS_CACHE_LOCK:
+        _NEWS_CACHE[key] = (time.monotonic(), val)
 
 from services._util import retry_get, sanitize_sym
 
@@ -81,8 +103,16 @@ def _iso(x):
 
 
 def fetch_ticker_news(sym, limit=8):
-    """Yahoo finance search news for sym -> normalized items. [] on any failure."""
+    """Yahoo finance search news for sym -> normalized items. [] on any failure.
+
+    Uses a 5-minute shared TTL cache (with stale fallback on HTTP 429/errors) to
+    prevent hitting Yahoo rate limits when many visitors view the same ticker.
+    """
     sym = sanitize_sym(str(sym)) or str(sym)
+    ck = f"tick:{sym.upper()}:{int(limit)}"
+    fresh, stale = _cache_get(ck)
+    if fresh is not None:
+        return [dict(x) for x in fresh]
     try:
         resp = _http_get(
             "https://query1.finance.yahoo.com/v1/finance/search",
@@ -100,13 +130,19 @@ def fetch_ticker_news(sym, limit=8):
                 "ts": _iso(it.get("providerPublishTime")),
                 "source": it.get("publisher") or it.get("providerDisplayName") or "yahoo",
             })
-        return out
-    except Exception:  # noqa: BLE001 - news must degrade to empty, never raise
-        return []
+        if out:
+            _cache_set(ck, out)
+        return out if out else ([dict(x) for x in stale] if stale else [])
+    except Exception:  # noqa: BLE001 - news must degrade to empty/stale, never raise
+        return [dict(x) for x in stale] if stale else []
 
 
 def fetch_macro_news(limit=5):
-    """RSS macro feeds -> normalized items. [] on any failure."""
+    """RSS macro feeds -> normalized items (cached 5m with stale fallback)."""
+    ck = f"macro:{int(limit)}"
+    fresh, stale = _cache_get(ck)
+    if fresh is not None:
+        return [dict(x) for x in fresh]
     out = []
     for name, url in _MACRO_FEEDS:
         try:
@@ -122,7 +158,11 @@ def fetch_macro_news(limit=5):
                     break
         except Exception:  # noqa: BLE001
             continue
-    return out[: max(1, int(limit))]
+    res = out[: max(1, int(limit))]
+    if res:
+        _cache_set(ck, res)
+        return res
+    return [dict(x) for x in stale] if stale else []
 
 
 def _parse_sentiments(text, n):

@@ -108,6 +108,7 @@
       '  <ul id="wf-pro-list" style="margin:0 0 18px;padding-left:18px;display:flex;flex-direction:column;gap:7px;font-size:13px;color:var(--text-2,#cbd5e1);"></ul>' +
       '  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;">' +
       '    <button type="button" id="wf-pro-back-btn" class="btn secondary" style="font-size:12.5px;"></button>' +
+      '    <a id="wf-pro-signin-link" href="/auth?tab=login" class="btn secondary" style="display:none;font-size:12.5px;text-decoration:none;"></a>' +
       '    <a id="wf-pro-license-link" href="' + LICENSE_URL + '" target="_blank" rel="noopener" class="btn primary" style="font-size:12.5px;text-decoration:none;"></a>' +
       "  </div>" +
       "</div>";
@@ -131,9 +132,15 @@
   function showProCard(moduleKey) {
     var info = PRO_INFO[moduleKey] || PRO_INFO["ai-portfolio"];
     var it = isIt();
+    var freeBeta = !!(window.__wfCapabilities && window.__wfCapabilities.unlock_required);
     var bd = ensureModal();
+    var pill = bd.querySelector(".wf-pro-pill");
+    if (pill) pill.textContent = freeBeta ? (it ? "✨ PRO GRATIS IN BETA" : "✨ FREE PRO BETA") : "🔒 WORLDFIN PRO";
     bd.querySelector("#wf-pro-title").textContent = it ? info.titleIt : info.title;
-    bd.querySelector("#wf-pro-desc").textContent = it ? info.descIt : info.desc;
+    var extra = freeBeta
+      ? (it ? " Tutte le funzioni Pro sono gratuite in beta: crea un account gratuito per sbloccarle subito." : " All Pro features are currently FREE during Beta — create a free account to unlock instantly.")
+      : "";
+    bd.querySelector("#wf-pro-desc").textContent = (it ? info.descIt : info.desc) + extra;
     var ul = bd.querySelector("#wf-pro-list");
     ul.innerHTML = "";
     info.items.forEach(function (txt) {
@@ -142,7 +149,24 @@
       ul.appendChild(li);
     });
     bd.querySelector("#wf-pro-back-btn").textContent = it ? "← Torna al Terminale Base" : "← Back to Core Terminal";
-    bd.querySelector("#wf-pro-license-link").textContent = it ? "Vedi Licenza Commerciale" : "View Commercial License";
+    var signInLink = bd.querySelector("#wf-pro-signin-link");
+    var cta = bd.querySelector("#wf-pro-license-link");
+    if (freeBeta) {
+      if (signInLink) {
+        signInLink.style.display = "inline-flex";
+        signInLink.textContent = it ? "Accedi" : "Sign In";
+      }
+      cta.href = "/auth?tab=register";
+      cta.removeAttribute("target");
+      cta.removeAttribute("rel");
+      cta.textContent = it ? "Registrati Gratis e Sblocca Pro →" : "Create Free Account to Unlock →";
+    } else {
+      if (signInLink) signInLink.style.display = "none";
+      cta.href = LICENSE_URL;
+      cta.setAttribute("target", "_blank");
+      cta.setAttribute("rel", "noopener");
+      cta.textContent = it ? "Vedi Licenza Commerciale" : "View Commercial License";
+    }
     bd.style.display = "flex";
     bd.classList.add("open");
   }
@@ -159,7 +183,8 @@
         });
         var badge = document.createElement("span");
         badge.className = "badge wf-pro-badge";
-        badge.textContent = "🔒 PRO";
+        var freeBeta = !!(window.__wfCapabilities && window.__wfCapabilities.unlock_required);
+        badge.textContent = freeBeta ? "PRO · Free" : "🔒 PRO";
         el.appendChild(badge);
         el.addEventListener(
           "click",

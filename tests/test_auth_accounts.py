@@ -15,7 +15,7 @@ def test_welcome_page_served():
     client = TestClient(app_mod.app)
     r = client.get("/welcome")
     assert r.status_code == 200
-    assert "Create Free Account" in r.text
+    assert "Unlock Pro Free" in r.text
     assert "/auth?tab=register" in r.text
     assert "Continue as Guest" not in r.text
 
@@ -25,17 +25,18 @@ def test_welcome_page_served():
     assert "Create Account" in r_auth.text
     assert "Sign In" in r_auth.text
 
+    # Soft gate: root opens live terminal directly (200) without login wall
+    r_root = client.get("/", follow_redirects=False)
+    assert r_root.status_code == 200
+
     if not getattr(app_mod, "_HAS_PRO_AUTH", False):
         pytest.skip("Pro auth module not installed in Open-Source Core")
 
-    # Root and ?guest=1 both redirect unauthenticated visitors to /welcome
-    r_root = client.get("/", follow_redirects=False)
-    assert r_root.status_code == 302
-    assert r_root.headers.get("location") == "/welcome"
-
-    r_guest = client.get("/?guest=1", follow_redirects=False)
-    assert r_guest.status_code == 302
-    assert r_guest.headers.get("location") == "/welcome"
+    # Unauthenticated visitor in Pro-Beta mode sees Core terminal with free-signup prompt
+    r_caps = client.get("/api/capabilities")
+    assert r_caps.status_code == 200
+    assert r_caps.json()["pro_available"] is False
+    assert r_caps.json()["unlock_required"] is True
 
 
 def test_user_register_login_and_status(monkeypatch):

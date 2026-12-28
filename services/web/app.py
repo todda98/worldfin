@@ -844,7 +844,7 @@ def tick_quote(sym: str):
     sym = _resolve_sym_alias(sym)
     now_ts = dt.datetime.now().timestamp()
     cached = _QUOTE_CACHE.get(sym)
-    if cached and cached.get("ok") and (now_ts - cached.get("_ts", 0)) < 4.0:
+    if cached and cached.get("ok") and (now_ts - cached.get("_ts", 0)) < 30.0:
         return {k: v for k, v in cached.items() if k != "_ts"}
 
     out = {"ok": False, "sym": sym, "error": "symbol_not_found"}
@@ -1560,9 +1560,34 @@ def auth_page():
 
 
 @app.get("/api/capabilities")
-def api_capabilities():
-    """Return runtime Open-Core capability flags (Pro availability per module)."""
-    return get_pro_capabilities()
+def api_capabilities(request: Request, authorization: Optional[str] = Header(None)):
+    """Return runtime Open-Core capability flags (Pro is free during Beta with signup)."""
+    caps = get_pro_capabilities()
+    raw_pro = bool(caps.get("pro_available"))
+    if not raw_pro:
+        caps.update({"authenticated": False, "unlock_required": False, "mode": "core"})
+        return caps
+
+    is_auth = False
+    if _HAS_PRO_AUTH:
+        try:
+            from services.web.auth_waitlist import _extract_token, _verify_session
+            tok = _extract_token(authorization, request)
+            is_auth = bool(_verify_session(tok))
+        except Exception:
+            is_auth = False
+        if not is_auth:
+            caps["pro_available"] = False
+            caps["unlock_required"] = True
+            caps["authenticated"] = False
+            caps["mode"] = "pro_free_beta"
+            caps["modules"] = {k: False for k in (caps.get("modules") or {})}
+            return caps
+
+    caps["authenticated"] = is_auth
+    caps["unlock_required"] = False
+    caps["mode"] = "pro_free_beta"
+    return caps
 
 
 @app.get("/download/windows")
@@ -1576,17 +1601,6 @@ def download_windows():
 
 @app.get("/", response_class=HTMLResponse)
 def dashboard(request: Request):
-    from fastapi.responses import RedirectResponse
-    if _HAS_PRO_AUTH:
-        has_session = False
-        try:
-            from services.web.auth_waitlist import _verify_session
-            has_session = bool(_verify_session(request.cookies.get("wf_session")))
-        except Exception:
-            has_session = False
-        if not has_session:
-            return RedirectResponse(url="/welcome", status_code=302)
-
     spa_path = _find_spa_html()
     if spa_path and os.path.exists(spa_path):
         try:
@@ -2261,15 +2275,17 @@ def search(q: str = "", limit: int = 8):
     except Exception:
         pass
 
-    # 2) Yahoo autocomplete (name -> ticker for any asset class)
+    # 2) Yahoo autocomplete (name -> ticker for any asset class, cached 30m to avoid 429)
     try:
-        r = httpx.get(
-            "https://query1.finance.yahoo.com/v1/finance/search",
-            params={"q": q, "quotesCount": 12, "newsCount": 0},
-            headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"},
-            timeout=8,
-        )
-        d = r.json()
+        def _fetch_ac():
+            r = httpx.get(
+                "https://query1.finance.yahoo.com/v1/finance/search",
+                params={"q": q, "quotesCount": 12, "newsCount": 0},
+                headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"},
+                timeout=8,
+            )
+            return r.json() if r.status_code == 200 else {}
+        d = _ttl_cached(f"ac:{ql}", 1800.0, _fetch_ac) or {}
         for quote in (d.get("quotes") or []):
             sym = quote.get("symbol")
             name = quote.get("shortname") or quote.get("longname") or ""
